@@ -15,6 +15,7 @@ from django.views.i18n import JavaScriptCatalog
 from grappelli import urls as grappelli_urls
 
 from tcms.core import views as core_views
+from tcms.inventory import urls as inventory_urls
 from tcms.kiwi_auth import urls as auth_urls
 from tcms.kiwi_auth import views as auth_views
 from tcms.rpc.views import json_rpc_server, xml_rpc_server
@@ -46,6 +47,7 @@ urlpatterns = [
     re_path(r"^cases/", include(testcases_urls.cases_urls)),
     # Testruns zone
     re_path(r"^runs/", include(testruns_urls)),
+    re_path(r"^inventory/", include(inventory_urls)),
     re_path(r"^telemetry/", include(telemetry_urls)),
     # JavaScript translations, see
     # https://docs.djangoproject.com/en/2.1/topics/i18n/translation/#django.views.i18n.JavaScriptCatalog

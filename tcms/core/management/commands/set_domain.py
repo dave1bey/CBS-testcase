@@ -6,7 +6,7 @@ from django.db import DEFAULT_DB_ALIAS, connections
 
 class Command(BaseCommand):
     help = (
-        "Sets the domain of Kiwi TCMS instance. "
+        "Sets the domain of CTS instance. "
         "If no arguments given returns current domain."
     )
 
@@ -22,7 +22,7 @@ class Command(BaseCommand):
             "domain",
             nargs="?",
             default=None,
-            help="The domain of Kiwi TCMS instance",
+            help="The domain of CTS instance",
         )
 
     def handle(self, *args, **kwargs):
@@ -32,6 +32,6 @@ class Command(BaseCommand):
             self.stdout.write(site.domain)
             return
         site.domain = kwargs["domain"]
-        site.name = "Kiwi TCMS"
+        site.name = "CTS"
         site.save()
         self.stdout.write("Domain updated successfully.")

@@ -1,0 +1,126 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static log %}
+
+{% block bodyclass %}dashboard{% endblock %}
+{% block content-class %}content-grid{% endblock %}
+
+{% block breadcrumbs %}
+    <ul class="grp-horizontal-list">
+        <li>{% trans "CBS Modernization Administration" %}</li>
+    </ul>
+{% endblock %}
+
+{% block content_title %}
+{% endblock %}
+
+{% block content %}
+<div class="cts-admin-portal">
+    <div class="cts-admin-hero">
+        <div class="cts-admin-hero-left">
+            <div class="cts-admin-logo-wrap">
+                <img src="{% static 'images/cbe_logo.png' %}" alt="{% trans 'CBE Logo' %}"/>
+            </div>
+            <div>
+                <div class="cts-admin-eyebrow">{% trans "የኢትዮጵያ ንግድ ባንክ • COMMERCIAL BANK OF ETHIOPIA" %}</div>
+                <h1 class="cts-admin-title">{% trans "CBS Modernization — System Administration" %}</h1>
+                <p class="cts-admin-subtitle">{% trans "Manage users, roles, banking products, test statuses, tags, and platform governance." %}</p>
+            </div>
+        </div>
+        <div class="cts-admin-actions">
+            {% if CBE_CAN_MANAGE_TABS %}
+            <a href="{% url 'admin-tab-access' %}" class="cts-admin-btn cts-admin-btn-gold">
+                <span class="fa fa-toggle-on"></span> {% trans "User Tab Access" %}
+            </a>
+            {% endif %}
+            <a href="{% url 'admin-users-router' %}" class="cts-admin-btn cts-admin-btn-light">
+                <span class="fa fa-users"></span> {% trans "Users" %}
+            </a>
+            <a href="{% url 'admin-groups-router' %}" class="cts-admin-btn cts-admin-btn-light">
+                <span class="fa fa-shield"></span> {% trans "Groups & Roles" %}
+            </a>
+            <a href="{% url 'inventory-catalog' %}" class="cts-admin-btn cts-admin-btn-light">
+                <span class="fa fa-cubes"></span> {% trans "Catalog Manager" %}
+            </a>
+            <a href="{% url 'inventory-audit' %}" class="cts-admin-btn cts-admin-btn-light">
+                <span class="fa fa-history"></span> {% trans "Audit & Compliance Log" %}
+            </a>
+        </div>
+    </div>
+
+    <div class="cts-admin-layout">
+        <div class="cts-admin-main">
+            <div class="cts-admin-grid">
+                {% for app in app_list %}
+                <div class="cts-admin-card" id="app_{{ app.name|lower }}">
+                    <div class="cts-admin-card-head">
+                        <a href="{{ app.app_url }}" class="cts-admin-app-title">
+                            <span class="fa fa-folder-open-o"></span> {{ app.name }}
+                        </a>
+                        <span class="cts-admin-count">{{ app.models|length }}</span>
+                    </div>
+                    <div class="cts-admin-model-list">
+                        {% for model in app.models %}
+                        <div class="cts-admin-model-row" id="model-{{ model.object_name|lower }}">
+                            <div class="cts-admin-model-name">
+                                {% if model.admin_url %}
+                                    <a href="{{ model.admin_url }}">{{ model.name }}</a>
+                                {% else %}
+                                    <span>{{ model.name }}</span>
+                                {% endif %}
+                            </div>
+                            <div class="cts-admin-model-ops">
+                                {% if model.add_url %}
+                                    <a href="{{ model.add_url }}" class="cts-admin-op-add" title="{% trans 'Add' %}">+ {% trans "Add" %}</a>
+                                {% endif %}
+                                {% if model.admin_url %}
+                                    <a href="{{ model.admin_url }}" class="cts-admin-op-view" title="{% trans 'Manage' %}">{% trans "Manage" %}</a>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% empty %}
+                <div class="cts-admin-card">
+                    <div style="padding: 24px;">{% trans "You don't have permission to edit anything." %}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <aside class="cts-admin-side">
+            <div class="cts-admin-card">
+                <div class="cts-admin-card-head">
+                    <span class="cts-admin-app-title"><span class="fa fa-history"></span> {% trans "Recent Actions" %}</span>
+                </div>
+                <div class="cts-admin-log-list">
+                    {% get_admin_log 10 as admin_log for_user user %}
+                    {% if not admin_log %}
+                        <div class="cts-admin-log-empty">{% trans "None available yet." %}</div>
+                    {% else %}
+                        {% for entry in admin_log %}
+                        <div class="cts-admin-log-item">
+                            <span class="cts-admin-log-badge {% if entry.is_addition %}add{% elif entry.is_change %}chg{% else %}del{% endif %}">
+                                {% if entry.is_addition %}+{% elif entry.is_change %}~{% else %}x{% endif %}
+                            </span>
+                            <div>
+                                <div class="cts-admin-log-title">
+                                    {% if entry.is_deletion or not entry.get_admin_url %}
+                                        {{ entry.object_repr }}
+                                    {% else %}
+                                        <a href="{{ entry.get_admin_url }}">{{ entry.object_repr }}</a>
+                                    {% endif %}
+                                </div>
+                                <div class="cts-admin-log-meta">
+                                    {% if entry.content_type %}{{ entry.content_type|capfirst }}{% else %}{% trans "Unknown" %}{% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+            </div>
+        </aside>
+    </div>
+</div>
+{% endblock %}

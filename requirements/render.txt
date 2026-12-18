@@ -1,0 +1,11 @@
+-r base.txt
+
+django-simple-captcha==0.8.0
+django-vinaigrette==2.0.1
+python-bugzilla==3.3.0
+psycopg[binary]==3.3.9
+openpyxl==3.1.5
+pillow==13.0.0
+gunicorn==23.0.0
+whitenoise==6.8.2
+dj-database-url==2.3.0

@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Approval Workflow & Audit Log" %}{% endblock %}
+
+{% block contents %}
+<div class="container-fluid container-cards-pf cts-inventory-page">
+    {% trans "Review & Approval Workflow" as title_txt %}
+    {% trans "Manage CBE QA review gates, approve test cases for execution, and inspect the audit trail." as sub_txt %}
+    {% include "inventory/_subnav.html" with active_inv="workflow" inv_title=title_txt inv_subtitle=sub_txt %}
+
+    <div class="cts-workflow-pills">
+        <a href="?status=in_review" class="cts-wf-pill {% if active_tab == 'in_review' %}active{% endif %}">
+            {% trans "In Review" %} <span class="cts-badge-pill">{{ counts.in_review }}</span>
+        </a>
+        <a href="?status=draft" class="cts-wf-pill {% if active_tab == 'draft' %}active{% endif %}">
+            {% trans "Draft" %} <span class="cts-badge-pill">{{ counts.draft }}</span>
+        </a>
+        <a href="?status=rejected" class="cts-wf-pill {% if active_tab == 'rejected' %}active{% endif %}">
+            {% trans "Changes Requested" %} <span class="cts-badge-pill">{{ counts.rejected }}</span>
+        </a>
+        <a href="?status=approved" class="cts-wf-pill {% if active_tab == 'approved' %}active{% endif %}">
+            {% trans "Approved" %} <span class="cts-badge-pill">{{ counts.approved }}</span>
+        </a>
+        <a href="?status=deprecated" class="cts-wf-pill {% if active_tab == 'deprecated' %}active{% endif %}">
+            {% trans "Deprecated" %} <span class="cts-badge-pill">{{ counts.deprecated }}</span>
+        </a>
+        <a href="?status=all" class="cts-wf-pill {% if active_tab == 'all' %}active{% endif %}">
+            {% trans "All Cases" %} <span class="cts-badge-pill">{{ counts.all }}</span>
+        </a>
+    </div>
+
+    <div class="panel panel-default" style="margin-bottom: 22px;">
+        <div class="panel-heading cts-panel-heading">
+            <strong><span class="fa fa-check-square-o"></span> {% trans "Workflow Queue" %}</strong>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-striped cts-inv-table">
+                <thead>
+                    <tr>
+                        <th>{% trans "Code" %}</th>
+                        <th>{% trans "Test Case" %}</th>
+                        <th>{% trans "Module / Risk" %}</th>
+                        <th>{% trans "Current Status" %}</th>
+                        <th>{% trans "Approval Action" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for tc in cases %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'testcases-get' tc.pk %}" class="cts-code-chip">
+                                {% if tc.case_code %}{{ tc.case_code }}{% else %}TC-{{ tc.pk }}{% endif %}
+                            </a>
+                        </td>
+                        <td>
+                            <a href="{% url 'testcases-get' tc.pk %}" class="cts-row-link">{{ tc.summary }}</a>
+                            <div class="cts-row-meta">
+                                {{ tc.category.product.name }} &bull; {% trans "Author:" %} {{ tc.author.username }}
+                                {% if tc.approved_by %}
+                                    &bull; {% trans "Approved by" %} {{ tc.approved_by.username }}
+                                {% endif %}
+                            </div>
+                            {% if tc.approval_notes %}
+                                <div class="cts-row-meta"><em>"{{ tc.approval_notes }}"</em></div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div>{{ tc.banking_module|default:"-" }}</div>
+                            <span class="cts-pill cts-risk-{{ tc.risk_level }}">{{ tc.get_risk_level_display }}</span>
+                        </td>
+                        <td>
+                            <span class="cts-pill cts-approval-{{ tc.approval_status }}">{{ tc.get_approval_status_display }}</span>
+                        </td>
+                        <td>
+                            <form method="post" class="cts-wf-action-form">
+                                {% csrf_token %}
+                                <input type="hidden" name="case_id" value="{{ tc.pk }}">
+                                <input type="text" name="notes" class="form-control input-sm" placeholder="{% trans 'Review note...' %}">
+                                <button type="submit" name="new_status" value="approved" class="btn btn-primary btn-xs">{% trans "Approve" %}</button>
+                                <button type="submit" name="new_status" value="in_review" class="btn btn-default btn-xs">{% trans "Submit" %}</button>
+                                <button type="submit" name="new_status" value="rejected" class="btn btn-default btn-xs">{% trans "Changes" %}</button>
+                                <button type="submit" name="new_status" value="deprecated" class="btn btn-default btn-xs">{% trans "Deprecate" %}</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5">
+                            <div class="cts-empty-state">
+                                <span class="fa fa-check-circle cts-empty-icon"></span>
+                                <div class="cts-empty-title">{% trans "No test cases in this queue" %}</div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="panel panel-default">
+        <div class="panel-heading cts-panel-heading">
+            <strong><span class="fa fa-history"></span> {% trans "Inventory Audit Log" %}</strong>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>{% trans "Timestamp" %}</th>
+                        <th>{% trans "Actor" %}</th>
+                        <th>{% trans "Target" %}</th>
+                        <th>{% trans "Action" %}</th>
+                        <th>{% trans "Transition" %}</th>
+                        <th>{% trans "Notes" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in audit_logs %}
+                    <tr>
+                        <td>{{ log.created_at|date:"Y-m-d H:i:s" }}</td>
+                        <td>{{ log.actor.username|default:"system" }}</td>
+                        <td>
+                            {% if log.case %}
+                                <a href="{% url 'testcases-get' log.case.pk %}">TC-{{ log.case.pk }}: {{ log.case.summary|truncatechars:45 }}</a>
+                            {% else %}
+                                {% trans "Inventory Batch" %}
+                            {% endif %}
+                        </td>
+                        <td><code>{{ log.action }}</code></td>
+                        <td>
+                            {% if log.from_status or log.to_status %}
+                                {{ log.from_status|default:"-" }} &rarr; <strong>{{ log.to_status|default:"-" }}</strong>
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                        <td>{{ log.notes|default:"-" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="6" class="text-center">{% trans "No audit activity recorded yet." %}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

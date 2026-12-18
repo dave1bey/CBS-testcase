@@ -1,89 +1,228 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load static %}
 {% block title %}{% trans "Dashboard" %}{% endblock %}
 
 {% block contents %}
-<div class="container-fluid container-cards-pf">
-    <div class="panel panel-default col-sm-12 col-md-5 col-lg-5 kiwi-padding-0" style="margin-right:1%">
-        <div class="panel-heading"><strong>{% trans "Test executions" %}</strong></div>
-        <table class="table table-striped">
-            <tbody>
-            {% for test_run in last_15_test_runs %}
-                <tr>
-                    <td>
-                    {% with test_run.stats_executions_status as stats %}
-                        <span>{% blocktrans with amount=stats.CompletedPercentage|floatformat:0 %}{{ amount }}% complete{% endblocktrans %}</span>
-                        <div class="progress">
-                          <div class="progress-bar progress-bar-striped progress-bar-success" style="width: {{ stats.SuccessPercentage|floatformat:0}}%;"></div>
-                          <div class="progress-bar progress-bar-striped progress-bar-danger" style="width: {{ stats.FailurePercentage|floatformat:0 }}%"></div>
-                        </div>
-                    {% endwith %}
-                    </td>
-                    <td>
-                        <a href="{% url "testruns-get" test_run.pk %}">{{ test_run.summary }}</a>
-                        <div>{% trans "Started at" %} {{ test_run.start_date }}</div>
-                    </td>
-                </tr>
-            {% endfor %}
-            </tbody>
-        </table>
-        <div class="panel-footer">
-            {% if test_runs_count %}
+<div class="container-fluid container-cards-pf cts-dashboard">
+    <div class="cts-dash-hero">
+        <div class="cts-dash-hero-left">
+            <div class="cts-dash-logo-wrap">
+                <img src="{% static 'images/cbe_logo.png' %}" alt="{% trans 'CBE Logo' %}"/>
+            </div>
+            <div>
+                <div class="cts-dash-eyebrow">{% trans "የኢትዮጵያ ንግድ ባንክ • COMMERCIAL BANK OF ETHIOPIA" %}</div>
+                <h1 class="cts-dash-title">{% trans "CBS Modernization — Test Case Inventory" %}</h1>
+                <p class="cts-dash-subtitle">
+                    {% blocktrans with username=user.get_full_name|default:user.username %}Welcome back, {{ username }}. Manage CBS Modernization test plans, test cases, and execution runs in one place.{% endblocktrans %}
+                </p>
+            </div>
+        </div>
+        <div class="cts-dash-actions">
+            <a href="{% url 'inventory-explorer' %}" class="btn btn-primary">
+                <span class="fa fa-th-list"></span> {% trans "Inventory Explorer" %}
+            </a>
+            <a href="{% url 'plans-new' %}" class="btn btn-default">
+                <span class="fa fa-plus"></span> {% trans "New Test Plan" %}
+            </a>
+            <a href="{% url 'testcases-new' %}" class="btn btn-default">
+                <span class="fa fa-check-square-o"></span> {% trans "New Test Case" %}
+            </a>
+            <a href="{% url 'testruns-new' %}" class="btn btn-default">
+                <span class="fa fa-play-circle-o"></span> {% trans "New Test Run" %}
+            </a>
+        </div>
+    </div>
+
+    <div class="cts-quick-bar">
+        <a href="{% url 'inventory-import-export' %}" class="cts-quick-chip">
+            <span class="fa fa-file-excel-o"></span> {% trans "Import / Export Excel" %}
+        </a>
+        <a href="{% url 'inventory-workflow' %}" class="cts-quick-chip">
+            <span class="fa fa-check-circle"></span> {% trans "Approval Queue" %}
+            <span class="cts-badge-pill">{{ inventory_review_count }}</span>
+        </a>
+        <a href="{% url 'inventory-analytics' %}" class="cts-quick-chip">
+            <span class="fa fa-bar-chart"></span> {% trans "Analytics & Sign-Off" %}
+        </a>
+        <a href="{% url 'inventory-catalog' %}" class="cts-quick-chip">
+            <span class="fa fa-cubes"></span> {% trans "Catalog Manager" %}
+        </a>
+        <a href="{% url 'inventory-traceability' %}" class="cts-quick-chip">
+            <span class="fa fa-sitemap"></span> {% trans "Traceability" %}
+        </a>
+        <a href="{% url 'inventory-releases' %}" class="cts-quick-chip">
+            <span class="fa fa-shield"></span> {% trans "Release Gates" %}
+        </a>
+        <a href="{% url 'inventory-execute' %}" class="cts-quick-chip">
+            <span class="fa fa-play-circle"></span> {% trans "Execution Workbench" %}
+        </a>
+        <a href="{% url 'inventory-gaps' %}" class="cts-quick-chip">
+            <span class="fa fa-search-plus"></span> {% trans "Coverage Gaps" %}
+        </a>
+        <a href="{% url 'inventory-audit' %}" class="cts-quick-chip">
+            <span class="fa fa-history"></span> {% trans "Audit Log" %}
+        </a>
+        <span class="cts-quick-stat">
+            <strong>{{ inventory_approved_count }}</strong> {% trans "Approved" %} &bull;
+            <strong>{{ inventory_regulatory_count }}</strong> {% trans "Regulatory" %}
+        </span>
+    </div>
+
+    <div class="cts-kpi-grid">
+        <a href="{% url 'inventory-explorer' %}" class="cts-kpi-card">
+            <div class="cts-kpi-icon"><span class="fa fa-list-alt"></span></div>
+            <div class="cts-kpi-body">
+                <div class="cts-kpi-value">{{ inventory_cases_count }}</div>
+                <div class="cts-kpi-label">{% trans "Total Test Cases" %}</div>
+            </div>
+        </a>
+        <a href="{% url 'plans-search' %}" class="cts-kpi-card">
+            <div class="cts-kpi-icon"><span class="fa fa-folder-open-o"></span></div>
+            <div class="cts-kpi-body">
+                <div class="cts-kpi-value">{{ inventory_plans_count }}</div>
+                <div class="cts-kpi-label">{% trans "Total Test Plans" %}</div>
+            </div>
+        </a>
+        <a href="{% url 'testruns-search' %}" class="cts-kpi-card">
+            <div class="cts-kpi-icon"><span class="fa fa-play"></span></div>
+            <div class="cts-kpi-body">
+                <div class="cts-kpi-value">{{ inventory_runs_count }}</div>
+                <div class="cts-kpi-label">{% trans "Active Test Runs" %}</div>
+            </div>
+        </a>
+        <a href="{% url 'inventory-catalog' %}" class="cts-kpi-card">
+            <div class="cts-kpi-icon"><span class="fa fa-cubes"></span></div>
+            <div class="cts-kpi-body">
+                <div class="cts-kpi-value">{{ inventory_products_count }}</div>
+                <div class="cts-kpi-label">{% trans "Products / Systems" %}</div>
+            </div>
+        </a>
+    </div>
+
+    <div class="cts-section-bar">
+        <h2 class="cts-section-title"><span class="fa fa-bar-chart"></span> {% trans "CBE Inventory & Quality Statistics" %}</h2>
+        <a href="{% url 'inventory-analytics' %}" class="cts-see-all">{% trans "Open Full Analytics & Sign-Off" %} &rarr;</a>
+    </div>
+
+    <div class="cts-panels-grid" style="margin-bottom: 20px;">
+        {% trans "Test Cases by CBE Department" as dt_dept %}
+        {% include "inventory/_vbar_card.html" with title=dt_dept items=department_bars icon="fa-building" %}
+
+        {% trans "Approval Readiness" as dt2 %}
+        {% trans "Cases" as dc2 %}
+        {% include "inventory/_donut_card.html" with title=dt2 chart=approval_donut center_label=dc2 icon="fa-check-circle" %}
+
+        {% trans "Test Cases by Product / System" as dt1 %}
+        {% include "inventory/_vbar_card.html" with title=dt1 items=product_bars icon="fa-cubes" %}
+
+        {% trans "Execution Statuses" as dt4 %}
+        {% trans "Runs" as dc4 %}
+        {% include "inventory/_donut_card.html" with title=dt4 chart=exec_donut center_label=dc4 icon="fa-play-circle" %}
+    </div>
+
+    <div class="cts-panels-grid">
+        <div class="panel panel-default cts-panel">
+            <div class="panel-heading cts-panel-heading">
+                <strong><span class="fa fa-tasks"></span> {% trans "Test executions" %}</strong>
+                <span class="cts-badge-pill">{{ test_runs_count }}</span>
+            </div>
+            {% if last_15_test_runs %}
+            <table class="table table-striped cts-table">
+                <tbody>
+                {% for test_run in last_15_test_runs %}
+                    <tr>
+                        <td style="width: 38%;">
+                        {% with test_run.stats_executions_status as stats %}
+                            <span class="cts-progress-label">{% blocktrans with amount=stats.CompletedPercentage|floatformat:0 %}{{ amount }}% complete{% endblocktrans %}</span>
+                            <div class="progress">
+                              <div class="progress-bar progress-bar-striped progress-bar-success" style="width: {{ stats.SuccessPercentage|floatformat:0}}%;"></div>
+                              <div class="progress-bar progress-bar-striped progress-bar-danger" style="width: {{ stats.FailurePercentage|floatformat:0 }}%"></div>
+                            </div>
+                        {% endwith %}
+                        </td>
+                        <td>
+                            <a href="{% url "testruns-get" test_run.pk %}" class="cts-row-link">{{ test_run.summary }}</a>
+                            <div class="cts-row-meta">{% trans "Started at" %} {{ test_run.start_date }}</div>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="cts-empty-state">
+                <span class="fa fa-check-square-o cts-empty-icon"></span>
+                <div class="cts-empty-title">{% trans "No assigned test runs yet" %}</div>
+                <div class="cts-empty-sub">{% trans "Create a Test Run or assign executions to track progress here." %}</div>
+            </div>
+            {% endif %}
+            <div class="panel-footer">
+                {% if test_runs_count %}
 {% blocktrans with total_count=test_runs_count count=last_15_test_runs|length %}{{ total_count }} TestRun(s) or TestCase(s) assigned to you need to be executed.
 Here are the latest {{ count }}.{% endblocktrans %}
 
-                <a href="{% url "testruns-search" %}?default_tester={{ user.username|iriencode }}">
-                    {% trans "SEE ALL" %}
-                </a>
-            {% else %}
-                {% trans "There are no TestRun(s) assigned to you" %}
-            {% endif %}
-        </div>
-    </div> <!-- /panel -->
-
-    <div class="panel panel-default col-sm-12 col-md-6 col-lg-6 kiwi-padding-0">
-        <div class="panel-heading">
-            <strong>{% trans "Your Test plans" %}</strong>
-        </div>
-
-        <table class="table table-striped">
-            <thead>
-                <tr>
-                    <th>{% trans "TestPlan" %}</th>
-                    <th>{% trans "Product" %}</th>
-                    <th>{% trans "Type" %}</th>
-                    <th>{% trans "Executions" %}</th>
-                </tr>
-            </thead>
-            <tbody>
-            {% for test_plan in last_15_test_plans %}
-                {% if test_plan.is_active %}
-                <tr>
-                    <td>
-                        <a href="{% url 'test_plan_url' test_plan.pk %}">{{ test_plan.name }}</a>
-                    </td>
-                    <td>{{ test_plan.product }}</td>
-                    <td>{{ test_plan.type }}</td>
-                    <td><a href="{% url 'testruns-search' %}?plan={{ test_plan.pk }}">{{ test_plan.num_runs }}</a></td>
-                </tr>
+                    <a href="{% url "testruns-search" %}?default_tester={{ user.username|iriencode }}" class="cts-see-all">
+                        {% trans "SEE ALL" %} &rarr;
+                    </a>
+                {% else %}
+                    {% trans "There are no TestRun(s) assigned to you" %}
                 {% endif %}
-            {% endfor %}
-            </tbody>
-        </table>
+            </div>
+        </div> <!-- /panel -->
 
-        <div class="panel-footer">
-            {% if test_plans_count %}
+        <div class="panel panel-default cts-panel">
+            <div class="panel-heading cts-panel-heading">
+                <strong><span class="fa fa-sitemap"></span> {% trans "Your Test plans" %}</strong>
+                <span class="cts-badge-pill">{{ test_plans_count }}</span>
+            </div>
+
+            {% if last_15_test_plans %}
+            <table class="table table-striped cts-table">
+                <thead>
+                    <tr>
+                        <th>{% trans "TestPlan" %}</th>
+                        <th>{% trans "Product" %}</th>
+                        <th>{% trans "Type" %}</th>
+                        <th>{% trans "Executions" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for test_plan in last_15_test_plans %}
+                    {% if test_plan.is_active %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'test_plan_url' test_plan.pk %}" class="cts-row-link">{{ test_plan.name }}</a>
+                        </td>
+                        <td>{{ test_plan.product }}</td>
+                        <td>{{ test_plan.type }}</td>
+                        <td><a href="{% url 'testruns-search' %}?plan={{ test_plan.pk }}">{{ test_plan.num_runs }}</a></td>
+                    </tr>
+                    {% endif %}
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="cts-empty-state">
+                <span class="fa fa-folder-open-o cts-empty-icon"></span>
+                <div class="cts-empty-title">{% trans "No test plans created yet" %}</div>
+                <div class="cts-empty-sub">{% trans "Start organizing your CBE test case inventory by creating a Test Plan." %}</div>
+            </div>
+            {% endif %}
+
+            <div class="panel-footer">
+                {% if test_plans_count %}
 {% blocktrans with total_count=test_plans_count disabled_count=test_plans_disable_count count=last_15_test_plans|length %}You manage {{ total_count }} TestPlan(s), {{ disabled_count }} are disabled.
 Here are the latest {{ count }}.{% endblocktrans %}
 
-                <a href="{% url "plans-search" %}?author={{ user.username }}">
-                    {% trans "SEE ALL" %}
-                </a>
-            {% else %}
-                {% trans "There are no TestPlan(s) that belong to you" %}
-            {% endif %}
-        </div>
-    </div> <!-- /panel -->
+                    <a href="{% url "plans-search" %}?author={{ user.username }}" class="cts-see-all">
+                        {% trans "SEE ALL" %} &rarr;
+                    </a>
+                {% else %}
+                    {% trans "There are no TestPlan(s) that belong to you" %}
+                {% endif %}
+            </div>
+        </div> <!-- /panel -->
+    </div>
 
 </div><!-- /container -->
 {% endblock %}

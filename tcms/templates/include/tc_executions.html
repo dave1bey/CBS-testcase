@@ -154,6 +154,11 @@
             {% if forloop.last %}
             </div> <!-- /plan -->
             {% endif %}
+    {% empty %}
+        <div class="cts-empty-inline">
+            <span class="fa fa-history" style="color: #c59b27; margin-right: 6px;"></span>
+            {% trans "No execution runs recorded for this test case yet." %}
+        </div>
     {% endfor %}
         </div>
     </div> <!-- /card -->

@@ -3,6 +3,7 @@
 # Licensed under the GPL 2.0 or later: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
 
 
+from django.contrib import messages
 from django.contrib.auth.decorators import permission_required
 from django.http import HttpResponseRedirect
 from django.urls import reverse
@@ -14,9 +15,10 @@ from django.views.generic.edit import CreateView, UpdateView
 from guardian.decorators import permission_required as object_permission_required
 
 from tcms.bugs.forms import BugCommentForm, NewBugForm
-from tcms.bugs.models import Bug
+from tcms.bugs.models import Bug, Severity
 from tcms.core.helpers.comments import add_comment
 from tcms.management.models import Component
+from tcms.testruns.models import TestExecution
 from tcms.utils import save_referer_redirect
 
 
@@ -64,27 +66,91 @@ class New(CreateView):
     form_class = NewBugForm
     template_name = "bugs/mutable.html"
 
+    def _get_linked_execution(self):
+        exec_id = (
+            self.request.POST.get("execution_id")
+            or self.request.GET.get("execution")
+            or ""
+        ).strip()
+        if exec_id.isdigit():
+            return (
+                TestExecution.objects.select_related(
+                    "run",
+                    "case",
+                    "build",
+                    "build__version",
+                    "build__version__product",
+                    "assignee",
+                    "tested_by",
+                    "case__default_tester",
+                )
+                .filter(pk=int(exec_id))
+                .first()
+            )
+        return None
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["page_title"] = _("New Bug")
         context["form_post_url"] = reverse("bugs-new")
+        linked_exec = self._get_linked_execution()
+        context["linked_execution"] = linked_exec
+        context["next_exec_run_id"] = (
+            self.request.POST.get("next_exec_run_id")
+            or self.request.GET.get("run_id")
+            or (linked_exec.run_id if linked_exec else "")
+        )
         return context
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
-        kwargs["initial"].update(  # pylint: disable=objects-update-used
-            {
-                "reporter": self.request.user,
-            }
-        )
+        initial_data = {"reporter": self.request.user}
+        linked_exec = self._get_linked_execution()
+        if linked_exec:
+            run_label = linked_exec.run.run_code or f"TR-{linked_exec.run_id}"
+            case_label = linked_exec.case.case_code or f"TC-{linked_exec.case_id}"
+            default_sev = Severity.objects.order_by("-weight", "pk").first()
+            initial_data.update(
+                {
+                    "summary": f"[{run_label} / {case_label}] Failed: {linked_exec.case.summary}"[:255],
+                    "product": linked_exec.build.version.product_id,
+                    "version": linked_exec.build.version_id,
+                    "build": linked_exec.build_id,
+                    "assignee": (
+                        linked_exec.case.default_tester
+                        or linked_exec.assignee
+                        or linked_exec.run.default_tester
+                    ),
+                    "severity": default_sev.pk if default_sev else None,
+                    "text": (
+                        f"Test Run: {run_label} ({linked_exec.run.execution_phase})\n"
+                        f"Test Case: {case_label} — {linked_exec.case.summary}\n"
+                        f"Status: {linked_exec.status.name}\n\n"
+                        f"Steps / Script:\n{linked_exec.case.text or '-'}\n\n"
+                        f"Actual Results:\nExecution failed during {linked_exec.run.execution_phase}.\n"
+                    ),
+                }
+            )
+        kwargs["initial"].update(initial_data)  # pylint: disable=objects-update-used
         kwargs["request"] = self.request
         return kwargs
 
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
         # clear fields which are set dynamically via JavaScript
-        form.populate(self.request.POST.get("product", -1))
+        product_id = self.request.POST.get("product")
+        if not product_id:
+            linked_exec = self._get_linked_execution()
+            if linked_exec:
+                product_id = linked_exec.build.version.product_id
+        form.populate(product_id if product_id is not None else -1)
         return form
+
+    def get_success_url(self):
+        next_run_id = (self.request.POST.get("next_exec_run_id") or "").strip()
+        if next_run_id.isdigit():
+            return f"{reverse('inventory-execute')}?run_id={next_run_id}"
+        return super().get_success_url()
 
     def form_valid(self, form):
         response = super().form_valid(form)
@@ -93,6 +159,29 @@ class New(CreateView):
             self.object.assignee = New.find_assignee(self.request.POST)
             self.object.save()
         add_comment([self.object], form.cleaned_data["text"], self.request.user)
+
+        linked_exec = self._get_linked_execution()
+        if linked_exec:
+            self.object.executions.add(linked_exec)
+            from tcms.inventory.models import InventoryAuditLog
+
+            InventoryAuditLog.objects.create(
+                case=linked_exec.case,
+                action="bug_registered",
+                from_status=linked_exec.status.name,
+                to_status=f"BUG-{self.object.pk}",
+                notes=(
+                    f"Registered Debug defect BUG-{self.object.pk} ({self.object.summary}) "
+                    f"from {linked_exec.run.run_code or f'TR-{linked_exec.run_id}'}."
+                ),
+                actor=self.request.user,
+            )
+            messages.success(
+                self.request,
+                _(
+                    f"Registered Debug defect BUG-{self.object.pk} for {linked_exec.case.case_code or f'TC-{linked_exec.case_id}'}."
+                ),
+            )
 
         return response
 

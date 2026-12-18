@@ -253,13 +253,97 @@ def filter(query: TestRunQuery | None = None):  # pylint: disable=redefined-buil
         :rtype: list(dict)
     """
 
-    if query is None:
-        query = {}
+    from django.db.models import Q
+    from tcms.testplans.models import RegisteredTestType
+    from tcms.testruns.models import TestExecution
 
-    return list(
-        TestRun.objects.filter(**query)
+    query = dict(query or {})
+    extra_q = Q()
+
+    run_id_search = str(query.pop("run_id_search", "") or "").strip()
+    if run_id_search:
+        digits = "".join(ch for ch in run_id_search if ch.isdigit())
+        sub_q = Q(run_code__icontains=run_id_search)
+        if digits:
+            sub_q |= Q(pk=int(digits))
+        extra_q &= sub_q
+
+    tester_search = str(query.pop("tester_search", "") or "").strip()
+    if tester_search:
+        extra_q &= (
+            Q(default_tester__username__icontains=tester_search)
+            | Q(default_tester__email__icontains=tester_search)
+            | Q(default_tester__first_name__icontains=tester_search)
+            | Q(default_tester__last_name__icontains=tester_search)
+            | Q(executions__assignee__username__icontains=tester_search)
+            | Q(executions__tested_by__username__icontains=tester_search)
+        )
+
+    approved_person_search = str(query.pop("approved_person_search", "") or "").strip()
+    if approved_person_search:
+        extra_q &= (
+            Q(approved_by__username__icontains=approved_person_search)
+            | Q(approved_by__email__icontains=approved_person_search)
+            | Q(approved_by__first_name__icontains=approved_person_search)
+            | Q(approved_by__last_name__icontains=approved_person_search)
+            | Q(executions__case__approved_by__username__icontains=approved_person_search)
+        )
+
+    plan_search = str(query.pop("plan_search", "") or "").strip()
+    if plan_search:
+        if plan_search.isdigit():
+            extra_q &= Q(plan_id=int(plan_search))
+        else:
+            extra_q &= (
+                Q(plan__plan_code__icontains=plan_search)
+                | Q(plan__name__icontains=plan_search)
+            )
+
+    category_name = str(query.pop("category_name", "") or "").strip()
+    if category_name:
+        if category_name.isdigit():
+            extra_q &= (
+                Q(executions__case__category_id=int(category_name))
+                | Q(plan__cases__category_id=int(category_name))
+            )
+        else:
+            extra_q &= (
+                Q(executions__case__category__name__icontains=category_name)
+                | Q(plan__cases__category__name__icontains=category_name)
+            )
+
+    department_filter = str(query.pop("department_filter", "") or "").strip()
+    if department_filter:
+        extra_q &= Q(plan__department=department_filter) | Q(
+            executions__case__department=department_filter
+        )
+
+    test_type_filter = str(query.pop("test_type_filter", "") or "").strip()
+    if test_type_filter:
+        type_key = (
+            test_type_filter.lower()
+            if test_type_filter.lower() in {"functional", "technical"}
+            else test_type_filter
+        )
+        extra_q &= Q(test_type__iexact=type_key) | Q(plan__test_type__iexact=type_key)
+
+    execution_phase_filter = str(query.pop("execution_phase_filter", "") or "").strip()
+    if execution_phase_filter:
+        norm_phase = TestRun.normalize_execution_phase(execution_phase_filter)
+        extra_q &= Q(execution_phase__iexact=execution_phase_filter) | Q(
+            execution_phase__iexact=norm_phase
+        )
+
+    rows = list(
+        TestRun.objects.filter(extra_q, **query)
         .values(
             "id",
+            "run_code",
+            "test_type",
+            "execution_phase",
+            "approved_by",
+            "approved_by__username",
+            "approved_at",
             "start_date",
             "stop_date",
             "planned_start",
@@ -267,7 +351,10 @@ def filter(query: TestRunQuery | None = None):  # pylint: disable=redefined-buil
             "summary",
             "notes",
             "plan",
+            "plan__plan_code",
             "plan__name",
+            "plan__department",
+            "plan__test_type",
             "build",
             "build__name",
             "build__version",
@@ -281,6 +368,30 @@ def filter(query: TestRunQuery | None = None):  # pylint: disable=redefined-buil
         .order_by("id")
         .distinct()
     )
+
+    if rows:
+        run_ids = [r["id"] for r in rows]
+        cat_map = {}
+        for exec_row in (
+            TestExecution.objects.filter(run_id__in=run_ids)
+            .exclude(case__category__name__isnull=True)
+            .values("run_id", "case__category__name")
+            .distinct()
+        ):
+            cat_name = exec_row["case__category__name"]
+            if cat_name and cat_name != "--default--":
+                cat_map.setdefault(exec_row["run_id"], []).append(cat_name)
+
+        for r in rows:
+            r["test_type_display"] = RegisteredTestType.format_display(
+                r.get("test_type") or "functional"
+            )
+            cats = sorted(set(cat_map.get(r["id"], [])))
+            r["categories_display"] = ", ".join(cats[:3]) + (
+                f" (+{len(cats) - 3})" if len(cats) > 3 else ""
+            )
+
+    return rows
 
 
 @rpc_method(

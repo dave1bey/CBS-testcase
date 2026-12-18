@@ -4,10 +4,337 @@
 
 {% block head %}
     {{ form.media }}
+    <style>
+        .cbe-entry-wrap {
+            max-width: 1140px;
+            margin: 0 auto 36px auto;
+        }
+        .cbe-hero {
+            background: linear-gradient(135deg, #240528 0%, #531459 55%, #6e1c76 100%);
+            color: #ffffff;
+            border-radius: 16px;
+            padding: 24px 28px;
+            margin-bottom: 22px;
+            border-bottom: 4px solid #c59b27;
+            box-shadow: 0 14px 32px rgba(59, 11, 64, 0.22);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+        }
+        .cbe-hero-eyebrow {
+            font-size: 11px;
+            letter-spacing: 1.4px;
+            text-transform: uppercase;
+            color: #f3d27a;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        .cbe-hero-title {
+            margin: 0 0 6px 0;
+            font-size: 26px;
+            font-weight: 800;
+            color: #ffffff;
+        }
+        .cbe-hero-sub {
+            margin: 0;
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.86);
+        }
+        .cbe-step-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .cbe-step-pill {
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(197, 155, 39, 0.45);
+            color: #fff8e6;
+            padding: 7px 13px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .cbe-step-num {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #c59b27;
+            color: #240528;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 11px;
+        }
+        .cbe-card {
+            background: #ffffff;
+            border: 1px solid #eadff1;
+            border-radius: 16px;
+            box-shadow: 0 10px 28px rgba(83, 20, 89, 0.06);
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        .cbe-card-head {
+            background: linear-gradient(90deg, #faf6fd 0%, #ffffff 100%);
+            border-bottom: 1px solid #efe6f5;
+            padding: 15px 22px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .cbe-card-title {
+            font-size: 15px;
+            font-weight: 800;
+            color: #3b0b40;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 0;
+        }
+        .cbe-card-title .fa {
+            color: #c59b27;
+            font-size: 16px;
+        }
+        .cbe-card-tag {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            color: #6b2b72;
+            background: #f3e8fa;
+            padding: 4px 10px;
+            border-radius: 999px;
+        }
+        .cbe-card-body {
+            padding: 22px;
+        }
+        .cbe-field-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #4a2352;
+            margin-bottom: 7px;
+        }
+        .cbe-input {
+            height: 44px;
+            border-radius: 10px !important;
+            border: 1.5px solid #dccae6 !important;
+            background: #fdfbfe !important;
+            font-size: 14px !important;
+            color: #240528 !important;
+            box-shadow: none !important;
+            transition: border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+        .cbe-input:focus {
+            border-color: #531459 !important;
+            box-shadow: 0 0 0 3px rgba(83, 20, 89, 0.13) !important;
+            background: #ffffff !important;
+        }
+        .cbe-id-vault {
+            background: linear-gradient(135deg, #531459 0%, #3b0b40 100%);
+            border: 2px solid #c59b27;
+            border-radius: 14px;
+            padding: 14px 18px;
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            height: 100%;
+            box-shadow: 0 8px 20px rgba(59, 11, 64, 0.18);
+        }
+        .cbe-id-vault-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #f3d27a;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        .cbe-id-vault-input {
+            background: transparent;
+            border: none;
+            color: #ffffff;
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: 0.8px;
+            padding: 0;
+            width: 100%;
+            outline: none;
+            font-family: Consolas, Monaco, monospace;
+        }
+        .cbe-id-vault-hint {
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.82);
+            margin-top: 4px;
+        }
+        .cbe-plan-strip {
+            margin-top: 14px;
+            padding: 11px 16px;
+            border-radius: 10px;
+            background: #faf5fd;
+            border: 1px dashed #c7a4da;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 14px;
+            font-size: 13px;
+            color: #3b0b40;
+        }
+        .cbe-dept-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+        @media (max-width: 900px) {
+            .cbe-dept-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 520px) {
+            .cbe-dept-grid { grid-template-columns: 1fr; }
+        }
+        .cbe-dept-tile {
+            border: 2px solid #e7d8f0;
+            background: #fcf9fe;
+            border-radius: 12px;
+            padding: 14px 14px;
+            cursor: pointer;
+            transition: all 0.18s ease;
+            text-align: left;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .cbe-dept-tile:hover {
+            border-color: #8c3d96;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(83, 20, 89, 0.10);
+        }
+        .cbe-dept-tile.is-active {
+            background: linear-gradient(135deg, #531459 0%, #3b0b40 100%);
+            border-color: #c59b27;
+            color: #ffffff;
+            box-shadow: 0 10px 22px rgba(83, 20, 89, 0.22);
+        }
+        .cbe-dept-name {
+            font-size: 14px;
+            font-weight: 800;
+            color: #3b0b40;
+        }
+        .cbe-dept-tile.is-active .cbe-dept-name {
+            color: #ffffff;
+        }
+        .cbe-dept-code {
+            font-size: 11px;
+            font-weight: 700;
+            font-family: Consolas, Monaco, monospace;
+            color: #7b2c84;
+            background: #f0e2f7;
+            padding: 2px 8px;
+            border-radius: 999px;
+            align-self: flex-start;
+        }
+        .cbe-dept-tile.is-active .cbe-dept-code {
+            background: rgba(197, 155, 39, 0.25);
+            color: #f6dc8d;
+            border: 1px solid rgba(197, 155, 39, 0.6);
+        }
+        .cbe-role-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+            margin-top: 9px;
+        }
+        .cbe-role-chip {
+            border: 1px solid #d8c2e6;
+            background: #f8f2fc;
+            color: #531459;
+            border-radius: 999px;
+            padding: 4px 11px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .cbe-role-chip:hover {
+            background: #531459;
+            color: #ffffff;
+            border-color: #531459;
+        }
+        .cbe-editor-shell .CodeMirror {
+            border-radius: 10px;
+            border: 1.5px solid #dccae6;
+            min-height: 210px;
+        }
+        .cbe-editor-shell .editor-toolbar {
+            border-radius: 10px 10px 0 0;
+            border-color: #dccae6;
+            background: #faf6fd;
+        }
+        .cbe-sev-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .cbe-sev-badge {
+            padding: 9px 16px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 800;
+            letter-spacing: 0.3px;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+        }
+        .cbe-sev-critical { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+        .cbe-sev-high { background: #ffedd5; color: #9a3412; border: 1px solid #fdba74; }
+        .cbe-sev-medium { background: #fef9c3; color: #854d0e; border: 1px solid #fde047; }
+        .cbe-sev-low { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+        .cbe-action-bar {
+            background: #ffffff;
+            border: 1px solid #eadff1;
+            border-radius: 14px;
+            padding: 16px 22px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            box-shadow: 0 8px 24px rgba(83, 20, 89, 0.08);
+        }
+        .cbe-btn-save {
+            background: linear-gradient(135deg, #531459 0%, #3b0b40 100%) !important;
+            border: 1px solid #c59b27 !important;
+            color: #ffffff !important;
+            padding: 11px 28px !important;
+            font-size: 15px !important;
+            font-weight: 700 !important;
+            border-radius: 10px !important;
+            box-shadow: 0 6px 16px rgba(83, 20, 89, 0.25);
+        }
+        .cbe-btn-save:hover {
+            filter: brightness(1.1);
+            transform: translateY(-1px);
+        }
+        .cbe-btn-cancel {
+            border-radius: 10px !important;
+            padding: 11px 22px !important;
+            font-weight: 600 !important;
+        }
+    </style>
 {% endblock %}
+
 {% block title %}
     {% if object %}
-        {% trans "Edit TestCase" %}
+        {% trans "Edit Test Case" %}
     {% else %}
         {% trans "New Test Case" %}
     {% endif %}
@@ -16,255 +343,352 @@
 {% block page_id %}page-testcases-mutable{% endblock %}
 
 {% block contents %}
-    <div class="container-fluid container-cards-pf">
-        <form class="form-horizontal" action="{% if object %}{% url 'testcases-edit' object.pk %}{% else %}{% url 'testcases-new' %}{% endif %}" method="post">
-            {% csrf_token %}
-            <input type="hidden" name="author" value="{{ form.author.value }}">
-            <div class="form-group">
-                <label class="col-md-1 col-lg-1">{% trans "Summary" %}</label>
-                <div class="col-md-11 col-lg-11 {% if form.summary.errors %}has-error{% endif %}">
-                    <input type="text" id="id_summary" name="summary" value="{{ form.summary.value|default:'' }}" class="form-control {% if not object %}typeahead{% endif %}" required>
-                    {% if test_plan %}
-                        <p class="help-block"><a href="{% url 'test_plan_url' test_plan.pk %}">TP-{{ test_plan.pk }}: {{ test_plan.name }}</a></p>
-                        <input type="hidden" name="from_plan" value="{{ test_plan.pk }}">
+<div class="container-fluid container-cards-pf">
+    <div class="cbe-entry-wrap">
+        <div class="cbe-hero">
+            <div>
+                <div class="cbe-hero-eyebrow">{% trans "የኢትዮጵያ ንግድ ባንክ • COMMERCIAL BANK OF ETHIOPIA — CBS MODERNIZATION TEST CASE" %}</div>
+                <h1 class="cbe-hero-title">
+                    {% if object %}
+                        <span class="fa fa-edit" style="color: #f3d27a;"></span> {% trans "Edit CBS Modernization Test Case" %}
+                    {% else %}
+                        <span class="fa fa-plus-circle" style="color: #f3d27a;"></span> {% trans "Create CBS Modernization Test Case" %}
                     {% endif %}
-                    {{ form.summary.errors }}
-                </div>
+                </h1>
+                <p class="cbe-hero-sub">
+                    {% trans "Select Test Plan, auto-fetch the next available CBE department ID, enter ROLE, Short Description, T24 Script, and Severity Level." %}
+                </p>
             </div>
-
-            <div class="form-group">
-                <label class="col-md-1 col-lg-1" for="id_default_tester">{% trans "Default tester" %}</label>
-                <div class="col-md-3 col-lg-3 {% if form.default_tester.errors %}has-error{% endif %}">
-                    <input type="text" id="id_default_tester" name="default_tester" value="{{ form.default_tester.value|default:'' }}" class="form-control">
-                    {{ form.default_tester.errors }}
-                </div>
-
-                <div class="col-md-1 col-lg-1">
-                    <label for="id_product">{% trans "Product" %}</label>
-                    <a href="{% url 'admin:management_product_add' %}?_popup" id="add_id_product" alt="{% trans 'add new Product' %}" title="{% trans 'add new Product' %}">+</a>
-                </div>
-                <div class="col-md-3 col-lg-3 {% if form.product.errors %}has-error{% endif %}">
-                    <select id="id_product" name="product" class="form-control selectpicker">
-                        {% for product in form.product.field.queryset %}
-                            <option value="{{ product.pk }}" {% if product.pk|escape == form.product.value|escape %}selected{% endif %}>
-                                {{ product.name }}
-                            </option>
-                        {% endfor %}
-                    </select>
-                    {{ form.product.errors }}
-                </div>
-
-                <div class="col-md-1 col-lg-1">
-                    <label for="id_category">{% trans "Category" %}</label>
-                    <a href="{% url 'admin:testcases_category_add' %}?_popup&product=" id="add_id_category" alt="{% trans 'add new Category' %}" title="{% trans 'add new Category' %}">+</a>
-                </div>
-                <div class="col-md-3 col-lg-3 {% if form.category.errors %}has-error{% endif %}">
-                    <select id="id_category" name="category" class="form-control selectpicker">
-                        {% for category in form.category.field.queryset %}
-                            <option value="{{ category.pk }}" {% if category.pk|escape == form.category.value|escape %}selected{% endif %}>
-                                {{ category.name }}
-                            </option>
-                        {% endfor %}
-                    </select>
-                    {{ form.category.errors }}
-                </div>
+            <div class="cbe-step-pills">
+                <span class="cbe-step-pill"><span class="cbe-step-num">1</span> {% trans "Test Plan & Auto ID" %}</span>
+                <span class="cbe-step-pill"><span class="cbe-step-num">2</span> {% trans "Department & ROLE" %}</span>
+                <span class="cbe-step-pill"><span class="cbe-step-num">3</span> {% trans "T24 Script & Severity" %}</span>
+                <button type="button" id="cbe-open-import-btn" class="btn btn-default" data-toggle="modal" data-target="#cbeImportTestCaseModal" style="background: linear-gradient(135deg, #c59b27 0%, #e5be53 100%); color: #240528; border: none; border-radius: 999px; font-weight: 800; padding: 7px 16px;">
+                    <span class="fa fa-upload"></span> {% trans "Import Test Case" %}
+                </button>
             </div>
+        </div>
 
-            <div class="form-group">
-                <label class="col-md-1 col-lg-1" for="id_status">{% trans "Status" %}</label>
-                <div class="col-md-3 col-lg-3 {% if form.case_status.errors %}has-error{% endif %}">
-                    <select id="id_status" name="case_status" class="form-control selectpicker">
-                        {% for case_status in form.case_status.field.queryset %}
-                            <option value="{{ case_status.pk }}" {% if case_status.pk|escape == form.case_status.value|escape %}selected{% endif %}>
-                                {{ case_status.name }}
-                            </option>
-                        {% endfor %}
-                    </select>
-                    {{ form.case_status.errors }}
-                </div>
+        <form action="{% if object %}{% url 'testcases-edit' object.pk %}{% else %}{% url 'testcases-new' %}{% endif %}"
+              method="post"
+              id="cbe-testcase-form"
+              data-is-editing="{% if object %}1{% else %}0{% endif %}"
+              data-orig-dept="{% if object %}{{ object.department|default:'retail_banking' }}{% endif %}"
+              data-orig-code="{% if object %}{{ object.case_code|default:'' }}{% endif %}"
+              data-next-code-url="{% url 'testcases-next-code' %}"
+              data-register-app-url="{% url 'testcases-register-app' %}">
+            {% csrf_token %}
+            <input type="hidden" name="author" value="{{ form.author.value|default:'' }}">
 
-                <label class="col-md-1 col-lg-1" for="id_priority">{% trans "Priority" %}</label>
-                <div class="col-md-3 col-lg-3 {% if form.priority.errors %}has-error{% endif %}">
-                    <select id="id_priority" name="priority" class="form-control selectpicker">
-                        {% for priority in form.priority.field.queryset %}
-                            <option value="{{ priority.pk }}" {% if priority.pk|escape == form.priority.value|escape %}selected{% endif %}>
-                                {{ priority.value }}
-                            </option>
-                        {% endfor %}
-                    </select>
-                    {{ form.priority.errors }}
-                </div>
+            {% if form.non_field_errors %}
+                <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+            {% endif %}
 
-                <label class="col-md-1 col-lg-1">{% trans "Automated" %}</label>
-                <div class="col-md-3 col-lg-3">
-                    <input class="bootstrap-switch" name="is_automated" type="checkbox" {% if form.is_automated.value %}checked{% endif %} data-on-text="{% trans 'Yes' %}" data-off-text="{% trans 'No' %}">
+            <!-- Step 1: Test Plan & System Auto-Assigned Case ID -->
+            <div class="cbe-card">
+                <div class="cbe-card-head">
+                    <h2 class="cbe-card-title">
+                        <span class="fa fa-sitemap"></span>
+                        {% trans "1. Test Plan Selection & Auto-Assigned Case ID" %}
+                    </h2>
+                    <span class="cbe-card-tag">{% trans "Required • Live System ID Sync" %}</span>
                 </div>
-            </div>
-
-            <div class="form-group">
-                {% if not object %}
-                <div class="col-md-1 col-lg-1">
-                    <label class="{% if form.text.errors %}has-error{% endif %}">{% trans "Template" %}</label>
-                    <a href="{% url 'admin:testcases_template_add' %}?_popup" id="add_id_template" alt="{% trans 'add new Template' %}" title="{% trans 'add new Template' %}">+</a>
-                </div>
-                <div class="col-md-3 col-lg-3">
-                    <select id="id_template" class="form-control selectpicker">
-                        <option value="">----------</option>
-                        {% for template in templates %}
-                        <option value="{{ template.text }}">{{ template.name }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-                {% endif %}
-
-                <label class="col-md-1 col-lg-1" >{% trans "Setup duration" %}</label>
-                <div class="col-md-3 col-lg-3">
-                        <div id="setup_duration">
-                            {{ form.setup_duration }}
+                <div class="cbe-card-body">
+                    <div class="row" style="display: flex; flex-wrap: wrap; align-items: stretch;">
+                        <div class="col-md-3 col-sm-12" style="margin-bottom: 12px;">
+                            <label class="cbe-field-label" for="id_test_plan_id">{% trans "Test Plan ID" %} <span style="color:#be123c;">*</span></label>
+                            <input
+                                type="text"
+                                id="id_test_plan_id"
+                                name="test_plan_id"
+                                value="{{ entered_plan_id|default:'' }}"
+                                class="form-control cbe-input"
+                                placeholder="e.g. 1 or TP-1"
+                            >
                         </div>
-                </div>
 
-                <label class="col-md-1 col-lg-1" >{% trans "Testing duration" %}</label>
-                <div class="col-md-3 col-lg-3">
-                        <div id="testing-duration">
-                            {{ form.testing_duration }}
+                        <div class="col-md-5 col-sm-12" style="margin-bottom: 12px;">
+                            <label class="cbe-field-label" for="id_from_plan">{% trans "Test Plan" %} <span style="color:#be123c;">*</span></label>
+                            <select id="id_from_plan" name="from_plan" class="form-control cbe-input">
+                                <option value="">{% trans "-- Select Test Plan from Dropdown (Required) --" %}</option>
+                                {% for tp in available_plans %}
+                                    <option
+                                        value="{{ tp.pk }}"
+                                        data-product="{{ tp.product.name }}"
+                                        data-version="{{ tp.product_version.value }}"
+                                        {% if test_plan and tp.pk == test_plan.pk %}selected{% endif %}
+                                    >
+                                        TP-{{ tp.pk }}: {{ tp.name }} ({{ tp.product.name }})
+                                    </option>
+                                {% endfor %}
+                            </select>
                         </div>
+
+                        <div class="col-md-4 col-sm-12" style="margin-bottom: 12px;">
+                            <div class="cbe-id-vault">
+                                <div class="cbe-id-vault-label">
+                                    <span class="fa fa-shield"></span> {% trans "Available System Case ID" %}
+                                </div>
+                                <input
+                                    type="text"
+                                    id="id_case_code"
+                                    name="case_code"
+                                    value="{% if object %}{{ object.case_code|default:next_case_code }}{% else %}{{ form.case_code.value|default:next_case_code }}{% endif %}"
+                                    class="cbe-id-vault-input"
+                                    readonly
+                                >
+                                <div class="cbe-id-vault-hint" id="cbe-id-status-hint">
+                                    {% trans "Auto-allocated unique ID across the system (never duplicates)." %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-danger" id="cbe-plan-required-alert" style="display:none; margin-top: 12px; margin-bottom: 0;"></div>
+                    <div class="cbe-plan-strip" id="cbe-plan-fetch-banner" {% if not test_plan %}style="display:none;"{% endif %}>
+                        <span class="fa fa-check-circle" style="color: #531459; font-size: 16px;"></span>
+                        <strong>{% trans "Fetched Test Plan:" %}</strong>
+                        <span id="cbe-fetched-plan-text">
+                            {% if test_plan %}
+                                TP-{{ test_plan.pk }} — {{ test_plan.name }} &bull; Product: {{ test_plan.product.name }}
+                            {% endif %}
+                        </span>
+                    </div>
                 </div>
             </div>
 
-            <div class="form-group">
-                <div class="col-md-12 col-lg-12">
-                    <div>{{ form.text }}</div>
-                    {{ form.text.errors }}
+            <!-- Step 2: CBE Department & ROLE -->
+            <div class="cbe-card">
+                <div class="cbe-card-head">
+                    <h2 class="cbe-card-title">
+                        <span class="fa fa-university"></span>
+                        {% trans "2. CBE Department & T24 ROLE" %}
+                    </h2>
+                    <span class="cbe-card-tag">{% trans "Auto Prefix Allocation" %}</span>
+                </div>
+                <div class="cbe-card-body">
+                    <label class="cbe-field-label" for="id_department">{% trans "Department" %}</label>
+                    <div class="cbe-dept-grid" id="cbe-dept-tiles">
+                        <button type="button" class="cbe-dept-tile" data-dept="retail_banking">
+                            <span class="cbe-dept-code">CBE-RBB-001+</span>
+                            <span class="cbe-dept-name"><span class="fa fa-building-o"></span> Retail Banking</span>
+                        </button>
+                        <button type="button" class="cbe-dept-tile" data-dept="finance_treasury">
+                            <span class="cbe-dept-code">CBE-FT-001+</span>
+                            <span class="cbe-dept-name"><span class="fa fa-line-chart"></span> Finance and Treasury</span>
+                        </button>
+                        <button type="button" class="cbe-dept-tile" data-dept="credit">
+                            <span class="cbe-dept-code">CBE-CR-001+</span>
+                            <span class="cbe-dept-name"><span class="fa fa-briefcase"></span> Credit</span>
+                        </button>
+                        <button type="button" class="cbe-dept-tile" data-dept="international_banking">
+                            <span class="cbe-dept-code">CBE-IBD-001+</span>
+                            <span class="cbe-dept-name"><span class="fa fa-globe"></span> International Banking</span>
+                        </button>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4 col-sm-12" style="margin-bottom: 12px;">
+                            <label class="cbe-field-label" for="id_department">{% trans "Selected Department" %}</label>
+                            <select id="id_department" name="department" class="form-control cbe-input" required>
+                                {% for val, label in form.department.field.choices %}
+                                    <option value="{{ val }}" {% if val == form.department.value or not form.department.value and val == initial_department %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-md-4 col-sm-12" style="margin-bottom: 12px;">
+                            <label class="cbe-field-label" for="id_application_name">{% trans "Application Name" %}</label>
+                            <div class="input-group cbe-app-input-group">
+                                <select id="id_application_name" name="application_name" class="form-control cbe-input">
+                                    <option value="">{% trans "-- Select Application --" %}</option>
+                                    {% for app_name in registered_applications %}
+                                        <option value="{{ app_name }}" {% if app_name == form.application_name.value %}selected{% endif %}>{{ app_name }}</option>
+                                    {% endfor %}
+                                    {% if form.application_name.value and form.application_name.value not in registered_applications %}
+                                        <option value="{{ form.application_name.value }}" selected>{{ form.application_name.value }}</option>
+                                    {% endif %}
+                                    <option value="__add_new__">+ {% trans "Add New Application..." %}</option>
+                                </select>
+                                <span class="input-group-btn">
+                                    <button type="button" id="cbe-add-app-toggle" class="btn cbe-app-register-btn" title="{% trans 'Add new Application to dropdown' %}">
+                                        <span class="fa fa-plus"></span>
+                                    </button>
+                                </span>
+                            </div>
+                            <div id="cbe-new-app-creator" class="input-group" style="display: none; margin-top: 8px;">
+                                <input type="text" id="cbe-new-app-input" class="form-control cbe-input" placeholder="{% trans 'Enter new Application name...' %}">
+                                <span class="input-group-btn">
+                                    <button type="button" id="cbe-save-app-btn" class="btn cbe-app-register-btn">
+                                        <span class="fa fa-check"></span> {% trans "Save" %}
+                                    </button>
+                                    <button type="button" id="cbe-cancel-app-btn" class="btn btn-default cbe-app-dd-btn" title="{% trans 'Cancel' %}">
+                                        <span class="fa fa-times"></span>
+                                    </button>
+                                </span>
+                            </div>
+                            <div id="cbe-app-register-status" class="cbe-app-register-status" style="display:none;"></div>
+                            {{ form.application_name.errors }}
+                        </div>
+
+                        <div class="col-md-4 col-sm-12">
+                            <label class="cbe-field-label" for="id_role">{% trans "ROLE" %}</label>
+                            <input
+                                type="text"
+                                id="id_role"
+                                name="role"
+                                value="{{ form.role.value|default:'' }}"
+                                class="form-control cbe-input"
+                                placeholder="e.g. BR.MGR / Inputter / Authorizer"
+                            >
+                            <div class="cbe-role-chips">
+                                <button type="button" class="cbe-role-chip" data-role="BR.MGR">+ BR.MGR</button>
+                                <button type="button" class="cbe-role-chip" data-role="Inputter">+ Inputter</button>
+                                <button type="button" class="cbe-role-chip" data-role="Authorizer">+ Authorizer</button>
+                                <button type="button" class="cbe-role-chip" data-role="MBB">+ MBB</button>
+                                <button type="button" class="cbe-role-chip" data-role="MBO">+ MBO</button>
+                                <button type="button" class="cbe-role-chip" data-role="Credit Officer">+ Credit Officer</button>
+                                <button type="button" class="cbe-role-chip" data-role="IB Officer">+ IB Officer</button>
+                                <button type="button" class="cbe-role-chip" data-role="Branch Teller">+ Branch Teller</button>
+                            </div>
+                            {{ form.role.errors }}
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            <div class="form-group">
-                <label class="col-md-1 col-lg-1" for="id_script">{% trans "Script" %}</label>
-                <div class="col-md-5 col-lg-5 {% if form.script.errors %}has-error{% endif %}">
-                    <input type="text" id="id_script" name="script" value="{{ form.script.value|default:'' }}" class="form-control">
-                    {{ form.script.errors }}
+            <!-- Step 3: Short Description, T24 Main Bank Test cases/script & Severity Level -->
+            <div class="cbe-card">
+                <div class="cbe-card-head">
+                    <h2 class="cbe-card-title">
+                        <span class="fa fa-file-text-o"></span>
+                        {% trans "3. Short Description, T24 Test Script & Severity Level" %}
+                    </h2>
+                    <span class="cbe-card-tag">{% trans "CBS Modernization Entry" %}</span>
                 </div>
+                <div class="cbe-card-body">
+                    <div class="form-group" style="margin-bottom: 18px;">
+                        <label class="cbe-field-label" for="id_summary">{% trans "Short Description" %}</label>
+                        <input
+                            type="text"
+                            id="id_summary"
+                            name="summary"
+                            value="{{ form.summary.value|default:'' }}"
+                            class="form-control cbe-input {% if not object %}typeahead{% endif %}"
+                            placeholder="{% trans 'Short description of the T24 test case scenario...' %}"
+                            required
+                        >
+                        {{ form.summary.errors }}
+                    </div>
 
-                <label class="col-md-1 col-lg-1" for="id_arguments">{% trans "Arguments" %}</label>
-                <div class="col-md-5 col-lg-5 {% if form.arguments.errors %}has-error{% endif %}">
-                    <input type="text" id="id_arguments" name="arguments" value="{{ form.arguments.value|default:'' }}" class="form-control">
-                    {{ form.arguments.errors }}
+                    <div class="form-group" style="margin-bottom: 18px;">
+                        <label class="cbe-field-label" for="id_text">{% trans "T24 Main Bank Test cases/script" %}</label>
+                        <div class="cbe-editor-shell">
+                            {{ form.text }}
+                        </div>
+                        {{ form.text.errors }}
+                    </div>
+
+                    <div class="row" style="margin-bottom: 14px;">
+                        <div class="col-md-6 col-sm-12" style="margin-bottom: 10px;">
+                            <label class="cbe-field-label" for="id_test_type">{% trans "Test Type" %}</label>
+                            <div class="input-group cbe-app-input-group">
+                                <select id="id_test_type" name="test_type" class="form-control cbe-input" data-register-test-type-url="{% url 'plans-register-test-type' %}" required>
+                                    {% for val, label in registered_test_types %}
+                                        <option value="{{ val }}" {% if form.test_type.value == val or form.test_type.value == label %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                    <option value="__add_new__">+ {% trans "Add New Test Type..." %}</option>
+                                </select>
+                                <span class="input-group-btn">
+                                    <button type="button" id="cbe-add-testtype-toggle" class="btn cbe-app-register-btn" title="{% trans 'Add new Test Type to dropdown' %}">
+                                        <span class="fa fa-plus"></span>
+                                    </button>
+                                </span>
+                            </div>
+                            <div id="cbe-new-testtype-creator" class="input-group" style="display: none; margin-top: 8px;">
+                                <input type="text" id="cbe-new-testtype-input" class="form-control cbe-input" placeholder="{% trans 'Enter new Test Type...' %}">
+                                <span class="input-group-btn">
+                                    <button type="button" id="cbe-save-testtype-btn" class="btn cbe-app-register-btn">
+                                        <span class="fa fa-check"></span> {% trans "Save" %}
+                                    </button>
+                                    <button type="button" id="cbe-cancel-testtype-btn" class="btn btn-default cbe-app-dd-btn" title="{% trans 'Cancel' %}">
+                                        <span class="fa fa-times"></span>
+                                    </button>
+                                </span>
+                            </div>
+                            <div id="cbe-testtype-register-status" class="cbe-app-register-status" style="display:none;"></div>
+                            {{ form.test_type.errors }}
+                        </div>
+
+                        <div class="col-md-6 col-sm-12" style="margin-bottom: 10px;">
+                            <label class="cbe-field-label" for="id_risk_level">{% trans "Severity Level" %}</label>
+                            <div class="cbe-sev-row">
+                                <div style="min-width: 180px; flex: 1;">
+                                    <select id="id_risk_level" name="risk_level" class="form-control cbe-input">
+                                        {% for val, label in form.risk_level.field.choices %}
+                                            <option value="{{ val }}" {% if val == form.risk_level.value %}selected{% endif %}>{{ label }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <span id="cbe-sev-preview" class="cbe-sev-badge cbe-sev-medium">
+                                    <span class="fa fa-exclamation-triangle"></span>
+                                    <span id="cbe-sev-text">S3 (Medium)</span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row" style="margin-bottom: 0;">
+                        <div class="col-md-6 col-sm-12" style="margin-bottom: 10px;">
+                            <label class="cbe-field-label" for="id_default_tester">{% trans "Responsible / Default Tester" %}</label>
+                            <select id="id_default_tester" name="default_tester" class="form-control cbe-input">
+                                <option value="">{% trans "-- Select Responsible / Default Tester (Optional) --" %}</option>
+                                {% for u in active_users %}
+                                    <option value="{{ u.pk }}" {% if object and object.default_tester_id == u.pk or form.default_tester.value == u.pk or form.default_tester.value == u.username or form.default_tester.value == u.email %}selected{% endif %}>
+                                        {{ u.username }}{% if u.get_full_name %} ({{ u.get_full_name }}){% endif %}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                            {{ form.default_tester.errors }}
+                        </div>
+
+                        <div class="col-md-6 col-sm-12" style="margin-bottom: 0;">
+                            <label class="cbe-field-label" for="id_notes">{% trans "Special Tag (Remark)" %}</label>
+                            <input
+                                type="text"
+                                id="id_notes"
+                                name="notes"
+                                value="{{ form.notes.value|default:'' }}"
+                                class="form-control cbe-input"
+                                placeholder="e.g. UAT-Batch-01, Core-Mig"
+                            >
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            <div class="form-group">
-                <label class="col-md-1 col-lg-1" for="id_requirement">{% trans "Requirements" %}</label>
-                <div class="col-md-5 col-lg-5 {% if form.requirement.errors %}has-error{% endif %}">
-                    <input type="text" id="id_requirement" name="requirement" value="{{ form.requirement.value|default:'' }}" class="form-control">
-                    {{ form.requirement.errors }}
-                </div>
-                <label class="col-md-1 col-lg-1" for="id_extra_link">{% trans "Reference link" %}</label>
-                <div class="col-md-5 col-lg-5 {% if form.extra_link.errors %}has-error{% endif %}">
-                    <input type="text" id="id_extra_link" name="extra_link" value="{{ form.extra_link.value|default:'' }}" class="form-control">
-                    {{ form.extra_link.errors }}
-                </div>
+            <div style="display: none;" aria-hidden="true">
+                {% for notify_form in notify_formset %}
+                    {% for field in notify_form %}
+                        {{ field }}
+                    {% endfor %}
+                {% endfor %}
+                {{ notify_formset.management_form }}
             </div>
 
-            <div class="form-group">
-                <label for="id_notes" class="col-md-1 col-lg-1">{% trans "Notes" %}</label>
-                <div class="col-md-12 col-lg-12 {% if form.notes.errors %}has-error{% endif %}">
-                    <textarea id="id_notes" rows="4" name="notes" class="form-control">{{ form.notes.value|default:'' }}</textarea>
-                    {{ form.notes.errors }}
-                </div>
-            </div>
-
-        {% for notify_form in notify_formset %}
-            <div class="form-group">
-                <div class="col-md-12 col-lg-12">
-                    <label> {% trans "Notify" %}: </label>
-                </div>
-
-                <div class="col-md-1 col-lg-1">
-                    <label> {% trans "Author" %} </label>
-                </div>
-                <div class="col-md-3 col-lg-3">
-                    <input class="bootstrap-switch" name="{{ notify_formset.prefix }}-{{ forloop.counter0 }}-auto_to_case_author" type="checkbox" {% if notify_form.auto_to_case_author.value %}checked{% endif %}  data-on-text="{% trans 'Yes' %}" data-off-text="{% trans 'No' %}">
-                </div>
-
-                <div class="col-md-1 col-lg-1">
-                    <label> {% trans "Manager of runs" %} </label>
-                </div>
-                <div class="col-md-3 col-lg-3">
-                    <input class="bootstrap-switch" name="{{ notify_formset.prefix }}-{{ forloop.counter0 }}-auto_to_run_manager" type="checkbox" {% if notify_form.auto_to_run_manager.value %}checked{% endif %}  data-on-text="{% trans 'Yes' %}" data-off-text="{% trans 'No' %}">
-                </div>
-
-                <div class="col-md-1 col-lg-1">
-                    <label> {% trans "Assignee" %} </label>
-                </div>
-                <div class="col-md-3 col-lg-3">
-                    <input class="bootstrap-switch" name="{{ notify_formset.prefix }}-{{ forloop.counter0 }}-auto_to_execution_assignee" type="checkbox" {% if notify_form.auto_to_execution_assignee.value %}checked{% endif %}  data-on-text="{% trans 'Yes' %}" data-off-text="{% trans 'No' %}">
-                </div>
-            </div>
-
-            <div class="form-group">
-                <div class="col-md-1 col-lg-1">
-                    <label> {% trans "Default tester" %} </label>
-                </div>
-                <div class="col-md-3 col-lg-3">
-                    <input class="bootstrap-switch" name="{{ notify_formset.prefix }}-{{ forloop.counter0 }}-auto_to_case_tester" type="checkbox" {% if notify_form.auto_to_case_tester.value %}checked{% endif %}  data-on-text="{% trans 'Yes' %}" data-off-text="{% trans 'No' %}">
-                </div>
-
-                <div class="col-md-1 col-lg-1">
-                    <label> {% trans "Default tester of runs" %} </label>
-                </div>
-                <div class="col-md-3 col-lg-3">
-                    <input class="bootstrap-switch" name="{{ notify_formset.prefix }}-{{ forloop.counter0 }}-auto_to_run_tester" type="checkbox" {% if notify_form.auto_to_run_tester.value %}checked{% endif %}  data-on-text="{% trans 'Yes' %}" data-off-text="{% trans 'No' %}">
-                </div>
-            </div>
-
-            <div class="form-group">
-                <div class="col-md-12 col-lg-12">
-                    <label> {% trans "Notify when" %}:
-                        <p class="help-block">{% trans "applies only for changes made by somebody else" %}</p>
-                    </label>
-                </div>
-
-                <div class="col-md-1 col-lg-1">
-                    <label> {% trans "TestCase is updated" %} </label>
-                </div>
-                <div class="col-md-3 col-lg-3">
-                    <input class="bootstrap-switch" name="{{ notify_formset.prefix }}-{{ forloop.counter0 }}-notify_on_case_update" type="checkbox" {% if notify_form.notify_on_case_update.value %}checked{% endif %}  data-on-text="{% trans 'Yes' %}" data-off-text="{% trans 'No' %}">
-                </div>
-
-                <div class="col-md-1 col-lg-1">
-                    <label> {% trans "TestCase is deleted" %} </label>
-                </div>
-                <div class="col-md-3 col-lg-3">
-                    <input class="bootstrap-switch" name="{{ notify_formset.prefix }}-{{ forloop.counter0 }}-notify_on_case_delete" type="checkbox" {% if notify_form.notify_on_case_delete.value %}checked{% endif %}  data-on-text="{% trans 'Yes' %}" data-off-text="{% trans 'No' %}">
-                </div>
-            </div>
-
-            <div class="form-group">
-                <div class="col-md-1 col-lg-1">
-                    <label> {% trans "CC to" %}: </label>
-                </div>
-                <div class="col-md-12 col-lg-12 {% if notify_form.cc_list.errors %}has-error{% endif %}">
-                    <textarea rows="1" name="{{ notify_formset.prefix }}-{{ forloop.counter0 }}-cc_list" class="form-control">{{ notify_form.cc_list.value|default:'' }}</textarea>
-                    {{ notify_form.cc_list.errors }}
-                    <p class="help-block">{% trans "Email addresses separated by comma. A notification email will be sent to each Email address within CC list." %}</p>
-                </div>
-            </div>
-
-            {% for hidden_field in notify_form.hidden_fields %}
-                {{ hidden_field }}
-            {% endfor %}
-        {% endfor %}
-
-            {{ notify_formset.management_form }}
-
-            <div class="form-group">
-                <div class="col-md-12 col-lg-12">
-                    <a href="{% if object %}{% url 'testcases-get' object.pk %}{% elif test_plan %}{% url 'test_plan_url' test_plan.pk %}{% else %}{% url 'core-views-index' %}{% endif %}"
-                        class="btn btn-danger btn-lg">{% trans "Cancel" %}</a>
-                    <button type="submit" class="btn btn-primary btn-lg">{% trans "Save" %}</button>
-                </div>
+            <div class="cbe-action-bar">
+                <a href="{% if object %}{% url 'testcases-get' object.pk %}{% elif test_plan %}{% url 'test_plan_url' test_plan.pk %}{% else %}{% url 'inventory-explorer' %}{% endif %}"
+                   class="btn btn-default btn-lg cbe-btn-cancel">
+                    <span class="fa fa-arrow-left"></span> {% trans "Cancel" %}
+                </a>
+                <button type="submit" class="btn btn-primary btn-lg cbe-btn-save">
+                    <span class="fa fa-check-circle"></span> {% trans "Save Test Case" %}
+                </button>
             </div>
         </form>
     </div>
+</div>
+{% if not object %}
+    {% include "testcases/_import_modal.html" %}
+{% endif %}
 {% endblock %}

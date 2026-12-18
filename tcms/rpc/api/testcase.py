@@ -314,6 +314,12 @@ def filter(query: TestCaseQuery | None = None):  # pylint: disable=redefined-bui
         .filter(id__in=test_case_ids)
         .values(
             "id",
+            "case_code",
+            "department",
+            "test_type",
+            "risk_level",
+            "role",
+            "test_result",
             "create_date",
             "history_date",
             "is_automated",
@@ -328,6 +334,7 @@ def filter(query: TestCaseQuery | None = None):  # pylint: disable=redefined-bui
             "case_status__name",
             "category",
             "category__name",
+            "category__product__name",
             "priority",
             "priority__value",
             "author",

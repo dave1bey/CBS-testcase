@@ -1,0 +1,326 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Inventory Explorer" %}{% endblock %}
+
+{% block contents %}
+<div class="container-fluid container-cards-pf cts-inventory-page">
+    {% trans "CBE Test Case Inventory Explorer" as title_txt %}
+    {% trans "Filter, inspect, bulk-update, and export your enterprise test case inventory." as sub_txt %}
+    {% include "inventory/_subnav.html" with active_inv="explorer" inv_title=title_txt inv_subtitle=sub_txt %}
+
+    <div class="cts-kpi-grid cts-kpi-compact">
+        <div class="cts-kpi-card">
+            <div class="cts-kpi-icon"><span class="fa fa-database"></span></div>
+            <div>
+                <div class="cts-kpi-value">{{ total_filtered }}</div>
+                <div class="cts-kpi-label">{% trans "Matching Cases" %}</div>
+            </div>
+        </div>
+        <div class="cts-kpi-card">
+            <div class="cts-kpi-icon"><span class="fa fa-check-square-o"></span></div>
+            <div>
+                <div class="cts-kpi-value">{{ approved_filtered }}</div>
+                <div class="cts-kpi-label">{% trans "Approved" %}</div>
+            </div>
+        </div>
+        <div class="cts-kpi-card">
+            <div class="cts-kpi-icon"><span class="fa fa-shield"></span></div>
+            <div>
+                <div class="cts-kpi-value">{{ regulatory_filtered }}</div>
+                <div class="cts-kpi-label">{% trans "Regulatory / NBE" %}</div>
+            </div>
+        </div>
+        <div class="cts-kpi-card">
+            <div class="cts-kpi-icon"><span class="fa fa-exclamation-triangle"></span></div>
+            <div>
+                <div class="cts-kpi-value">{{ critical_filtered }}</div>
+                <div class="cts-kpi-label">{% trans "Critical Risk" %}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel panel-default cts-filter-panel">
+        <div class="panel-heading cts-panel-heading">
+            <strong><span class="fa fa-filter"></span> {% trans "Inventory Filters" %}</strong>
+            <div class="cts-export-inline">
+                <a href="{% url 'inventory-export' %}?format=pdf{% if query_string %}&{{ query_string }}{% endif %}" class="btn btn-primary btn-xs">
+                    <span class="fa fa-file-pdf-o"></span> {% trans "Export CBE PDF" %}
+                </a>
+                <a href="{% url 'inventory-export' %}?format=xlsx&style=cbe_t24{% if query_string %}&{{ query_string }}{% endif %}" class="btn btn-default btn-xs">
+                    <span class="fa fa-table"></span> {% trans "CBE T24 Excel" %}
+                </a>
+                <a href="{% url 'inventory-export' %}?format=xlsx{% if query_string %}&{{ query_string }}{% endif %}" class="btn btn-default btn-xs">
+                    <span class="fa fa-file-excel-o"></span> {% trans "Full Excel" %}
+                </a>
+                <a href="{% url 'inventory-export' %}?format=csv{% if query_string %}&{{ query_string }}{% endif %}" class="btn btn-default btn-xs">
+                    <span class="fa fa-download"></span> {% trans "Export CSV" %}
+                </a>
+                <a href="{% url 'testcases-new' %}" class="btn btn-default btn-xs">
+                    <span class="fa fa-plus"></span> {% trans "New Test Case" %}
+                </a>
+            </div>
+        </div>
+        <div class="panel-body">
+            <form method="get" class="cts-filter-grid">
+                <div>
+                    <label>{% trans "Search" %}</label>
+                    <input type="text" name="q" value="{{ filters.q|default:'' }}" class="form-control" placeholder="{% trans 'Code, summary, module, req...' %}">
+                </div>
+                <div>
+                    <label>{% trans "Product" %}</label>
+                    <select name="product" class="form-control">
+                        <option value="">{% trans "All Products" %}</option>
+                        {% for p in products %}
+                            <option value="{{ p.pk }}" {% if filters.product == p.pk|stringformat:"i" %}selected{% endif %}>{{ p.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label>{% trans "Department" %}</label>
+                    <select name="department" class="form-control">
+                        <option value="">{% trans "All Departments" %}</option>
+                        {% for key, label in department_choices %}
+                            <option value="{{ key }}" {% if filters.department == key %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label>{% trans "Banking Module" %}</label>
+                    <select name="banking_module" class="form-control">
+                        <option value="">{% trans "All Modules" %}</option>
+                        {% for m in banking_modules %}
+                            <option value="{{ m }}" {% if filters.banking_module == m %}selected{% endif %}>{{ m }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label>{% trans "Channel" %}</label>
+                    <select name="channel" class="form-control">
+                        <option value="">{% trans "All Channels" %}</option>
+                        {% for key, label in channel_choices %}
+                            <option value="{{ key }}" {% if filters.channel == key %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label>{% trans "Risk Level" %}</label>
+                    <select name="risk_level" class="form-control">
+                        <option value="">{% trans "All Risks" %}</option>
+                        {% for key, label in risk_choices %}
+                            <option value="{{ key }}" {% if filters.risk_level == key %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label>{% trans "Approval Status" %}</label>
+                    <select name="approval_status" class="form-control">
+                        <option value="">{% trans "All Approvals" %}</option>
+                        {% for key, label in approval_choices %}
+                            <option value="{{ key }}" {% if filters.approval_status == key %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label>{% trans "Regulatory" %}</label>
+                    <select name="is_regulatory" class="form-control">
+                        <option value="">{% trans "All" %}</option>
+                        <option value="yes" {% if filters.is_regulatory == 'yes' %}selected{% endif %}>{% trans "Regulatory Only" %}</option>
+                        <option value="no" {% if filters.is_regulatory == 'no' %}selected{% endif %}>{% trans "Non-Regulatory" %}</option>
+                    </select>
+                </div>
+                <div>
+                    <label>{% trans "Entered By (User)" %}</label>
+                    <select name="author" class="form-control">
+                        <option value="">{% trans "All Users" %}</option>
+                        {% for u in authors %}
+                            <option value="{{ u.pk }}" {% if filters.author == u.pk|stringformat:"i" or filters.author == u.username %}selected{% endif %}>{{ u.username }}{% if u.get_full_name %} ({{ u.get_full_name }}){% endif %}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label>{% trans "Special Tag (Remark)" %}</label>
+                    <input type="text" name="remark" list="inv-remark-list" value="{{ filters.remark|default:'' }}" class="form-control" placeholder="e.g. UAT-Batch-01">
+                    <datalist id="inv-remark-list">
+                        {% for rv in remark_values %}
+                            <option value="{{ rv }}">
+                        {% endfor %}
+                    </datalist>
+                </div>
+                <div class="cts-filter-actions">
+                    <button type="submit" class="btn btn-primary"><span class="fa fa-search"></span> {% trans "Apply" %}</button>
+                    <a href="{% url 'inventory-explorer' %}" class="btn btn-default">{% trans "Reset" %}</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <form method="post" class="panel panel-default">
+        {% csrf_token %}
+        <div class="panel-heading cts-bulk-bar">
+            <div class="cts-bulk-left">
+                <label class="cts-check-all">
+                    <input type="checkbox" id="cts-select-all"> {% trans "Select all on page" %}
+                </label>
+                <select name="bulk_action" class="form-control input-sm" style="width: auto; display: inline-block;">
+                    <option value="">{% trans "-- Bulk Action --" %}</option>
+                    <optgroup label="{% trans 'Approval Workflow' %}">
+                        <option value="approval:in_review">{% trans "Submit for Review" %}</option>
+                        <option value="approval:approved">{% trans "Approve Selected" %}</option>
+                        <option value="approval:rejected">{% trans "Request Changes" %}</option>
+                        <option value="approval:deprecated">{% trans "Deprecate Selected" %}</option>
+                    </optgroup>
+                    <optgroup label="{% trans 'Set Severity Level' %}">
+                        {% for key, label in risk_choices %}
+                            <option value="risk:{{ key }}">{% trans "Severity:" %} {{ label }}</option>
+                        {% endfor %}
+                    </optgroup>
+                    <optgroup label="{% trans 'Set Test Result' %}">
+                        {% for key, label in test_result_choices %}
+                            <option value="result:{{ key }}">{% trans "Result:" %} {{ label }}</option>
+                        {% endfor %}
+                    </optgroup>
+                    <optgroup label="{% trans 'Set CBE Department' %}">
+                        {% for key, label in department_choices %}
+                            <option value="department:{{ key }}">{% trans "Department:" %} {{ label }}</option>
+                        {% endfor %}
+                    </optgroup>
+                    <optgroup label="{% trans 'Set Channel' %}">
+                        {% for key, label in channel_choices %}
+                            <option value="channel:{{ key }}">{% trans "Channel:" %} {{ label }}</option>
+                        {% endfor %}
+                    </optgroup>
+                    <optgroup label="{% trans 'Assign Responsible / Default Tester' %}">
+                        {% for u in authors %}
+                            <option value="tester:{{ u.pk }}">{% trans "Default Tester:" %} {{ u.username }}{% if u.get_full_name %} ({{ u.get_full_name }}){% endif %}</option>
+                        {% endfor %}
+                        <option value="tester:">{% trans "Clear Default Tester" %}</option>
+                    </optgroup>
+                    <optgroup label="{% trans 'Export Selected' %}">
+                        <option value="export_pdf">{% trans "Export Selected to CBE PDF (.pdf)" %}</option>
+                        <option value="export_cbe_t24">{% trans "Export CBE T24 Format (.xlsx)" %}</option>
+                        <option value="export_xlsx">{% trans "Export Full Excel (.xlsx)" %}</option>
+                        <option value="export_csv">{% trans "Export Selected to CSV" %}</option>
+                    </optgroup>
+                    {% if perms.testcases.delete_testcase %}
+                    <optgroup label="{% trans 'Remove / Delete' %}">
+                        <option value="delete_selected">{% trans "Delete / Remove Selected Test Cases" %}</option>
+                    </optgroup>
+                    {% endif %}
+                </select>
+                <input type="text" name="bulk_notes" class="form-control input-sm" placeholder="{% trans 'Optional audit note...' %}" style="width: 220px; display: inline-block;">
+                <button type="submit" class="btn btn-primary btn-sm">{% trans "Run Action" %}</button>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-striped cts-inv-table">
+                <thead>
+                    <tr>
+                        <th style="width: 32px;"></th>
+                        <th>{% trans "Test Case No. / KIWI ID" %}</th>
+                        <th>{% trans "ROLE" %}</th>
+                        <th>{% trans "Short Description" %}</th>
+                        <th>{% trans "Department" %}</th>
+                        <th>{% trans "Product / Section" %}</th>
+                        <th>{% trans "Channel" %}</th>
+                        <th>{% trans "Severity" %}</th>
+                        <th>{% trans "Test Result" %}</th>
+                        <th>{% trans "Approval" %}</th>
+                        <th>{% trans "Flags" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for tc in page_obj %}
+                    <tr>
+                        <td><input type="checkbox" name="case_ids" value="{{ tc.pk }}" class="cts-case-checkbox"></td>
+                        <td>
+                            <a href="{% url 'testcases-get' tc.pk %}" class="cts-code-chip">
+                                {% if tc.case_code %}{{ tc.case_code }}{% else %}TC-{{ tc.pk }}{% endif %}
+                            </a>
+                            {% if tc.kiwi_id %}
+                                <div class="cts-row-meta">{{ tc.kiwi_id }}</div>
+                            {% endif %}
+                        </td>
+                        <td>{{ tc.role|default:"-" }}</td>
+                        <td>
+                            <a href="{% url 'testcases-get' tc.pk %}" class="cts-row-link">{{ tc.summary }}</a>
+                            {% if tc.notes %}
+                                <div class="cts-row-meta"><span class="cts-pill" style="background:#f3e8fa; color:#531459; border:1px solid #d8b4fe;"><span class="fa fa-tag"></span> {{ tc.notes }}</span></div>
+                            {% endif %}
+                            {% if tc.requirement %}
+                                <div class="cts-row-meta">{% trans "Req:" %} {{ tc.requirement }}</div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="cts-pill cts-pill-soft">{{ tc.get_department_display }}</span>
+                            <div class="cts-row-meta"><span class="cts-pill cts-pill-soft">{{ tc.get_test_type_display }}</span></div>
+                            {% if tc.default_tester %}
+                                <div class="cts-row-meta"><span class="cts-pill cts-pill-soft"><span class="fa fa-user"></span> {{ tc.default_tester.username }}</span></div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <strong>{{ tc.category.product.name }}</strong>
+                            {% if tc.banking_module %}<div class="cts-row-meta">{{ tc.banking_module }}</div>{% endif %}
+                        </td>
+                        <td><span class="cts-pill cts-pill-soft">{{ tc.get_channel_display }}</span></td>
+                        <td><span class="cts-pill cts-risk-{{ tc.risk_level }}">{{ tc.get_risk_level_display }}</span></td>
+                        <td><span class="cts-pill cts-result-{{ tc.test_result|default:'pending' }}">{{ tc.get_test_result_display|default:"Pending" }}</span></td>
+                        <td><span class="cts-pill cts-approval-{{ tc.approval_status }}">{{ tc.get_approval_status_display }}</span></td>
+                        <td>
+                            {% if tc.is_regulatory %}
+                                <span class="cts-pill cts-pill-reg">{% trans "Regulatory" %}</span>
+                            {% endif %}
+                            {% if tc.is_automated %}
+                                <span class="cts-pill cts-pill-auto">{% trans "Automated" %}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="11">
+                            <div class="cts-empty-state">
+                                <span class="fa fa-inbox cts-empty-icon"></span>
+                                <div class="cts-empty-title">{% trans "No test cases match your filters" %}</div>
+                                <div class="cts-empty-sub">
+                                    <a href="{% url 'testcases-new' %}?open_import=1">{% trans "Import Test Case from Excel" %}</a>
+                                    {% trans "or" %}
+                                    <a href="{% url 'testcases-new' %}">{% trans "create a new test case" %}</a>.
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if page_obj.paginator.num_pages > 1 %}
+        <div class="panel-footer cts-pagination-bar">
+            <span>{% blocktrans with num=page_obj.number total=page_obj.paginator.num_pages %}Page {{ num }} of {{ total }}{% endblocktrans %}</span>
+            <ul class="pagination pagination-sm" style="margin: 0;">
+                {% if page_obj.has_previous %}
+                    <li><a href="?page={{ page_obj.previous_page_number }}{% if query_string %}&{{ query_string }}{% endif %}">&laquo; {% trans "Prev" %}</a></li>
+                {% endif %}
+                {% if page_obj.has_next %}
+                    <li><a href="?page={{ page_obj.next_page_number }}{% if query_string %}&{{ query_string }}{% endif %}">{% trans "Next" %} &raquo;</a></li>
+                {% endif %}
+            </ul>
+        </div>
+        {% endif %}
+    </form>
+</div>
+
+<script>
+(function() {
+    var selectAll = document.getElementById('cts-select-all');
+    if (selectAll) {
+        selectAll.addEventListener('change', function() {
+            var boxes = document.querySelectorAll('.cts-case-checkbox');
+            for (var i = 0; i < boxes.length; i++) {
+                boxes[i].checked = selectAll.checked;
+            }
+        });
+    }
+})();
+</script>
+{% endblock %}

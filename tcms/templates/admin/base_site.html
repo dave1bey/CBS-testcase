@@ -11,8 +11,8 @@
 {% endblock %}
 
 {% block extrastyle %}
-    <link rel="stylesheet" type="text/css" href="{% static 'style/admin.css' %}" media="screen">
-    <link rel="stylesheet" type="text/css" href="{% static 'style/patternfly_override.css' %}" media="all">
+    <link rel="stylesheet" type="text/css" href="{% static 'style/admin.css' %}?v=cts15" media="screen">
+    <link rel="stylesheet" type="text/css" href="{% static 'style/patternfly_override.css' %}?v=cts35" media="all">
 {% endblock %}
 
 {% block javascripts %}
@@ -20,11 +20,6 @@
 
     <script src="{% static 'simplemde/dist/simplemde.min.js' %}"></script>
     <script src="{% static 'js/admin_override.js' %}"></script>
-
-    {% if LANGUAGE_CODE == 'eo' %}
-    <script type="text/javascript" src="{% static 'js/crowdin.js'  %}"></script>
-    <script type="text/javascript" src="//cdn.crowdin.com/jipt/jipt.js"></script>
-    {% endif %}
 {% endblock %}
 
 {% block navigation %}

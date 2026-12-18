@@ -1,10 +1,12 @@
 # -*- coding: utf-8 -*-
+import re
 
 from django.conf import settings
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.validators import URLValidator
 from django.db import connection, models
 from django.urls import reverse
+from django.utils.translation import gettext_lazy as _
 from tree_queries.models import TreeNode
 
 from tcms.core.history import KiwiHistoricalRecords
@@ -48,14 +50,100 @@ class PlanType(models.Model, UrlMixin):
         ordering = ["name"]
 
 
+class RegisteredTestType(models.Model):
+    """User-extensible Test Type registry for Test Plans (defaults: Functional, Technical)."""
+
+    name = models.CharField(max_length=100, unique=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="registered_test_types",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["pk"]
+
+    def __str__(self):
+        return self.name
+
+    @classmethod
+    def get_dropdown_pairs(cls):
+        pairs = [("functional", "Functional"), ("technical", "Technical")]
+        existing = list(cls.objects.order_by("pk").values_list("name", flat=True))
+        for raw_name in existing:
+            cleaned = str(raw_name or "").strip()
+            if not cleaned or cleaned.lower() in {"functional", "technical"}:
+                continue
+            pairs.append((cleaned, cleaned))
+        return pairs
+
+    @classmethod
+    def format_display(cls, raw_name):
+        raw = str(raw_name or "functional").strip()
+        lower = raw.lower()
+        if lower == "functional":
+            return "Functional"
+        if lower == "technical":
+            return "Technical"
+        return raw or "Functional"
+
+    @classmethod
+    def normalize_and_register(cls, raw_name, actor=None):
+        raw = str(raw_name or "").strip()[:100]
+        if not raw or raw == "__add_new__":
+            return "functional"
+        lower = raw.lower()
+        if lower in {"functional", "technical"}:
+            return lower
+        existing = cls.objects.filter(name__iexact=raw).first()
+        if existing:
+            return existing.name
+        return cls.objects.create(name=raw, created_by=actor).name
+
+
 class TestPlan(TreeNode, UrlMixin):
     """A plan within the TCMS"""
 
+    DEPARTMENT_CHOICES = [
+        ("retail_banking", _("Retail Banking")),
+        ("finance_treasury", _("Finance and Treasury")),
+        ("credit", _("Credit")),
+        ("international_banking", _("International Banking")),
+    ]
+    DEPARTMENT_CODE_PREFIX = {
+        "retail_banking": "TP-RBB",
+        "finance_treasury": "TP-FT",
+        "credit": "TP-CR",
+        "international_banking": "TP-IBD",
+    }
+    PLAN_CODE_PREFIX = "CBE-TP"
+    TEST_TYPE_CHOICES = [
+        ("functional", _("Functional")),
+        ("technical", _("Technical")),
+    ]
+
     history = KiwiHistoricalRecords()
 
+    plan_code = models.CharField(max_length=64, blank=True, default="", db_index=True)
+    test_type = models.CharField(
+        max_length=100,
+        default="functional",
+        db_index=True,
+    )
+    department = models.CharField(
+        max_length=32,
+        choices=DEPARTMENT_CHOICES,
+        blank=True,
+        default="",
+        db_index=True,
+    )
     name = models.CharField(max_length=255, db_index=True)
     text = models.TextField(blank=True)
     create_date = models.DateTimeField(auto_now_add=True)
+    target_finish_date = models.DateField(null=True, blank=True, db_index=True)
     is_active = models.BooleanField(default=True, db_index=True)
     extra_link = models.URLField(
         max_length=1024,
@@ -79,6 +167,57 @@ class TestPlan(TreeNode, UrlMixin):
 
     def __str__(self):
         return self.name
+
+    def get_test_type_display(self):
+        return RegisteredTestType.format_display(self.test_type)
+
+    @classmethod
+    def is_valid_plan_code(cls, plan_code):
+        return bool(
+            re.match(
+                rf"^{re.escape(cls.PLAN_CODE_PREFIX)}-\d+$",
+                str(plan_code or "").strip(),
+                re.IGNORECASE,
+            )
+        )
+
+    @classmethod
+    def generate_next_plan_code(cls, department=None, exclude_pk=None):
+        """Return next unused sequential TestPlan ID (CBE-TP-01, CBE-TP-02, ...)."""
+        prefix = cls.PLAN_CODE_PREFIX
+        qs = cls.objects.exclude(plan_code="")
+        if exclude_pk:
+            qs = qs.exclude(pk=exclude_pk)
+        used_upper = set()
+        max_seq = 0
+        pattern = re.compile(rf"^{re.escape(prefix)}-(\d+)$", re.IGNORECASE)
+        for existing_code in qs.values_list("plan_code", flat=True):
+            code_str = str(existing_code or "").strip()
+            if not code_str:
+                continue
+            used_upper.add(code_str.upper())
+            match = pattern.match(code_str)
+            if match:
+                max_seq = max(max_seq, int(match.group(1)))
+        next_num = max_seq + 1
+        while True:
+            candidate = f"{prefix}-{next_num:02d}"
+            if candidate.upper() not in used_upper:
+                return candidate
+            next_num += 1
+
+    def save(self, *args, **kwargs):
+        code = (self.plan_code or "").strip()
+        if not code:
+            self.plan_code = self.generate_next_plan_code(exclude_pk=self.pk)
+        elif not self.pk and (
+            not self.is_valid_plan_code(code)
+            or self.__class__.objects.filter(plan_code__iexact=code).exists()
+        ):
+            self.plan_code = self.generate_next_plan_code(exclude_pk=self.pk)
+        else:
+            self.plan_code = code
+        super().save(*args, **kwargs)
 
     def add_case(self, case, sortkey=None):
         if sortkey is None:

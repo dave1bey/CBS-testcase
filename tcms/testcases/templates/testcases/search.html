@@ -10,185 +10,276 @@
      id="main-element"
      data-trans-no-records-found="{% trans 'No records found' %}"
      data-trans-x-records-found="{% trans 'Found _TOTAL_ records' %}"
+     data-can-delete="{% if perms.testcases.delete_testcase %}1{% else %}0{% endif %}"
+     data-can-assign-tester="{% if perms.testcases.change_testcase %}1{% else %}0{% endif %}"
 >
-    <form class="form-horizontal" method="get">
-        {% csrf_token %}
-        <div class="form-group">
-            <label class="col-md-1 col-lg-1" for="id_summary">{% trans "Summary" %}</label>
-            <div class="col-md-3 col-lg-3">
-                <input id="id_summary" type="text" class="form-control" placeholder="{% trans 'Test case summary' %}"
-                    value="{{ form.summary.value|default:'' }}">
-            </div>
+    <div class="cbe-detail-hero">
+        <div style="flex: 1; min-width: 260px;">
+            <div class="cbe-detail-eyebrow">{% trans "የኢትዮጵያ ንግድ ባንክ • COMMERCIAL BANK OF ETHIOPIA — CBS MODERNIZATION TEST CASE" %}</div>
+            <h1 class="cbe-detail-title"><span class="fa fa-search" style="color: #f3d27a;"></span> {% trans "Test Cases Directory & Search" %}</h1>
+            <p class="cbe-hero-sub">{% trans "Filter by Case ID, Short Description, Priority & Severity Level, CBE Division, and Application Name." %}</p>
+        </div>
+        <div class="cbe-detail-hero-actions no-print">
+            <a href="{% url 'inventory-export' %}?format=pdf" class="btn btn-default">
+                <span class="fa fa-file-pdf-o"></span> {% trans "CBE PDF" %}
+            </a>
+            <a href="{% url 'inventory-export' %}?format=xlsx" class="btn btn-default">
+                <span class="fa fa-file-excel-o"></span> {% trans "CBE Excel" %}
+            </a>
+            {% if perms.testcases.add_testcase %}
+            <button type="button" id="cbe-open-import-btn" class="btn btn-default" data-toggle="modal" data-target="#cbeImportTestCaseModal">
+                <span class="fa fa-upload"></span> {% trans "Import Test Case" %}
+            </button>
+            <a href="{% url 'testcases-new' %}" class="btn btn-primary">
+                <span class="fa fa-plus-circle"></span> {% trans "New Test Case" %}
+            </a>
+            {% endif %}
+            {% if perms.testcases.change_testcase %}
+            <form id="cbe-bulk-tester-form" method="post" action="{% url 'testcases-bulk-assign-tester' %}" style="display:inline-flex; gap:6px; align-items:center;">
+                {% csrf_token %}
+                <select name="default_tester_id" id="id_bulk_default_tester" class="form-control" style="height: 34px; min-width: 175px;">
+                    <option value="">{% trans "-- Attach Default Tester --" %}</option>
+                    {% for u in author_users %}
+                        <option value="{{ u.pk }}">{{ u.username }}{% if u.get_full_name %} ({{ u.get_full_name }}){% endif %}</option>
+                    {% endfor %}
+                    <option value="__clear__">{% trans "-- Clear Default Tester --" %}</option>
+                </select>
+                <button type="submit" id="cbe-search-assign-tester-btn" class="btn btn-default">
+                    <span class="fa fa-user-plus"></span> {% trans "Attach Tester" %}
+                </button>
+            </form>
+            {% endif %}
+            {% if perms.testcases.delete_testcase %}
+            <form id="cbe-bulk-delete-form" method="post" action="{% url 'testcases-bulk-delete' %}" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" id="cbe-search-delete-btn" class="btn btn-danger">
+                    <span class="fa fa-trash"></span> {% trans "Delete Selected" %}
+                </button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
 
-            <label class="col-md-1 col-lg-1">{% trans "Created" %}</label>
-            <div class="col-md-3 col-lg-3">
-                <div class="input-group date-time-picker-pf">
-                    <span class="input-group-addon">{% trans "Before" %}</span>
-                    <input type="text" class="form-control" id="id_before">
-                    <span class="input-group-addon">
-                        <span class="fa fa-calendar"></span>
-                    </span>
+    <div class="cbe-card">
+        <div class="cbe-card-head">
+            <h2 class="cbe-card-title">
+                <span class="fa fa-filter"></span>
+                {% trans "Filter Test Cases" %}
+            </h2>
+            <span class="cbe-card-tag">{% trans "ID • Description • Severity • Division" %}</span>
+        </div>
+        <div class="cbe-card-body">
+            <form method="get">
+                {% csrf_token %}
 
-                    <span class="input-group-addon">{% trans "After" %}</span>
-                    <input type="text" class="form-control" id="id_after">
-                    <span class="input-group-addon">
-                        <span class="fa fa-calendar"></span>
-                    </span>
+                <div class="row" style="margin-bottom: 14px;">
+                    <div class="col-md-3 col-sm-12" style="margin-bottom: 10px;">
+                        <label class="cbe-field-label" for="id_case_code">{% trans "ID (Case No.)" %}</label>
+                        <input id="id_case_code" type="text" class="form-control cbe-input" placeholder="e.g. CBE-RBB-001, CBE-FT-001...">
+                    </div>
+
+                    <div class="col-md-4 col-sm-12" style="margin-bottom: 10px;">
+                        <label class="cbe-field-label" for="id_summary">{% trans "Summary / Short Description" %}</label>
+                        <input id="id_summary" type="text" class="form-control cbe-input" placeholder="{% trans 'Short description or summary...' %}"
+                            value="{{ form.summary.value|default:'' }}">
+                    </div>
+
+                    <div class="col-md-3 col-sm-12" style="margin-bottom: 10px;">
+                        <label class="cbe-field-label" for="id_department">{% trans "Division (CBE Department)" %}</label>
+                        <select class="form-control cbe-input" id="id_department">
+                            <option value="">{% trans "All Divisions (Retail, Finance, Credit, IBD)" %}</option>
+                            {% for key, label in department_choices %}
+                                <option value="{{ key }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-2 col-sm-12" style="margin-bottom: 10px;">
+                        <label class="cbe-field-label" for="id_test_type_filter">{% trans "Test Type" %}</label>
+                        <select class="form-control cbe-input" id="id_test_type_filter">
+                            <option value="">{% trans "All Types" %}</option>
+                            {% for val, label in registered_test_types %}
+                                <option value="{{ val }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
                 </div>
-            </div>
 
-            <label class="col-md-1 col-lg-1">{% trans "Automated" %}</label>
-            <div class="col-md-3 col-lg-3">
-                <input type="radio" name="is_automated" value="true">
-                <label>{% trans "Yes" %}</label>
+                <div class="row" style="margin-bottom: 14px;">
+                    <div class="col-md-3 col-sm-12" style="margin-bottom: 10px;">
+                        <label class="cbe-field-label" for="id_priority">{% trans "Priority" %}</label>
+                        <select class="form-control selectpicker" id="id_priority" multiple title="{% trans 'All Priorities' %}">
+                        {% for option in form.priority.field.queryset %}
+                            <option value="{{ option.pk }}">{{ option.value }}</option>
+                        {% endfor %}
+                        </select>
+                    </div>
 
-                <input type="radio" name="is_automated" value="false">
-                <label>{% trans "No" %}</label>
+                    <div class="col-md-3 col-sm-12" style="margin-bottom: 10px;">
+                        <label class="cbe-field-label" for="id_risk_level">{% trans "Severity Level" %}</label>
+                        <select class="form-control cbe-input" id="id_risk_level">
+                            <option value="">{% trans "All Severities (S1 - S4)" %}</option>
+                            {% for key, label in risk_choices %}
+                                <option value="{{ key }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
 
-                <input type="radio" name="is_automated" checked value="both">
-                <label class="active">{% trans "Both" %}</label>
-            </div>
+                    <div class="col-md-3 col-sm-12" style="margin-bottom: 10px;">
+                        <label class="cbe-field-label" for="id_product">{% trans "Application Name (Product)" %}</label>
+                        <select class="form-control selectpicker" id="id_product">
+                            <option value="">----------</option>
+                        {% for option in form.product.field.queryset %}
+                            <option value="{{ option.pk }}" {% if form.product.value|add:'0' == option.pk %}selected{% endif %}>{{ option.name }}</option>
+                        {% endfor %}
+                        </select>
+                        <p class="help-block" style="margin-bottom: 0; font-size: 11px;">
+                            {% trans "include in search request" %}
+                            <input class="bootstrap-switch" id="include_product" type="checkbox"
+                                checked data-size="mini" data-on-text="{% trans 'Yes' %}" data-off-text="{% trans 'No' %}">
+                        </p>
+                    </div>
 
+                    <div class="col-md-3 col-sm-12" style="margin-bottom: 10px;">
+                        <label class="cbe-field-label" for="id_test_plan">{% trans "Test plan" %}</label>
+                        <select name="test_plan" id="id_test_plan" class="form-control selectpicker" multiple title="----------"></select>
+                        <p class="help-block" style="margin-bottom: 0; font-size: 11px;">
+                            {% trans "include child test plans" %}
+                            <input class="bootstrap-switch" id="id_include_child_tps" type="checkbox"
+                                data-size="mini" data-on-text="{% trans 'Yes' %}" data-off-text="{% trans 'No' %}">
+                        </p>
+                    </div>
+                </div>
+
+                <div class="row" style="margin-bottom: 14px;">
+                    <div class="col-md-3 col-sm-12" style="margin-bottom: 10px;">
+                        <label class="cbe-field-label" for="id_status">{% trans "Status" %}</label>
+                        <select class="form-control selectpicker" id="id_status" multiple title="{% trans 'All Statuses' %}">
+                        {% for option in form.case_status.field.queryset %}
+                            <option value="{{ option.pk }}" {% if option.pk|stringformat:"i" in form.case_status.value %}selected{% endif %}>{{ option.name }}</option>
+                        {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-3 col-sm-12" style="margin-bottom: 10px;">
+                        <label class="cbe-field-label" for="id_category">{% trans "Category / Section" %}</label>
+                        <select class="form-control selectpicker" id="id_category">
+                            <option value="">----------</option>
+                        {% for option in form.category.field.queryset %}
+                            <option value="{{ option.pk }}">{{ option.name }}</option>
+                        {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-3 col-sm-12" style="margin-bottom: 10px;">
+                        <label class="cbe-field-label" for="id_component">{% trans "Component" %}</label>
+                        <select class="form-control selectpicker" id="id_component">
+                            <option value="">----------</option>
+                        {% for option in form.component.field.queryset %}
+                            <option value="{{ option.pk }}">{{ option.name }}</option>
+                        {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-3 col-sm-12" style="margin-bottom: 10px;">
+                        <label class="cbe-field-label" for="id_author">{% trans "Entered By (User / Author)" %}</label>
+                        <input id="id_author" type="text" list="cbe-author-suggestions" class="form-control cbe-input" placeholder="{% trans 'Type or select user who entered case...' %}"
+                            value="{{ form.author.value|default:'' }}">
+                        <datalist id="cbe-author-suggestions">
+                        {% for u in author_users %}
+                            <option value="{{ u.username }}">{% if u.get_full_name %}{{ u.get_full_name }} ({{ u.username }}){% else %}{{ u.username }}{% endif %}</option>
+                        {% endfor %}
+                        </datalist>
+                    </div>
+                </div>
+
+                <div class="row" style="margin-bottom: 16px;">
+                    <div class="col-md-2 col-sm-12" style="margin-bottom: 10px;">
+                        <label class="cbe-field-label" for="id_text">{% trans "T24 Script / Text" %}</label>
+                        <input id="id_text" type="text" class="form-control cbe-input" placeholder="{% trans 'Search script text...' %}"
+                            value="{{ form.text.value|default:'' }}">
+                    </div>
+
+                    <div class="col-md-3 col-sm-12" style="margin-bottom: 10px;">
+                        <label class="cbe-field-label">{% trans "Created" %}</label>
+                        <div class="input-group date-time-picker-pf">
+                            <span class="input-group-addon">{% trans "Before" %}</span>
+                            <input type="text" class="form-control" id="id_before">
+                            <span class="input-group-addon"><span class="fa fa-calendar"></span></span>
+                            <span class="input-group-addon">{% trans "After" %}</span>
+                            <input type="text" class="form-control" id="id_after">
+                            <span class="input-group-addon"><span class="fa fa-calendar"></span></span>
+                        </div>
+                    </div>
+
+                    <div class="col-md-2 col-sm-12" style="margin-bottom: 10px;">
+                        <label class="cbe-field-label" for="id_remark">{% trans "Special Tag (Remark)" %}</label>
+                        <input id="id_remark" type="text" list="cbe-remark-suggestions" class="form-control cbe-input" value="{{ initial_remark|default:'' }}" placeholder="e.g. UAT-Batch-01">
+                        <datalist id="cbe-remark-suggestions">
+                        {% for rv in remark_suggestions %}
+                            <option value="{{ rv }}">
+                        {% endfor %}
+                        </datalist>
+                    </div>
+
+                    <div class="col-md-2 col-sm-12" style="margin-bottom: 10px;">
+                        <label class="cbe-field-label" for="id_default_tester">{% trans "Responsible / Default Tester" %}</label>
+                        <input id="id_default_tester" type="text" list="cbe-author-suggestions" class="form-control cbe-input" value="{{ form.default_tester.value|default:'' }}" placeholder="e.g. dawit">
+                        <input id="id_run" type="hidden" value="">
+                    </div>
+
+                    <div class="col-md-2 col-sm-12" style="margin-bottom: 10px;">
+                        <label class="cbe-field-label" for="id_tag">{% trans "Tag" %}</label>
+                        <input id="id_tag" type="text" class="form-control cbe-input" value="{{ form.tag.value.0|default:'' }}" placeholder="tag1, tag2">
+                    </div>
+
+                    <div class="col-md-1 col-sm-12" style="margin-bottom: 10px;">
+                        <label class="cbe-field-label">{% trans "Auto" %}</label>
+                        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                            <label style="font-size:11px;"><input type="radio" name="is_automated" value="true"> {% trans "Yes" %}</label>
+                            <label style="font-size:11px;"><input type="radio" name="is_automated" value="false"> {% trans "No" %}</label>
+                            <label style="font-size:11px;"><input type="radio" name="is_automated" checked value="both"> {% trans "All" %}</label>
+                        </div>
+                    </div>
+                </div>
+
+                <button id="btn_search" type="submit" class="btn btn-primary btn-lg cbe-btn-save">
+                    <span class="fa fa-search"></span> {% trans "Search" %}
+                </button>
+            </form>
         </div>
-
-        <div class="form-group">
-            <label class="col-md-1 col-lg-1" for="id_product">{% trans "Product" %}</label>
-            <div class="col-md-3 col-lg-3">
-                <select class="form-control selectpicker" id="id_product">
-                    <option value="">----------</option>
-                {% for option in form.product.field.queryset %}
-                    <option value="{{ option.pk }}" {% if form.product.value|add:'0' == option.pk %}selected{% endif %}>{{ option.name }}</option>
-                {% endfor %}
-                </select>
-
-                <p class="help-block">
-                    {% trans "include in search request" %}
-
-                    <input class="bootstrap-switch" id="include_product" type="checkbox"
-                        checked data-size="mini" data-on-text="{% trans 'Yes' %}" data-off-text="{% trans 'No' %}">
-                </p>
-            </div>
-
-            <label for="id_test_plan" class="col-md-1 col-lg-1">{% trans "Test plan" %}</label>
-            <div class="col-md-3">
-                <select name="test_plan" id="id_test_plan" class="form-control selectpicker" multiple title="----------">
-                </select>
-
-                <p class="help-block">
-                    {% trans "include child test plans" %}
-                    <input class="bootstrap-switch" id="id_include_child_tps" type="checkbox"
-                        data-size="mini" data-on-text="{% trans 'Yes' %}" data-off-text="{% trans 'No' %}">
-                </p>
-            </div>
-
-            <label class="col-md-1 col-lg-1" for="id_component">{% trans "Component" %}</label>
-            <div class="col-md-3 col-lg-3">
-                <select class="form-control selectpicker" id="id_component">
-                    <option value="">----------</option>
-                {% for option in form.component.field.queryset %}
-                    <option value="{{ option.pk }}">{{ option.name }}</option>
-                {% endfor %}
-                </select>
-            </div>
-        </div>
-
-        <div class="form-group">
-            <label class="col-md-1 col-lg-1" for="id_priority">{% trans "Priority" %}</label>
-            <div class="col-md-3 col-lg-3">
-                <select class="form-control selectpicker" id="id_priority" multiple>
-                {% for option in form.priority.field.queryset %}
-                    <option value="{{ option.pk }}">{{ option.value }}</option>
-                {% endfor %}
-                </select>
-            </div>
-
-            <label class="col-md-1 col-lg-1" for="id_status">{% trans "Status" %}</label>
-            <div class="col-md-3 col-lg-3">
-                <select class="form-control selectpicker" id="id_status" multiple>
-                {% for option in form.case_status.field.queryset %}
-                    <option value="{{ option.pk }}" {% if option.pk|stringformat:"i" in form.case_status.value %}selected{% endif %}>{{ option.name }}</option>
-                {% endfor %}
-                </select>
-            </div>
-
-            <label class="col-md-1 col-lg-1" for="id_category">{% trans "Category" %}</label>
-            <div class="col-md-3 col-lg-3">
-                <select class="form-control selectpicker" id="id_category">
-                    <option value="">----------</option>
-                {% for option in form.category.field.queryset %}
-                    <option value="{{ option.pk }}">{{ option.name }}</option>
-                {% endfor %}
-                </select>
-            </div>
-        </div>
-
-        <div class="form-group">
-            <label class="col-md-1 col-lg-1" for="id_author">{% trans "Author" %}</label>
-            <div class="col-md-3 col-lg-3">
-                <input id="id_author" type="text" class="form-control" placeholder="{% trans 'Username' %}"
-                    value="{{ form.author.value|default:'' }}">
-            </div>
-
-            <label class="col-md-1 col-lg-1" for="id_default_tester">{% trans "Default tester" %}</label>
-            <div class="col-md-3 col-lg-3">
-                <input id="id_default_tester" type="text" class="form-control" placeholder="{% trans 'Username' %}"
-                    value="{{ form.default_tester.value|default:'' }}">
-            </div>
-
-            <label class="col-md-1 col-lg-1" for="id_text">{% trans "Text" %}</label>
-            <div class="col-md-3 col-lg-3">
-                <input id="id_text" type="text" class="form-control"
-                    value="{{ form.text.value|default:'' }}">
-            </div>
-        </div>
-
-        <div class="form-group">
-            <label class="col-md-1 col-lg-1" for="id_tag">{% trans "Tag" %}</label>
-            <div class="col-md-3 col-lg-3">
-                <input id="id_tag" type="text" class="form-control" value="{{ form.tag.value.0|default:'' }}">
-                <p class="help-block">{% trans "Separate multiple values with comma (,)" %}</p>
-            </div>
-
-            <label class="col-md-1 col-lg-1" for="id_run">{% trans "Test run" %}</label>
-            <div class="col-md-3 col-lg-3">
-                <input id="id_run" type="text" class="form-control" placeholder="{% trans 'ID' %}" value="">
-            </div>
-        </div>
-
-        <div class="form-group">
-            <div class="col-md-1 col-lg-1">
-                <button id="btn_search" type="submit" class="btn btn-default btn-lg">{% trans "Search" %}</button>
-            </div>
-        </div>
-    </form>
+    </div>
 
     <div class="panel panel-default">
-        <!-- Table HTML -->
         <table class="table table-striped table-bordered table-hover" id="resultsTable">
             <thead>
                 <tr>
                     <th class="js-select-checkbox"><input id="check-all" type="checkbox"></th>
                     <th>{% trans "ID" %}</th>
-                    <th>{% trans "Summary" %}</th>
-                    <th>{% trans "Created on" %}</th>
-                    <th>{% trans "Last modified" %}</th>
-                    <th>{% trans "Category" %}</th>
-                    <th>{% trans "Component" %}</th>
-                    <th>{% trans "Priority" %}</th>
+                    <th>{% trans "Summary & Short Description" %}</th>
+                    <th>{% trans "Priority & Severity" %}</th>
+                    <th>{% trans "Division" %}</th>
+                    <th>{% trans "Test Type" %}</th>
+                    <th>{% trans "Application Name" %}</th>
+                    <th>{% trans "ROLE" %}</th>
+                    <th>{% trans "Test Result" %}</th>
+                    <th>{% trans "Entered By" %}</th>
                     <th>{% trans "Status" %}</th>
-                    <th>{% trans "Automated" %}</th>
-                    <th>{% trans "Author" %}</th>
-                    <th>{% trans "Default tester" %}</th>
-                    <th>{% trans "Tags" %}</th>
+                    <th>{% trans "Created on" %}</th>
                 </tr>
             </thead>
         </table>
 
         {% if REQUEST__ALLOW_SELECT %}
-        <div class="form-group">
-            <button id="select-btn" type="submit" class="btn btn-primary">{% trans "Select" %}</button>
+        <div class="panel-footer">
+            <a href="#" id="select-btn" class="btn btn-primary">
+                {% trans "Select" %}
+            </a>
         </div>
         {% endif %}
     </div>
-</div><!-- /container -->
+</div>
+{% if perms.testcases.add_testcase %}
+    {% include "testcases/_import_modal.html" %}
+{% endif %}
 {% endblock %}

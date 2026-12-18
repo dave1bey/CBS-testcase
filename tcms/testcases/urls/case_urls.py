@@ -9,4 +9,7 @@ urlpatterns = [
     re_path(
         r"^(?P<pk>\d+)/edit/$", views.EditTestCaseView.as_view(), name="testcases-edit"
     ),
+    re_path(
+        r"^(?P<pk>\d+)/delete/$", views.DeleteTestCaseView.as_view(), name="testcases-delete"
+    ),
 ]

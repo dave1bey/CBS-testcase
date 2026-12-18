@@ -4,7 +4,18 @@ from . import views
 
 urlpatterns = [
     re_path(r"^new/$", views.NewTestRunView.as_view(), name="testruns-new"),
+    re_path(r"^next-code/$", views.NextRunCodeView.as_view(), name="testruns-next-code"),
     re_path(r"^(?P<pk>\d+)/$", views.GetTestRunView.as_view(), name="testruns-get"),
+    re_path(
+        r"^(?P<pk>\d+)/approve/$",
+        views.ApproveTestRunView.as_view(),
+        name="testruns-approve",
+    ),
+    re_path(
+        r"^(?P<pk>\d+)/import-excel/$",
+        views.ImportTestRunExcelView.as_view(),
+        name="testruns-import-excel",
+    ),
     re_path(
         r"^(?P<pk>\d+)/clone/$", views.CloneTestRunView.as_view(), name="testruns-clone"
     ),

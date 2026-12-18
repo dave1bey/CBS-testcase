@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Audit & Compliance Log" %}{% endblock %}
+
+{% block contents %}
+<div class="container-fluid container-cards-pf cts-inventory-page">
+    {% trans "Governance & NBE Compliance Audit Log" as title_txt %}
+    {% trans "Immutable activity log across test case approvals, execution status updates, imports, and catalog changes." as sub_txt %}
+    {% include "inventory/_subnav.html" with active_inv="audit" inv_title=title_txt inv_subtitle=sub_txt %}
+
+    <div class="cts-kpi-grid cts-kpi-compact">
+        <div class="cts-kpi-card">
+            <div class="cts-kpi-icon"><span class="fa fa-history"></span></div>
+            <div>
+                <div class="cts-kpi-value">{{ total_logs }}</div>
+                <div class="cts-kpi-label">{% trans "Matching Audit Entries" %}</div>
+            </div>
+        </div>
+        <div class="cts-kpi-card">
+            <div class="cts-kpi-icon cts-kpi-icon-gold"><span class="fa fa-check-circle"></span></div>
+            <div>
+                <div class="cts-kpi-value">{{ approval_events }}</div>
+                <div class="cts-kpi-label">{% trans "Approval Transitions" %}</div>
+            </div>
+        </div>
+        <div class="cts-kpi-card">
+            <div class="cts-kpi-icon"><span class="fa fa-play-circle"></span></div>
+            <div>
+                <div class="cts-kpi-value">{{ exec_events }}</div>
+                <div class="cts-kpi-label">{% trans "Execution Events" %}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel panel-default cts-filter-panel">
+        <div class="panel-heading cts-panel-heading">
+            <strong><span class="fa fa-filter"></span> {% trans "Audit Filters" %}</strong>
+            <div class="cts-export-inline">
+                <a href="{% url 'inventory-audit' %}?export=csv{% if query_string %}&{{ query_string }}{% endif %}" class="btn btn-primary btn-xs">
+                    <span class="fa fa-download"></span> {% trans "Export Audit CSV" %}
+                </a>
+            </div>
+        </div>
+        <div class="panel-body">
+            <form method="get" class="cts-filter-grid">
+                <div>
+                    <label>{% trans "Search User / Case / Note" %}</label>
+                    <input type="text" name="q" value="{{ filters.q|default:'' }}" class="form-control" placeholder="{% trans 'Username, CBE-..., note...' %}">
+                </div>
+                <div>
+                    <label>{% trans "Action Type" %}</label>
+                    <select name="action" class="form-control">
+                        <option value="">{% trans "All Actions" %}</option>
+                        {% for act in actions %}
+                            <option value="{{ act }}" {% if filters.action == act %}selected{% endif %}>{{ act }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="cts-filter-actions">
+                    <button type="submit" class="btn btn-primary"><span class="fa fa-search"></span> {% trans "Filter Log" %}</button>
+                    <a href="{% url 'inventory-audit' %}" class="btn btn-default">{% trans "Reset" %}</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="panel panel-default cts-panel">
+        <div class="panel-heading cts-panel-heading">
+            <strong><span class="fa fa-list-alt"></span> {% trans "Audit Events" %}</strong>
+            <span class="cts-badge-pill">{{ total_logs }}</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover cts-table">
+                <thead>
+                    <tr>
+                        <th>{% trans "Timestamp" %}</th>
+                        <th>{% trans "Action" %}</th>
+                        <th>{% trans "Test Case" %}</th>
+                        <th>{% trans "Transition" %}</th>
+                        <th>{% trans "Actor" %}</th>
+                        <th>{% trans "Notes" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in page_obj %}
+                    <tr>
+                        <td>{{ entry.created_at|date:"Y-m-d H:i:s" }}</td>
+                        <td><span class="cts-pill cts-pill-soft">{{ entry.action }}</span></td>
+                        <td>
+                            {% if entry.case %}
+                                <a href="{% url 'testcases-get' entry.case.pk %}" class="cts-code-chip">
+                                    {% if entry.case.case_code %}{{ entry.case.case_code }}{% else %}TC-{{ entry.case.pk }}{% endif %}
+                                </a>
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if entry.from_status %}<span class="text-muted">{{ entry.from_status }}</span> &rarr; {% endif %}
+                            <strong>{{ entry.to_status|default:"-" }}</strong>
+                        </td>
+                        <td>{% if entry.actor %}{{ entry.actor.username }}{% else %}System{% endif %}</td>
+                        <td>{{ entry.notes|default:"-" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="6" class="cts-empty-cell">{% trans "No audit entries logged yet." %}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if page_obj.paginator.num_pages > 1 %}
+        <div class="panel-footer">
+            {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}{% if query_string %}&{{ query_string }}{% endif %}" class="btn btn-default btn-xs">&laquo; {% trans "Previous" %}</a>
+            {% endif %}
+            <span style="margin: 0 10px;">{% trans "Page" %} {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+            {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}{% if query_string %}&{{ query_string }}{% endif %}" class="btn btn-default btn-xs">{% trans "Next" %} &raquo;</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

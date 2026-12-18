@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Coverage Gap Analyzer" %}{% endblock %}
+
+{% block contents %}
+<div class="container-fluid container-cards-pf cts-inventory-page">
+    {% trans "CBS Modernization Coverage Gap Analyzer" as title_txt %}
+    {% trans "Automatically identify unmapped requirements, unautomated critical scenarios, unlinked cases, and pending NBE regulatory approvals." as sub_txt %}
+    {% include "inventory/_subnav.html" with active_inv="gaps" inv_title=title_txt inv_subtitle=sub_txt %}
+
+    <div class="cts-kpi-grid cts-kpi-compact">
+        <div class="cts-kpi-card">
+            <div class="cts-kpi-icon"><span class="fa fa-chain-broken"></span></div>
+            <div>
+                <div class="cts-kpi-value">{{ missing_req_count }}</div>
+                <div class="cts-kpi-label">{% trans "Missing Requirements" %}</div>
+            </div>
+        </div>
+        <div class="cts-kpi-card">
+            <div class="cts-kpi-icon cts-kpi-icon-gold"><span class="fa fa-hand-paper-o"></span></div>
+            <div>
+                <div class="cts-kpi-value">{{ critical_manual_count }}</div>
+                <div class="cts-kpi-label">{% trans "Critical/High Still Manual" %}</div>
+            </div>
+        </div>
+        <div class="cts-kpi-card">
+            <div class="cts-kpi-icon"><span class="fa fa-unlink"></span></div>
+            <div>
+                <div class="cts-kpi-value">{{ unlinked_count }}</div>
+                <div class="cts-kpi-label">{% trans "Not Linked to Plans" %}</div>
+            </div>
+        </div>
+        <div class="cts-kpi-card">
+            <div class="cts-kpi-icon cts-kpi-icon-gold"><span class="fa fa-shield"></span></div>
+            <div>
+                <div class="cts-kpi-value">{{ unapproved_reg_count }}</div>
+                <div class="cts-kpi-label">{% trans "Regulatory Unapproved" %}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel panel-default cts-panel" style="margin-bottom: 20px;">
+        <div class="panel-heading cts-panel-heading">
+            <strong><span class="fa fa-bar-chart"></span> {% trans "Quality Readiness by Banking System" %}</strong>
+            <a href="{% url 'testcases-new' %}" class="btn btn-primary btn-xs"><span class="fa fa-plus"></span> {% trans "Create Test Case" %}</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover cts-table">
+                <thead>
+                    <tr>
+                        <th>{% trans "Product / System" %}</th>
+                        <th>{% trans "Total Cases" %}</th>
+                        <th>{% trans "Approval Rate" %}</th>
+                        <th>{% trans "Requirement Mapped" %}</th>
+                        <th>{% trans "Automation Rate" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in product_health %}
+                    <tr>
+                        <td><strong>{{ row.product.name }}</strong></td>
+                        <td>{{ row.total }}</td>
+                        <td style="min-width: 160px;">
+                            <div class="cts-bar-meta"><span>{{ row.app_pct }}%</span></div>
+                            <div class="cts-progress-mini"><div class="cts-progress-fill-purple" style="width: {{ row.app_pct }}%;"></div></div>
+                        </td>
+                        <td style="min-width: 160px;">
+                            <div class="cts-bar-meta"><span>{{ row.req_pct }}%</span></div>
+                            <div class="cts-progress-mini"><div class="cts-progress-fill-gold" style="width: {{ row.req_pct }}%;"></div></div>
+                        </td>
+                        <td style="min-width: 160px;">
+                            <div class="cts-bar-meta"><span>{{ row.auto_pct }}%</span></div>
+                            <div class="cts-progress-mini"><div class="cts-progress-fill-purple" style="width: {{ row.auto_pct }}%;"></div></div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" class="cts-empty-cell">{% trans "No products configured yet." %}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="cts-panels-grid">
+        <div class="panel panel-default cts-panel">
+            <div class="panel-heading cts-panel-heading">
+                <strong><span class="fa fa-hand-paper-o"></span> {% trans "High/Critical Manual Cases (Automation Candidates)" %}</strong>
+                <span class="cts-badge-pill">{{ critical_manual_count }}</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover cts-table">
+                    <tbody>
+                        {% for tc in critical_manual %}
+                        <tr>
+                            <td>
+                                <a href="{% url 'testcases-get' tc.pk %}" class="cts-code-chip">{% if tc.case_code %}{{ tc.case_code }}{% else %}TC-{{ tc.pk }}{% endif %}</a>
+                                <a href="{% url 'testcases-get' tc.pk %}"><strong>{{ tc.summary }}</strong></a>
+                                <div class="cts-row-meta">{{ tc.category.product.name }} &bull; {{ tc.get_risk_level_display }}</div>
+                            </td>
+                            <td style="width: 90px; text-align: right;">
+                                <a href="{% url 'testcases-edit' tc.pk %}" class="btn btn-default btn-xs">{% trans "Edit" %}</a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td class="cts-empty-cell">{% trans "All critical/high cases are automated." %}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="panel panel-default cts-panel">
+            <div class="panel-heading cts-panel-heading">
+                <strong><span class="fa fa-shield"></span> {% trans "Regulatory Cases Pending Approval" %}</strong>
+                <span class="cts-badge-pill">{{ unapproved_reg_count }}</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover cts-table">
+                    <tbody>
+                        {% for tc in unapproved_reg %}
+                        <tr>
+                            <td>
+                                <a href="{% url 'testcases-get' tc.pk %}" class="cts-code-chip">{% if tc.case_code %}{{ tc.case_code }}{% else %}TC-{{ tc.pk }}{% endif %}</a>
+                                <a href="{% url 'testcases-get' tc.pk %}"><strong>{{ tc.summary }}</strong></a>
+                                <div class="cts-row-meta">{{ tc.get_approval_status_display }} &bull; {{ tc.banking_module|default:tc.category.product.name }}</div>
+                            </td>
+                            <td style="width: 110px; text-align: right;">
+                                <a href="{% url 'inventory-workflow' %}" class="btn btn-primary btn-xs">{% trans "Review" %}</a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td class="cts-empty-cell">{% trans "All regulatory cases are in review or approved." %}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

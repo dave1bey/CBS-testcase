@@ -1,0 +1,55 @@
+{% load i18n %}
+<div class="cts-inv-header">
+    <div>
+        <div class="cts-dash-eyebrow">{% trans "የኢትዮጵያ ንግድ ባንክ • COMMERCIAL BANK OF ETHIOPIA — CBS MODERNIZATION" %}</div>
+        <h1 class="cts-inv-title">{{ inv_title }}</h1>
+        <p class="cts-inv-subtitle">{{ inv_subtitle }}</p>
+    </div>
+    <div class="cts-inv-tabs no-print">
+        {% if "inventory_explorer" in CBE_ALLOWED_TABS %}
+        <a href="{% url 'inventory-explorer' %}" class="cts-tab-link {% if active_inv == 'explorer' %}active{% endif %}">
+            <span class="fa fa-th-list"></span> {% trans "Explorer" %}
+        </a>
+        {% endif %}
+        {% if "approval_queue" in CBE_ALLOWED_TABS %}
+        <a href="{% url 'inventory-workflow' %}" class="cts-tab-link {% if active_inv == 'workflow' %}active{% endif %}">
+            <span class="fa fa-check-circle"></span> {% trans "Approval Queue" %}
+        </a>
+        {% endif %}
+        {% if "inventory_analytics" in CBE_ALLOWED_TABS %}
+        <a href="{% url 'inventory-analytics' %}" class="cts-tab-link {% if active_inv == 'analytics' %}active{% endif %}">
+            <span class="fa fa-bar-chart"></span> {% trans "Analytics & Sign-Off" %}
+        </a>
+        {% endif %}
+        {% if "catalog_manager" in CBE_ALLOWED_TABS %}
+        <a href="{% url 'inventory-catalog' %}" class="cts-tab-link {% if active_inv == 'catalog' %}active{% endif %}">
+            <span class="fa fa-cubes"></span> {% trans "Catalog Manager" %}
+        </a>
+        {% endif %}
+        {% if "traceability" in CBE_ALLOWED_TABS %}
+        <a href="{% url 'inventory-traceability' %}" class="cts-tab-link {% if active_inv == 'traceability' %}active{% endif %}">
+            <span class="fa fa-sitemap"></span> {% trans "Traceability" %}
+        </a>
+        {% endif %}
+        {% if "release_readiness" in CBE_ALLOWED_TABS %}
+        <a href="{% url 'inventory-releases' %}" class="cts-tab-link {% if active_inv == 'releases' %}active{% endif %}">
+            <span class="fa fa-shield"></span> {% trans "Releases" %}
+        </a>
+        {% endif %}
+        {% if "execution_workbench" in CBE_ALLOWED_TABS %}
+        <a href="{% url 'inventory-execute' %}" class="cts-tab-link {% if active_inv == 'execute' %}active{% endif %}">
+            <span class="fa fa-play-circle"></span> {% trans "Execution Workbench" %}
+        </a>
+        {% endif %}
+        {% if "coverage_gaps" in CBE_ALLOWED_TABS %}
+        <a href="{% url 'inventory-gaps' %}" class="cts-tab-link {% if active_inv == 'gaps' %}active{% endif %}">
+            <span class="fa fa-search-plus"></span> {% trans "Coverage Gaps" %}
+        </a>
+        {% endif %}
+        {% if "audit_log" in CBE_ALLOWED_TABS %}
+        <a href="{% url 'inventory-audit' %}" class="cts-tab-link {% if active_inv == 'audit' %}active{% endif %}">
+            <span class="fa fa-history"></span> {% trans "Audit Log" %}
+        </a>
+        {% endif %}
+    </div>
+</div>

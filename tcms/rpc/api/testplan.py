@@ -1,6 +1,9 @@
+from collections import Counter
+import re
 from typing import Annotated, Any
 
-from django.db.models import Count
+from django.contrib.contenttypes.models import ContentType
+from django.db.models import Count, Q
 from django.forms.models import model_to_dict
 from modernrpc.exceptions import RPC_INTERNAL_ERROR, RPCException
 
@@ -169,13 +172,51 @@ def filter(query: TestPlanQuery | None = None):  # pylint: disable=redefined-bui
     if query is None:
         query = {}
 
-    return list(
-        TestPlan.objects.filter(**query)
-        .values(
+    from attachments.models import Attachment
+
+    orm_query = dict(query)
+    plan_id_search = str(orm_query.pop("plan_id_search", "") or "").strip()
+    has_attachments = orm_query.pop("has_attachments", None)
+
+    tp_ct = ContentType.objects.get_for_model(TestPlan)
+    attach_counts = Counter()
+    for oid in Attachment.objects.filter(content_type=tp_ct).values_list("object_id", flat=True):
+        if str(oid).isdigit():
+            attach_counts[int(oid)] += 1
+
+    qs = TestPlan.objects.annotate(
+        case_count=Count("cases", distinct=True),
+        children__count=Count("children", distinct=True),
+    )
+
+    if orm_query:
+        qs = qs.filter(**orm_query)
+
+    if plan_id_search:
+        id_q = Q(plan_code__icontains=plan_id_search)
+        cleaned_num = re.sub(r"^TP-", "", plan_id_search, flags=re.IGNORECASE).strip()
+        if cleaned_num.isdigit():
+            id_q |= Q(pk=int(cleaned_num))
+        qs = qs.filter(id_q)
+
+    if has_attachments is not None and str(has_attachments).strip() != "":
+        flag = str(has_attachments).strip().lower() in {"true", "1", "yes"}
+        attached_ids = list(attach_counts.keys())
+        if flag:
+            qs = qs.filter(pk__in=attached_ids)
+        else:
+            qs = qs.exclude(pk__in=attached_ids)
+
+    rows = list(
+        qs.values(
             "id",
+            "plan_code",
+            "test_type",
+            "department",
             "name",
             "text",
             "create_date",
+            "target_finish_date",
             "is_active",
             "extra_link",
             "product_version",
@@ -187,11 +228,14 @@ def filter(query: TestPlanQuery | None = None):  # pylint: disable=redefined-bui
             "type",
             "type__name",
             "parent",
+            "case_count",
+            "children__count",
         )
-        .annotate(Count("children"))
         .order_by("product", "id")
-        .distinct()
     )
+    for row in rows:
+        row["attachment_count"] = attach_counts.get(row["id"], 0)
+    return rows
 
 
 @rpc_method(

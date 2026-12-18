@@ -7,23 +7,13 @@
 
 {% block contents %}
     <div class="container-fluid container-cards-pf">
-        <div class="row row-cards-pf">
-            <div class="col-sm-12 col-md-12 col-lg-12">
-                <div class="card-pf card-pf-accented card-pf-aggregate-status card-pf-aggregate-status-mini">
-                    <h2 class="card-pf-title">
-                        <span class="fa fa-paper-plane"></span>
-                        <span class="card-pf-aggregate-status-count">404</span>
-                        {% trans "Page not found" %}
-                    </h2>
-                    <div class="card-pf-body">
-                        <p class="card-pf-aggregate-status-notifications">
-                            <span class="card-pf-aggregate-status-notification">
-                                <span class="pficon pficon-error-circle-o"></span>
-                            </span>
-                        </p>
-                    </div>
-                </div>
-            </div>
-        </div><!-- /row -->
-      </div><!-- /container -->
+        <div class="cts-error-card">
+            <div class="cts-error-code">404</div>
+            <h2>{% trans "Page not found" %}</h2>
+            <p>{% trans "The requested CBS Modernization Test Case record or page could not be located." %}</p>
+            <a href="{% url 'core-views-index' %}" class="btn btn-primary">
+                <span class="fa fa-home"></span> {% trans "Back to Dashboard" %}
+            </a>
+        </div>
+    </div><!-- /container -->
 {% endblock %}

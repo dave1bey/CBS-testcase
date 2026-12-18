@@ -7,6 +7,10 @@
 
 {% block contents %}
 <div class="container-fluid container-cards-pf" id="main-element" data-is-tree="{% if is_tree %}1{% else %}0{% endif %}">
+    {% trans "Clone Test Plan" as banner_title %}
+    {% trans "Copy selected test plans, assign target product versions, and choose case linking behavior." as banner_subtitle %}
+    {% include "include/page_banner.html" with title=banner_title subtitle=banner_subtitle %}
+    <div class="panel panel-default cts-panel" style="padding: 20px;">
     <form class="form-horizontal">
         {% for plan, form in rows %}
             <div class="js-clone-row" data-plan-id="{{ plan.pk }}"
@@ -84,6 +88,7 @@
             </div>
         </div>
     </form>
+    </div>
 
 </div><!-- /container -->
 {% endblock %}

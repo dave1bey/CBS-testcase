@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Release Readiness" %}{% endblock %}
+
+{% block contents %}
+<div class="container-fluid container-cards-pf cts-inventory-page">
+    {% trans "CBE Release Gate & Environment Readiness" as title_txt %}
+    {% trans "Go/Hold release scorecards across CBE banking builds, approvals, execution pass rates, open defects, and test environments." as sub_txt %}
+    {% include "inventory/_subnav.html" with active_inv="releases" inv_title=title_txt inv_subtitle=sub_txt %}
+
+    <div class="cts-kpi-grid cts-kpi-compact">
+        <div class="cts-kpi-card">
+            <div class="cts-kpi-icon"><span class="fa fa-cubes"></span></div>
+            <div>
+                <div class="cts-kpi-value">{{ total_builds }}</div>
+                <div class="cts-kpi-label">{% trans "Tracked Builds" %}</div>
+            </div>
+        </div>
+        <div class="cts-kpi-card">
+            <div class="cts-kpi-icon"><span class="fa fa-check-circle"></span></div>
+            <div>
+                <div class="cts-kpi-value">{{ go_count }}</div>
+                <div class="cts-kpi-label">{% trans "GO — Ready" %}</div>
+            </div>
+        </div>
+        <div class="cts-kpi-card">
+            <div class="cts-kpi-icon"><span class="fa fa-clock-o"></span></div>
+            <div>
+                <div class="cts-kpi-value">{{ caution_count }}</div>
+                <div class="cts-kpi-label">{% trans "Caution / Pending" %}</div>
+            </div>
+        </div>
+        <div class="cts-kpi-card">
+            <div class="cts-kpi-icon"><span class="fa fa-ban"></span></div>
+            <div>
+                <div class="cts-kpi-value">{{ hold_count }}</div>
+                <div class="cts-kpi-label">{% trans "Hold — Blocked" %}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="cts-release-grid">
+        {% for item in cards %}
+        <div class="cts-release-card">
+            <div class="cts-release-top">
+                <div>
+                    <div class="cts-dash-eyebrow">{{ item.product.name }} &bull; {{ item.version.value }}</div>
+                    <h3 class="cts-release-title">{{ item.build.name }}</h3>
+                </div>
+                <span class="cts-pill cts-gate-{{ item.gate_key }}">{{ item.gate_label }}</span>
+            </div>
+
+            <div>
+                <div class="cts-bar-meta">
+                    <span>{% trans "Case Approval Readiness" %}</span>
+                    <strong>{{ item.approved_cases }} / {{ item.total_cases }} ({{ item.approved_pct }}%)</strong>
+                </div>
+                <div class="cts-progress-mini">
+                    <div class="cts-progress-fill-purple" style="width: {{ item.approved_pct }}%;"></div>
+                </div>
+            </div>
+
+            <div>
+                <div class="cts-bar-meta">
+                    <span>{% trans "Execution Pass Rate" %} ({{ item.runs_count }} {% trans "run(s)" %})</span>
+                    <strong>{{ item.passed_execs }} / {{ item.total_execs }} ({{ item.pass_pct }}%)</strong>
+                </div>
+                <div class="cts-progress-mini">
+                    <div class="cts-progress-fill-gold" style="width: {{ item.pass_pct }}%;"></div>
+                </div>
+            </div>
+
+            <div class="cts-row-meta" style="display: flex; justify-content: space-between; align-items: center; padding-top: 6px; border-top: 1px solid #f2ecfb;">
+                <span>
+                    {% trans "Failed:" %} <strong>{{ item.failed_execs }}</strong> &bull;
+                    {% trans "Open Defects:" %} <strong>{{ item.open_bugs }}</strong>
+                </span>
+                <a href="{% url 'testruns-search' %}?product={{ item.product.pk }}" class="btn btn-default btn-xs">{% trans "View Runs" %}</a>
+            </div>
+        </div>
+        {% empty %}
+        <div class="panel panel-default cts-panel" style="padding: 24px;">
+            <p class="text-muted">{% trans "No product builds configured yet. Visit Catalog Manager to seed CBE products & builds." %}</p>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="panel panel-default cts-panel">
+                <div class="panel-heading cts-panel-heading">
+                    <strong><span class="fa fa-server"></span> {% trans "QA Test Environments" %}</strong>
+                    <span class="cts-badge-pill">{{ environments|length }}</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover cts-table">
+                        <thead>
+                            <tr>
+                                <th>{% trans "Environment Name" %}</th>
+                                <th>{% trans "Description" %}</th>
+                                <th>{% trans "Action" %}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for env in environments %}
+                            <tr>
+                                <td><strong>{{ env.name }}</strong></td>
+                                <td>{{ env.description|default:"-"|truncatechars:100 }}</td>
+                                <td>
+                                    <a href="{% url 'testruns-environment' env.pk %}" class="btn btn-default btn-xs">
+                                        <span class="fa fa-sliders"></span> {% trans "Inspect Properties" %}
+                                    </a>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="3" class="cts-empty-cell">{% trans "No environments defined yet." %}</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="panel panel-default cts-panel">
+                <div class="panel-heading cts-panel-heading">
+                    <strong><span class="fa fa-plus-circle"></span> {% trans "Add Test Environment" %}</strong>
+                </div>
+                <div class="panel-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="form-group">
+                            <label>{% trans "Environment Name" %}</label>
+                            <input type="text" name="env_name" class="form-control" placeholder="{% trans 'e.g. CBE UAT Core-T24' %}" required>
+                        </div>
+                        <div class="form-group">
+                            <label>{% trans "Description / Endpoint Notes" %}</label>
+                            <textarea name="env_description" rows="3" class="form-control" placeholder="{% trans 'Middleware, ISO8583 switch, DB snapshot...' %}"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-block">
+                            <span class="fa fa-save"></span> {% trans "Save Environment" %}
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

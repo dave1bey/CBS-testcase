@@ -21,7 +21,7 @@ urlpatterns = [
     ),
     re_path(
         r"^logout/$",
-        contrib_auth_views.LogoutView.as_view(next_page=reverse_lazy("tcms-login")),
+        views.SafeLogoutView.as_view(next_page=reverse_lazy("tcms-login")),
         name="tcms-logout",
     ),
     re_path(

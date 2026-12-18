@@ -13,9 +13,32 @@
 
 {% block contents %}
     <div class="container-fluid container-cards-pf">
-        <form class="form-horizontal" action="{{ form_post_url }}" method="post">
+        {% trans "Report / Edit Defect" as page_s %}
+        {% include "include/page_banner.html" with title=page_title subtitle=page_s %}
+        {% if linked_execution %}
+        <div class="alert alert-warning" style="border-left:4px solid #c92a2a;margin-bottom:16px;">
+            <strong><span class="fa fa-bug"></span> {% trans "Failure Defect Registration (Debug):" %}</strong>
+            {% trans "Recording failure for" %}
+            <strong>{% if linked_execution.run.run_code %}{{ linked_execution.run.run_code }}{% else %}TR-{{ linked_execution.run_id }}{% endif %}</strong>
+            ({{ linked_execution.run.execution_phase }}) &bull;
+            <strong>{% if linked_execution.case.case_code %}{{ linked_execution.case.case_code }}{% else %}TC-{{ linked_execution.case_id }}{% endif %}</strong>:
+            {{ linked_execution.case.summary }}
+        </div>
+        {% endif %}
+        <div class="cbe-card">
+            <div class="cbe-card-head">
+                <h2 class="cbe-card-title">
+                    <span class="fa fa-bug"></span>
+                    {% trans "Debug / Defect Details" %}
+                </h2>
+                <span class="cbe-card-tag">{% trans "Linked to Test Execution" %}</span>
+            </div>
+            <div class="cbe-card-body">
+        <form class="form-horizontal cbe-filter-grid-form" action="{{ form_post_url }}" method="post">
             {% csrf_token %}
             <input type="hidden" name="reporter" value="{{ form.reporter.value }}">
+            <input type="hidden" name="execution_id" value="{{ linked_execution.pk|default:'' }}">
+            <input type="hidden" name="next_exec_run_id" value="{{ next_exec_run_id|default:'' }}">
             <div class="form-group">
                 <label class="col-md-1 col-lg-1" for="id_summary">{% trans "Summary" %}</label>
                 <div class="col-md-8 col-lg-8 {% if form.summary.errors %}has-error{% endif %}">
@@ -109,11 +132,16 @@
             </div>
         {% endif %}
 
-            <div class="form-group">
-                <div class="col-md-1 col-lg-1">
-                    <button type="submit" class="btn btn-default btn-lg">{% trans "Save" %}</button>
-                </div>
+            <div class="cbe-action-row">
+                <button type="submit" class="btn btn-primary cbe-btn-plum">
+                    <span class="fa fa-check-circle"></span> {% trans "Save Defect to Debug" %}
+                </button>
+                {% if next_exec_run_id %}
+                <a href="{% url 'inventory-execute' %}?run_id={{ next_exec_run_id }}" class="btn btn-default">{% trans "Back to Test Execution" %}</a>
+                {% endif %}
             </div>
         </form>
+            </div>
+        </div>
     </div>
 {% endblock %}

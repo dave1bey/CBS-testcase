@@ -58,6 +58,14 @@ const pageHandlers = {
 }
 
 $(() => {
+    $('#logout_link').click(function (e) {
+        if (this.tagName === 'A') {
+            e.preventDefault()
+            $('#logout_form').submit()
+            return false
+        }
+    })
+
     const body = $('body')
     const pageId = body.attr('id')
     const readyFunc = pageHandlers[pageId]
@@ -90,11 +98,16 @@ $(() => {
         window.markdownEditor = initSimpleMDE(this, uploadField)
     })
 
-    $('#logout_link').click(function () {
-        $('#logout_form').submit()
-        return false
-    })
-
     // for debugging in browser
     window.jsonRPC = jsonRPC
+
+    document.addEventListener('click', (event) => {
+        const clearBtn = event.target.closest('#cbe-clear-excel-btn')
+        if (clearBtn) {
+            const fileInput = document.getElementById('id_import_file')
+            if (fileInput) {
+                fileInput.value = ''
+            }
+        }
+    })
 })

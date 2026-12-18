@@ -50,6 +50,17 @@ def is_list(variable):
     return isinstance(variable, list)
 
 
+@register.filter(name="is_director")
+def is_director(user):
+    """Return True when user belongs exclusively to the read-only Director role."""
+    return bool(
+        user
+        and getattr(user, "is_authenticated", False)
+        and not getattr(user, "is_superuser", False)
+        and user.groups.filter(name="Director").exists()
+    )
+
+
 def bleach_input(input_html):
     return bleach.clean(
         input_html,

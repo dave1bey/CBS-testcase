@@ -8,6 +8,27 @@ import {
     updateParamsToSearchTags, updateTestPlanSelectFromProduct
 } from '../../../../static/js/utils'
 
+const DEPARTMENT_LABELS = {
+    retail_banking: 'Retail Banking',
+    finance_treasury: 'Finance and Treasury',
+    credit: 'Credit',
+    international_banking: 'International Banking'
+}
+
+const SEVERITY_LABELS = {
+    critical: 'S1 (Critical)',
+    high: 'S2 (High)',
+    medium: 'S3 (Medium)',
+    low: 'S4 (Low)'
+}
+
+const RESULT_LABELS = {
+    pass: 'Pass',
+    fail: 'Fail',
+    deferred: 'Deferred',
+    pending: 'Pending'
+}
+
 function preProcessData (data, callbackF) {
     const caseIds = []
     data.forEach(function (element) {
@@ -71,8 +92,25 @@ export function pageTestcasesSearchReadyHandler () {
         ajax: function (data, callbackF, settings) {
             const params = {}
 
+            if ($('#id_case_code').val()) {
+                params.case_code__icontains = $('#id_case_code').val()
+            }
+
             if ($('#id_summary').val()) {
                 params.summary__icontains = $('#id_summary').val()
+            }
+
+            if ($('#id_department').val()) {
+                params.department = $('#id_department').val()
+            }
+
+            const testTypeVal = ($('#id_test_type_filter').val() || '').trim()
+            if (testTypeVal) {
+                params.test_type__iexact = testTypeVal
+            }
+
+            if ($('#id_risk_level').val()) {
+                params.risk_level = $('#id_risk_level').val()
             }
 
             if ($('#id_before').val()) {
@@ -103,8 +141,9 @@ export function pageTestcasesSearchReadyHandler () {
                 params.case_status__in = $('#id_status').val()
             };
 
-            if ($('#id_author').val()) {
-                params.author__username__startswith = $('#id_author').val()
+            const authorQuery = ($('#id_author').val() || '').trim()
+            if (authorQuery) {
+                params.author__username__icontains = authorQuery
             };
 
             if ($('#id_default_tester').val()) {
@@ -133,6 +172,11 @@ export function pageTestcasesSearchReadyHandler () {
                 params.text__icontains = text
             };
 
+            const remarkQuery = ($('#id_remark').val() || '').trim()
+            if (remarkQuery) {
+                params.notes__icontains = remarkQuery
+            };
+
             updateParamsToSearchTags('#id_tag', params)
 
             dataTableJsonRPC('TestCase.filter', params, callbackF, preProcessData)
@@ -153,23 +197,81 @@ export function pageTestcasesSearchReadyHandler () {
                     return `<input type="checkbox" value="${data.id}" name="row-check">`
                 }
             },
-            { data: 'id' },
             {
                 data: null,
                 render: function (data, type, full, meta) {
-                    return '<a href="/case/' + data.id + '/" target="_parent">' + escapeHTML(data.summary) + '</a>'
+                    const code = data.case_code ? data.case_code : `TC-${data.id}`
+                    return '<a href="/case/' + data.id + '/" target="_parent"><span class="cts-code-chip">' + escapeHTML(code) + '</span></a>'
                 }
             },
-            { data: 'create_date' },
-            { data: 'history_date' },
-            { data: 'category__name' },
-            { data: 'component_names' },
-            { data: 'priority__value' },
+            {
+                data: null,
+                render: function (data, type, full, meta) {
+                    const base = '<a href="/case/' + data.id + '/" target="_parent" class="cts-row-link">' + escapeHTML(data.summary) + '</a>'
+                    if (data.notes) {
+                        return base + '<div style="margin-top:4px;"><span class="cts-pill" style="background:#f3e8fa; color:#531459; border:1px solid #d8b4fe;"><span class="fa fa-tag"></span> ' + escapeHTML(data.notes) + '</span></div>'
+                    }
+                    return base
+                }
+            },
+            {
+                data: null,
+                render: function (data, type, full, meta) {
+                    const prio = data.priority__value || '-'
+                    const sevKey = data.risk_level || 'medium'
+                    const sevLabel = SEVERITY_LABELS[sevKey] || sevKey
+                    return `${escapeHTML(prio)} &bull; <span class="cts-pill cts-risk-${escapeHTML(sevKey)}">${escapeHTML(sevLabel)}</span>`
+                }
+            },
+            {
+                data: null,
+                render: function (data, type, full, meta) {
+                    const deptKey = data.department || 'retail_banking'
+                    return '<span class="cts-pill cts-pill-soft">' + escapeHTML(DEPARTMENT_LABELS[deptKey] || deptKey) + '</span>'
+                }
+            },
+            {
+                data: null,
+                render: function (data, type, full, meta) {
+                    const raw = (data.test_type || 'functional').trim()
+                    const lower = raw.toLowerCase()
+                    const label = lower === 'technical' ? 'Technical' : (lower === 'functional' ? 'Functional' : raw)
+                    return '<span class="cts-pill cts-pill-soft">' + escapeHTML(label) + '</span>'
+                }
+            },
+            {
+                data: null,
+                render: function (data, type, full, meta) {
+                    return escapeHTML(data.category__product__name || '-')
+                }
+            },
+            {
+                data: null,
+                render: function (data, type, full, meta) {
+                    return escapeHTML(data.role || '-')
+                }
+            },
+            {
+                data: null,
+                render: function (data, type, full, meta) {
+                    const resKey = data.test_result || 'pending'
+                    const resLabel = RESULT_LABELS[resKey] || resKey
+                    return `<span class="cts-pill cts-result-${escapeHTML(resKey)}">${escapeHTML(resLabel)}</span>`
+                }
+            },
+            {
+                data: null,
+                render: function (data, type, full, meta) {
+                    const authorName = data.author__username || '-'
+                    let html = `<span class="cts-pill cts-pill-soft"><span class="fa fa-user"></span> ${escapeHTML(authorName)}</span>`
+                    if (data.default_tester__username) {
+                        html += `<div style="margin-top:3px;"><span class="cts-pill cts-pill-soft"><span class="fa fa-user-plus"></span> Tester: ${escapeHTML(data.default_tester__username)}</span></div>`
+                    }
+                    return html
+                }
+            },
             { data: 'case_status__name' },
-            { data: 'is_automated' },
-            { data: 'author__username' },
-            { data: 'default_tester__username' },
-            { data: 'tag_names' }
+            { data: 'create_date' }
         ],
         dom: 'Biptip',
         buttons: exportButtons,
@@ -184,12 +286,57 @@ export function pageTestcasesSearchReadyHandler () {
         order: [[1, 'asc']]
     })
 
-    // hide the select checkboxes if not in use
-    if (window.location.href.indexOf('allow_select') === -1) {
+    const canDelete = $('#main-element').data('can-delete') === 1 || $('#main-element').data('can-delete') === '1'
+    const canAssignTester = $('#main-element').data('can-assign-tester') === 1 || $('#main-element').data('can-assign-tester') === '1'
+    if (window.location.href.indexOf('allow_select') === -1 && !canDelete && !canAssignTester) {
         table.on('draw.dt', function () {
             $('.js-select-checkbox').hide()
         })
     }
+
+    function bindBulkSelectionForm (formEl, emptyMsg, extraValidator) {
+        if (!formEl) return
+        formEl.addEventListener('submit', function (event) {
+            const checkedIds = []
+            document.querySelectorAll("input[name='row-check']:checked").forEach((cb) => {
+                if (cb.value) checkedIds.push(cb.value)
+            })
+            if (!checkedIds.length) {
+                event.preventDefault()
+                window.alert(emptyMsg)
+                return
+            }
+            if (typeof extraValidator === 'function' && !extraValidator()) {
+                event.preventDefault()
+                return
+            }
+            formEl.querySelectorAll('input[name="case_ids"]').forEach((el) => el.remove())
+            checkedIds.forEach((idVal) => {
+                const inp = document.createElement('input')
+                inp.type = 'hidden'
+                inp.name = 'case_ids'
+                inp.value = idVal
+                formEl.appendChild(inp)
+            })
+        })
+    }
+
+    bindBulkSelectionForm(
+        document.getElementById('cbe-bulk-delete-form'),
+        'Select at least one test case checkbox to delete.'
+    )
+    bindBulkSelectionForm(
+        document.getElementById('cbe-bulk-tester-form'),
+        'Select at least one test case checkbox to attach a Responsible / Default Tester.',
+        () => {
+            const sel = document.getElementById('id_bulk_default_tester')
+            if (sel && !sel.value) {
+                window.alert('Please choose a Responsible / Default Tester from the dropdown first.')
+                return false
+            }
+            return true
+        }
+    )
 
     const selectAllButton = $('#check-all')
 

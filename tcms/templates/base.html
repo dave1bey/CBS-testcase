@@ -12,30 +12,21 @@
 >
 <head>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="shortcut icon" href="{% static 'images/favicon.ico' %}" type='image/x-icon'>
-    <title>Kiwi TCMS - {% block title %}{% trans "the leading open source test case management system" %}{% endblock %}</title>
-
-    {% if LANGUAGE_CODE == 'eo' %}
-    <script type="text/javascript" src="{% static 'js/crowdin.js'  %}"></script>
-    <script type="text/javascript" src="//cdn.crowdin.com/jipt/jipt.js"></script>
-    {% endif %}
-
-    {% if SETTINGS.ANONYMOUS_ANALYTICS %}
-    <script defer
-        event-version="{{ SETTINGS.KIWI_VERSION }}"
-        data-domain="{{ SETTINGS.PLAUSIBLE_DOMAIN }}"
-        src="https://plausible.io/js/script.pageview-props.js">
-    </script>
-    {% endif %}
+    <link rel="shortcut icon" href="{% static 'images/cts_favicon.ico' %}" type='image/x-icon'>
+    <link rel="icon" href="{% static 'images/cts_favicon.png' %}" type='image/png'>
+    <title>CBS Modernization Test Case - {% block title %}{% trans "የኢትዮጵያ ንግድ ባንክ | Commercial Bank of Ethiopia" %}{% endblock %}</title>
 
     {% include 'patternfly.html' %}
     {% block head %}{% endblock %}
 </head>
-<body id="{% block page_id %}{% endblock %}" class="{% block body_class %}{% endblock %}">
+<body id="{% block page_id %}{% endblock %}" class="{% block body_class %}{% endblock %} {% if not REQUEST__NONAV %}{% block body_shell_class %}cts-with-shell{% endblock %}{% endif %}">
     {% if not REQUEST__NONAV %}
-        {% include 'navbar.html' %}
+        {% block navbar %}
+            {% include 'navbar.html' %}
+        {% endblock %}
     {% endif %}
 
+    <div class="cts-main-content">
     {% for message in messages %}
         <div class="alert alert-{{ message.tags }} alert-dismissable">
             <button type="button" class="close" data-dismiss="alert" aria-label="Close">
@@ -62,13 +53,11 @@
     <script src="{% static 'grappelli/js/grappelli.min.js' %}"></script>
     <script src="{% static 'admin/js/admin/RelatedObjectLookups.js' %}"></script>
 
-    <script src="{% static 'js/bundle.js' %}"></script>
+    <script src="{% static 'js/bundle.js' %}?v=cts32"></script>
 
     {% block contents %}{% endblock %}
     {% include 'include/ads.html' %}
-
-    {% if SETTINGS.ANONYMOUS_ANALYTICS %}
-    <img referrerpolicy="no-referrer-when-downgrade" src="https://static.scarf.sh/a.png?x-pxid={{ SETTINGS.SCARF_PIXEL_ID }}">
-    {% endif %}
+    </div>
+    {% block extra_js %}{% endblock %}
 </body>
 </html>

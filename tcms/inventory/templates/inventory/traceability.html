@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Traceability Matrix" %}{% endblock %}
+
+{% block contents %}
+<div class="container-fluid container-cards-pf cts-inventory-page">
+    {% trans "Requirement & Regulatory Traceability Matrix" as title_txt %}
+    {% trans "Track end-to-end coverage from CBE requirements & NBE controls to Test Plans, Execution runs, and Defects." as sub_txt %}
+    {% include "inventory/_subnav.html" with active_inv="traceability" inv_title=title_txt inv_subtitle=sub_txt %}
+
+    <div class="cts-kpi-grid cts-kpi-compact">
+        <div class="cts-kpi-card">
+            <div class="cts-kpi-icon"><span class="fa fa-sitemap"></span></div>
+            <div>
+                <div class="cts-kpi-value">{{ total_count }}</div>
+                <div class="cts-kpi-label">{% trans "Matching Test Cases" %}</div>
+            </div>
+        </div>
+        <div class="cts-kpi-card">
+            <div class="cts-kpi-icon"><span class="fa fa-file-text-o"></span></div>
+            <div>
+                <div class="cts-kpi-value">{{ req_pct }}%</div>
+                <div class="cts-kpi-label">{% trans "Requirement Mapped" %} ({{ req_mapped_count }})</div>
+            </div>
+        </div>
+        <div class="cts-kpi-card">
+            <div class="cts-kpi-icon"><span class="fa fa-folder-open-o"></span></div>
+            <div>
+                <div class="cts-kpi-value">{{ plan_pct }}%</div>
+                <div class="cts-kpi-label">{% trans "Linked to Test Plans" %} ({{ plan_linked_count }})</div>
+            </div>
+        </div>
+        <div class="cts-kpi-card">
+            <div class="cts-kpi-icon"><span class="fa fa-play-circle-o"></span></div>
+            <div>
+                <div class="cts-kpi-value">{{ exec_pct }}%</div>
+                <div class="cts-kpi-label">{% trans "Executed Coverage" %} ({{ executed_count }})</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel panel-default cts-filter-panel">
+        <div class="panel-heading cts-panel-heading">
+            <strong><span class="fa fa-filter"></span> {% trans "Traceability Scope" %}</strong>
+            <div class="cts-export-inline">
+                <a href="{% url 'inventory-traceability' %}?export=csv{% if query_string %}&{{ query_string }}{% endif %}" class="btn btn-primary btn-xs">
+                    <span class="fa fa-download"></span> {% trans "Export RTM CSV" %}
+                </a>
+            </div>
+        </div>
+        <div class="panel-body">
+            <form method="get" class="cts-filter-grid">
+                <div>
+                    <label>{% trans "Search Requirement / Code" %}</label>
+                    <input type="text" name="q" value="{{ filters.q|default:'' }}" class="form-control" placeholder="{% trans 'REQ-..., CBE-..., summary' %}">
+                </div>
+                <div>
+                    <label>{% trans "Product" %}</label>
+                    <select name="product" class="form-control">
+                        <option value="">{% trans "All Products" %}</option>
+                        {% for p in products %}
+                            <option value="{{ p.pk }}" {% if filters.product == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label>{% trans "Banking Module" %}</label>
+                    <select name="banking_module" class="form-control">
+                        <option value="">{% trans "All Modules" %}</option>
+                        {% for m in banking_modules %}
+                            <option value="{{ m }}" {% if filters.banking_module == m %}selected{% endif %}>{{ m }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label>{% trans "Regulatory Scope" %}</label>
+                    <select name="regulatory" class="form-control">
+                        <option value="">{% trans "All Cases" %}</option>
+                        <option value="1" {% if filters.regulatory == "1" %}selected{% endif %}>{% trans "Regulatory / NBE Only" %}</option>
+                    </select>
+                </div>
+                <div class="cts-filter-actions">
+                    <button type="submit" class="btn btn-primary"><span class="fa fa-search"></span> {% trans "Filter RTM" %}</button>
+                    <a href="{% url 'inventory-traceability' %}" class="btn btn-default">{% trans "Reset" %}</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="panel panel-default cts-panel">
+        <div class="panel-heading cts-panel-heading">
+            <strong><span class="fa fa-table"></span> {% trans "Traceability Matrix" %}</strong>
+            <span class="cts-badge-pill">{{ total_count }} {% trans "Rows" %}</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover cts-table">
+                <thead>
+                    <tr>
+                        <th>{% trans "Code" %}</th>
+                        <th>{% trans "Requirement / Control" %}</th>
+                        <th>{% trans "Test Case & Module" %}</th>
+                        <th>{% trans "Linked Plans" %}</th>
+                        <th>{% trans "Latest Execution" %}</th>
+                        <th>{% trans "Defects" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in rows %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'testcases-get' r.case.pk %}" class="cts-code-chip">
+                                {% if r.case.case_code %}{{ r.case.case_code }}{% else %}TC-{{ r.case.pk }}{% endif %}
+                            </a>
+                        </td>
+                        <td>
+                            {% if r.case.requirement %}
+                                <strong>{{ r.case.requirement|truncatechars:60 }}</strong>
+                            {% else %}
+                                <span class="text-muted">{% trans "Unmapped" %}</span>
+                            {% endif %}
+                            {% if r.case.is_regulatory %}
+                                <div><span class="cts-pill cts-pill-reg">{% trans "NBE Regulatory" %}</span></div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{% url 'testcases-get' r.case.pk %}"><strong>{{ r.case.summary }}</strong></a>
+                            <div class="cts-row-meta">
+                                {{ r.case.category.product.name }}
+                                {% if r.case.banking_module %} &bull; {{ r.case.banking_module }}{% endif %}
+                                &bull; {{ r.case.get_channel_display }}
+                            </div>
+                        </td>
+                        <td>
+                            {% for plan in r.plans %}
+                                <a href="{% url 'test_plan_url' plan.pk %}" class="cts-pill cts-pill-soft">TP-{{ plan.pk }}</a>
+                            {% empty %}
+                                <span class="text-muted">-</span>
+                            {% endfor %}
+                        </td>
+                        <td>
+                            {% if r.latest_exec %}
+                                <span class="cts-pill" style="background: {{ r.latest_exec.status.color }}18; color: {{ r.latest_exec.status.color }}; border: 1px solid {{ r.latest_exec.status.color }}55;">
+                                    {{ r.latest_exec.status.name }}
+                                </span>
+                                <div class="cts-row-meta">{{ r.exec_count }} {% trans "run(s)" %}</div>
+                            {% else %}
+                                <span class="cts-pill cts-pill-soft">{% trans "Not Executed" %}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if r.open_bugs > 0 %}
+                                <span class="cts-pill cts-risk-critical">{{ r.open_bugs }} {% trans "Open" %}</span>
+                            {% else %}
+                                <span class="text-muted">0</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="6" class="cts-empty-cell">{% trans "No traceability rows match your filter." %}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if page_obj.paginator.num_pages > 1 %}
+        <div class="panel-footer">
+            {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}{% if query_string %}&{{ query_string }}{% endif %}" class="btn btn-default btn-xs">&laquo; {% trans "Previous" %}</a>
+            {% endif %}
+            <span style="margin: 0 10px;">{% trans "Page" %} {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+            {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}{% if query_string %}&{{ query_string }}{% endif %}" class="btn btn-default btn-xs">{% trans "Next" %} &raquo;</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

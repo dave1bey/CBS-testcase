@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 36" width="168" height="29" role="img" aria-label="CBE CTS Logo">
+  <defs>
+    <linearGradient id="cbePurple" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7e22ce"/>
+      <stop offset="100%" stop-color="#4c1d95"/>
+    </linearGradient>
+  </defs>
+  <!-- CBE Purple Crest Badge -->
+  <rect x="1" y="2" width="32" height="32" rx="7" fill="url(#cbePurple)"/>
+  <circle cx="17" cy="18" r="11.5" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-opacity="0.9"/>
+  <text x="17" y="21.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="800" letter-spacing="0.4" fill="#ffffff">CBE</text>
+  <!-- CTS Wordmark -->
+  <text x="41" y="19" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="800" letter-spacing="0.8" fill="#4c1d95">CTS</text>
+  <text x="41" y="30" font-family="Segoe UI, Arial, sans-serif" font-size="8.2" font-weight="600" letter-spacing="0.3" fill="#6b21a8">CBE Test Case Inventory</text>
+</svg>

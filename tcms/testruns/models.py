@@ -29,6 +29,42 @@ TestExecutionStatusSubtotal = namedtuple(
 class TestRun(models.Model, UrlMixin):
     history = KiwiHistoricalRecords()
 
+    RUN_CODE_PREFIX = "CBE-TR"
+    FUNCTIONAL_PHASE_CHOICES = [
+        ("UAT 1", "UAT 1"),
+        ("UAT 2", "UAT 2"),
+        ("UAT 3", "UAT 3"),
+    ]
+    TECHNICAL_PHASE_CHOICES = [
+        ("SIT 1", "SIT 1"),
+        ("SIT 2", "SIT 2"),
+        ("SIT 3", "SIT 3"),
+    ]
+    EXECUTION_PHASE_CHOICES = FUNCTIONAL_PHASE_CHOICES + TECHNICAL_PHASE_CHOICES
+
+    run_code = models.CharField(
+        max_length=32,
+        unique=True,
+        null=True,
+        blank=True,
+        db_index=True,
+    )
+    test_type = models.CharField(max_length=100, default="functional", db_index=True)
+    execution_phase = models.CharField(
+        max_length=32,
+        blank=True,
+        default="UAT 1",
+        db_index=True,
+    )
+    approved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        related_name="approved_runs",
+        on_delete=models.SET_NULL,
+    )
+    approved_at = models.DateTimeField(null=True, blank=True)
+
     start_date = models.DateTimeField(db_index=True, null=True, blank=True)
     stop_date = models.DateTimeField(null=True, blank=True, db_index=True)
     planned_start = models.DateTimeField(db_index=True, null=True, blank=True)
@@ -62,6 +98,76 @@ class TestRun(models.Model, UrlMixin):
 
     def __str__(self):
         return self.summary
+
+    def get_test_type_display(self):
+        from tcms.testplans.models import RegisteredTestType
+
+        return RegisteredTestType.format_display(self.test_type or "functional")
+
+    @classmethod
+    def phases_for_test_type(cls, test_type):
+        key = (test_type or "").strip().lower()
+        if "tech" in key or "sit" in key:
+            return cls.TECHNICAL_PHASE_CHOICES
+        return cls.FUNCTIONAL_PHASE_CHOICES
+
+    @classmethod
+    def normalize_execution_phase(cls, raw_phase, test_type="functional"):
+        raw = " ".join((raw_phase or "").strip().split()).upper()
+        compact = raw.replace("-", "").replace("_", "").replace(" ", "")
+        mapping = {
+            "UAT1": "UAT 1",
+            "UAT2": "UAT 2",
+            "UAT3": "UAT 3",
+            "SIT1": "SIT 1",
+            "SIT2": "SIT 2",
+            "SIT3": "SIT 3",
+        }
+        if compact in mapping:
+            return mapping[compact]
+        key = (test_type or "").strip().lower()
+        return "SIT 1" if ("tech" in key or "sit" in key) else "UAT 1"
+
+    @classmethod
+    def generate_next_run_code(cls):
+        import re
+
+        pattern = re.compile(r"^CBE-TR-(\d+)$", re.IGNORECASE)
+        max_seq = 0
+        for code in (
+            cls.objects.exclude(run_code__isnull=True)
+            .exclude(run_code="")
+            .values_list("run_code", flat=True)
+        ):
+            match = pattern.match(code.strip())
+            if match:
+                max_seq = max(max_seq, int(match.group(1)))
+        return f"{cls.RUN_CODE_PREFIX}-{max_seq + 1:03d}"
+
+    def save(self, *args, **kwargs):
+        from django.utils import timezone
+        from tcms.testplans.models import RegisteredTestType
+
+        if not self.run_code:
+            self.run_code = self.generate_next_run_code()
+
+        if self.plan_id and (not self.test_type or self.test_type == "functional"):
+            plan_type = getattr(self.plan, "test_type", None)
+            if plan_type:
+                self.test_type = plan_type
+
+        self.test_type = RegisteredTestType.normalize_and_register(
+            self.test_type or "functional"
+        )
+        self.execution_phase = self.normalize_execution_phase(
+            self.execution_phase, self.test_type
+        )
+        if self.approved_by_id and not self.approved_at:
+            self.approved_at = timezone.now()
+        elif not self.approved_by_id:
+            self.approved_at = None
+
+        return super().save(*args, **kwargs)
 
     def _get_absolute_url(self):
         return reverse(

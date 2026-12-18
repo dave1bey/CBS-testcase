@@ -1,0 +1,46 @@
+<div class="panel panel-default cts-panel cts-chart-card">
+    <div class="panel-heading cts-panel-heading">
+        <strong><span class="fa {{ icon|default:'fa-pie-chart' }}"></span> {{ title }}</strong>
+        <span class="cts-badge-pill">{{ chart.total }}</span>
+    </div>
+    <div class="panel-body">
+        {% if chart.total %}
+        <div class="cts-donut-layout">
+            <div class="cts-donut-wrap">
+                <svg viewBox="0 0 120 120" class="cts-donut-svg" role="img" aria-label="{{ title }}">
+                    <circle cx="60" cy="60" r="42" fill="none" stroke="#efe5f6" stroke-width="16"></circle>
+                    {% for seg in chart.segments %}
+                    <circle cx="60" cy="60" r="42" fill="none"
+                        stroke="{{ seg.color }}"
+                        stroke-width="16"
+                        stroke-dasharray="{{ seg.dash_array }}"
+                        stroke-dashoffset="{{ seg.dash_offset }}"
+                        transform="rotate(-90 60 60)"
+                        class="cts-donut-seg">
+                        <title>{{ seg.label }}: {{ seg.count }} ({{ seg.pct }}%)</title>
+                    </circle>
+                    {% endfor %}
+                    <text x="60" y="57" text-anchor="middle" class="cts-donut-total">{{ chart.total }}</text>
+                    <text x="60" y="71" text-anchor="middle" class="cts-donut-sub">{{ center_label|default:"TOTAL" }}</text>
+                </svg>
+            </div>
+            <div class="cts-chart-legend">
+                {% for item in chart.items %}
+                <div class="cts-legend-row">
+                    <span class="cts-legend-left">
+                        <span class="cts-legend-dot" style="background: {{ item.color }};"></span>
+                        <span class="cts-legend-label">{{ item.label }}</span>
+                    </span>
+                    <span class="cts-legend-val"><strong>{{ item.count }}</strong> <small>({{ item.pct }}%)</small></span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% else %}
+        <div class="cts-empty-state cts-empty-compact">
+            <span class="fa fa-pie-chart cts-empty-icon"></span>
+            <div class="cts-empty-title">{{ empty_text|default:"No data recorded yet" }}</div>
+        </div>
+        {% endif %}
+    </div>
+</div>

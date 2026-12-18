@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Execution Workbench" %}{% endblock %}
+
+{% block contents %}
+<div class="container-fluid container-cards-pf cts-inventory-page">
+    {% trans "CBE Test Execution Workbench" as title_txt %}
+    {% trans "Run test cases rapidly with one-click Pass / Fail / Block logging and live run progress." as sub_txt %}
+    {% include "inventory/_subnav.html" with active_inv="execute" inv_title=title_txt inv_subtitle=sub_txt %}
+
+    <div class="panel panel-default cts-filter-panel">
+        <div class="panel-heading cts-panel-heading">
+            <strong><span class="fa fa-play-circle"></span> {% trans "Select Active Test Run" %}</strong>
+            <div class="cts-export-inline">
+                {% if selected_run %}
+                <a href="{% url 'testruns-get' selected_run.pk %}" class="btn btn-default btn-xs">
+                    <span class="fa fa-external-link"></span> {% trans "Open" %} {% if selected_run.run_code %}{{ selected_run.run_code }}{% else %}TR-{{ selected_run.pk }}{% endif %}
+                </a>
+                {% endif %}
+                <a href="{% url 'testruns-new' %}" class="btn btn-primary btn-xs">
+                    <span class="fa fa-plus"></span> {% trans "New Test Run" %}
+                </a>
+            </div>
+        </div>
+        <div class="panel-body">
+            <form method="get" style="display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end;">
+                <div style="flex: 1; min-width: 260px;">
+                    <label>{% trans "Test Run" %}</label>
+                    <select name="run_id" class="form-control" onchange="this.form.submit()">
+                        {% for run in runs %}
+                            <option value="{{ run.pk }}" {% if selected_run and run.pk == selected_run.pk %}selected{% endif %}>
+                                {% if run.run_code %}{{ run.run_code }}{% else %}TR-{{ run.pk }}{% endif %} [{{ run.get_test_type_display }} &bull; {{ run.execution_phase }}]: {{ run.summary }} ({{ run.build.version.product }} &bull; {{ run.build }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary">{% trans "Load Run" %}</button>
+            </form>
+
+            {% if selected_run and perms.testruns.change_testexecution %}
+            <div style="margin-top:12px;padding-top:12px;border-top:1px solid #eee;display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
+                <form method="post" enctype="multipart/form-data" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0;">
+                    {% csrf_token %}
+                    <input type="hidden" name="run_id" value="{{ selected_run.pk }}">
+                    <input type="hidden" name="action" value="import_excel">
+                    <strong style="font-size:12px;color:#531459;"><span class="fa fa-file-excel-o"></span> {% trans "Import Run Excel:" %}</strong>
+                    <input type="file" name="run_excel_file" accept=".xlsx,.xlsm,.csv" class="form-control input-sm" style="max-width:250px;" required>
+                    <button type="submit" class="btn btn-primary btn-sm"><span class="fa fa-upload"></span> {% trans "Import Excel to Execution" %}</button>
+                    <a href="{% url 'inventory-template' %}?format=xlsx&style=cbe_run" class="btn btn-default btn-sm"><span class="fa fa-download"></span> {% trans "Template" %}</a>
+                </form>
+
+                {% if missing_plan_cases_count > 0 %}
+                <form method="post" style="margin:0;">
+                    {% csrf_token %}
+                    <input type="hidden" name="run_id" value="{{ selected_run.pk }}">
+                    <input type="hidden" name="action" value="sync_plan">
+                    <button type="submit" class="btn btn-warning btn-sm">
+                        <span class="fa fa-refresh"></span> {% blocktrans with cnt=missing_plan_cases_count %}Load {{ cnt }} Plan Case(s) into Execution{% endblocktrans %}
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if selected_run %}
+    <div class="cts-kpi-grid cts-kpi-compact">
+        <div class="cts-kpi-card">
+            <div class="cts-kpi-icon"><span class="fa fa-list-ol"></span></div>
+            <div>
+                <div class="cts-kpi-value">{{ status_counts.total }}</div>
+                <div class="cts-kpi-label">{% trans "Total Executions" %}</div>
+            </div>
+        </div>
+        <div class="cts-kpi-card">
+            <div class="cts-kpi-icon"><span class="fa fa-check"></span></div>
+            <div>
+                <div class="cts-kpi-value">{{ status_counts.passed }} ({{ pass_pct }}%)</div>
+                <div class="cts-kpi-label">{% trans "Passed" %}</div>
+            </div>
+        </div>
+        <div class="cts-kpi-card">
+            <div class="cts-kpi-icon"><span class="fa fa-times-circle"></span></div>
+            <div>
+                <div class="cts-kpi-value">{{ status_counts.failed }} ({{ fail_pct }}%)</div>
+                <div class="cts-kpi-label">{% trans "Failed / Blocked" %}</div>
+            </div>
+        </div>
+        <div class="cts-kpi-card">
+            <div class="cts-kpi-icon"><span class="fa fa-hourglass-half"></span></div>
+            <div>
+                <div class="cts-kpi-value">{{ status_counts.pending }}</div>
+                <div class="cts-kpi-label">{% trans "Idle / Pending" %}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel panel-default cts-panel">
+        <div class="panel-heading cts-panel-heading">
+            <strong><span class="fa fa-tasks"></span> {% if selected_run.run_code %}{{ selected_run.run_code }}{% else %}TR-{{ selected_run.pk }}{% endif %}: {{ selected_run.summary }}</strong>
+            <span class="cts-badge-pill">{{ selected_run.get_test_type_display }} &bull; {{ selected_run.execution_phase }} &bull; {{ selected_run.build.version.product }}</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover cts-table">
+                <thead>
+                    <tr>
+                        <th>{% trans "Case" %}</th>
+                        <th>{% trans "CBE Classification" %}</th>
+                        <th>{% trans "Current Status" %}</th>
+                        <th>{% trans "Debug / Defects" %}</th>
+                        <th>{% trans "Tested By" %}</th>
+                        <th>{% trans "Enter Status (Pass / Fail / Idle)" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ex in executions %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'testcases-get' ex.case.pk %}" class="cts-code-chip">
+                                {% if ex.case.case_code %}{{ ex.case.case_code }}{% else %}TC-{{ ex.case.pk }}{% endif %}
+                            </a>
+                            <div style="margin-top: 4px;">
+                                <a href="{% url 'testcases-get' ex.case.pk %}"><strong>{{ ex.case.summary }}</strong></a>
+                            </div>
+                        </td>
+                        <td>
+                            {% if ex.case.banking_module %}<span class="cts-pill cts-pill-soft">{{ ex.case.banking_module }}</span>{% endif %}
+                            <span class="cts-pill cts-risk-{{ ex.case.risk_level }}">{{ ex.case.get_risk_level_display }}</span>
+                            {% if ex.case.is_regulatory %}<span class="cts-pill cts-pill-reg">{% trans "NBE" %}</span>{% endif %}
+                        </td>
+                        <td>
+                            <span class="cts-pill" style="background: {{ ex.status.color }}18; color: {{ ex.status.color }}; border: 1px solid {{ ex.status.color }}55;">
+                                {{ ex.status.name }}
+                            </span>
+                        </td>
+                        <td>
+                            {% for bug in ex.bugs.all %}
+                                <div>
+                                    <a href="{% url 'bugs-get' bug.pk %}" class="label label-danger" style="display:inline-block;margin-bottom:3px;">
+                                        <span class="fa fa-bug"></span> BUG-{{ bug.pk }}: {{ bug.summary|truncatechars:28 }}
+                                    </a>
+                                </div>
+                            {% empty %}
+                                {% if ex.status.weight < 0 %}
+                                    <a href="{% url 'bugs-new' %}?execution={{ ex.pk }}&run_id={{ selected_run.pk }}" class="btn btn-danger btn-xs">
+                                        <span class="fa fa-bug"></span> {% trans "Required: Register in Debug" %}
+                                    </a>
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
+                            {% endfor %}
+                            {% if ex.bugs.all and ex.status.weight < 0 %}
+                                <a href="{% url 'bugs-new' %}?execution={{ ex.pk }}&run_id={{ selected_run.pk }}" class="btn btn-default btn-xs" style="margin-top:2px;">
+                                    <span class="fa fa-plus"></span> {% trans "Debug" %}
+                                </a>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if ex.tested_by %}{{ ex.tested_by.username }}{% else %}-{% endif %}
+                            {% if ex.stop_date %}<div class="cts-row-meta">{{ ex.stop_date|date:"Y-m-d H:i" }}</div>{% endif %}
+                        </td>
+                        <td>
+                            {% if perms.testruns.change_testexecution %}
+                            <form method="post" class="cts-exec-controls">
+                                {% csrf_token %}
+                                <input type="hidden" name="execution_id" value="{{ ex.pk }}">
+                                <input type="hidden" name="run_id" value="{{ selected_run.pk }}">
+                                {% for st in statuses %}
+                                <button type="submit" name="status_id" value="{{ st.pk }}"
+                                        class="btn btn-xs {% if ex.status_id == st.pk %}{% if st.weight > 0 %}btn-success{% elif st.weight < 0 %}btn-danger{% else %}btn-primary{% endif %}{% else %}{% if st.weight > 0 %}btn-default{% elif st.weight < 0 %}btn-default{% else %}btn-default{% endif %}{% endif %}">
+                                    {{ st.name }}
+                                </button>
+                                {% endfor %}
+                            </form>
+                            {% else %}
+                                <span class="text-muted">{% trans "Read-only" %}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="6" class="cts-empty-cell">{% trans "No test executions in this run yet. Load cases from the Test Plan or import a Run Excel above." %}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% else %}
+    <div class="panel panel-default cts-panel" style="padding: 24px;">
+        <p class="text-muted">{% trans "No test runs found yet. Create a Test Run to start executing tests." %}</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

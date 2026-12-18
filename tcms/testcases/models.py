@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import re
 from datetime import timedelta
 
 import vinaigrette
@@ -49,6 +50,63 @@ class Category(models.Model, UrlMixin):
 
 
 class TestCase(models.Model, UrlMixin):
+    CHANNEL_CHOICES = [
+        ("all", _("All / Cross-Channel")),
+        ("core", _("Core Banking (T24)")),
+        ("mobile", _("Mobile Banking / CBE Birr")),
+        ("web", _("Internet Banking")),
+        ("atm_pos", _("ATM / POS")),
+        ("branch", _("Branch Teller")),
+        ("api", _("API / Switch / Integration")),
+    ]
+    RISK_LEVEL_CHOICES = [
+        ("critical", _("S1 (Critical)")),
+        ("high", _("S2 (High)")),
+        ("medium", _("S3 (Medium)")),
+        ("low", _("S4 (Low)")),
+    ]
+    TEST_RESULT_CHOICES = [
+        ("pending", _("Pending")),
+        ("pass", _("Pass")),
+        ("fail", _("Fail")),
+        ("deferred", _("Deferred")),
+    ]
+    APPROVAL_STATUS_CHOICES = [
+        ("draft", _("Draft")),
+        ("in_review", _("In Review")),
+        ("approved", _("Approved")),
+        ("rejected", _("Changes Requested")),
+        ("deprecated", _("Deprecated")),
+    ]
+    DEPARTMENT_CHOICES = [
+        ("retail_banking", _("Retail Banking")),
+        ("finance_treasury", _("Finance and Treasury")),
+        ("credit", _("Credit")),
+        ("international_banking", _("International Banking")),
+    ]
+    DEPARTMENT_CODE_PREFIX = {
+        "retail_banking": "CBE-RBB",
+        "finance_treasury": "CBE-FT",
+        "credit": "CBE-CR",
+        "international_banking": "CBE-IBD",
+    }
+    BANKING_MODULE_SUGGESTIONS = [
+        "Retail Banking",
+        "Finance and Treasury",
+        "Credit",
+        "International Banking",
+        "Core Banking (T24)",
+        "Mobile Banking (CBE Birr)",
+        "Internet Banking",
+        "ATM / POS Switching",
+        "Card Management",
+        "Branch Operations",
+        "Trade Finance & FX",
+        "Remittance & SWIFT",
+        "Compliance / AML / KYC",
+        "Enterprise Integration",
+    ]
+
     history = KiwiHistoricalRecords()
 
     create_date = models.DateTimeField(auto_now_add=True)
@@ -68,6 +126,63 @@ class TestCase(models.Model, UrlMixin):
     text = models.TextField(blank=True)
     setup_duration = models.DurationField(db_index=True, null=True, blank=True)
     testing_duration = models.DurationField(db_index=True, null=True, blank=True)
+
+    # CBE Test Case Inventory & Compliance fields
+    case_code = models.CharField(max_length=64, blank=True, default="", db_index=True)
+    kiwi_id = models.CharField(max_length=64, blank=True, default="", db_index=True)
+    role = models.CharField(max_length=255, blank=True, default="", db_index=True)
+    test_type = models.CharField(
+        max_length=100,
+        default="functional",
+        db_index=True,
+    )
+    department = models.CharField(
+        max_length=32,
+        choices=DEPARTMENT_CHOICES,
+        blank=True,
+        default="retail_banking",
+        db_index=True,
+    )
+    banking_module = models.CharField(
+        max_length=128, blank=True, default="", db_index=True
+    )
+    channel = models.CharField(
+        max_length=32,
+        choices=CHANNEL_CHOICES,
+        blank=True,
+        default="all",
+        db_index=True,
+    )
+    risk_level = models.CharField(
+        max_length=16,
+        choices=RISK_LEVEL_CHOICES,
+        blank=True,
+        default="medium",
+        db_index=True,
+    )
+    test_result = models.CharField(
+        max_length=16,
+        choices=TEST_RESULT_CHOICES,
+        blank=True,
+        default="pending",
+        db_index=True,
+    )
+    is_regulatory = models.BooleanField(default=False, db_index=True)
+    approval_status = models.CharField(
+        max_length=24,
+        choices=APPROVAL_STATUS_CHOICES,
+        default="draft",
+        db_index=True,
+    )
+    approval_notes = models.TextField(blank=True, default="")
+    approved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        related_name="approved_cases",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+    )
+    approved_at = models.DateTimeField(null=True, blank=True)
 
     case_status = models.ForeignKey(TestCaseStatus, on_delete=models.CASCADE)
     category = models.ForeignKey(
@@ -118,6 +233,11 @@ class TestCase(models.Model, UrlMixin):
 
     def __str__(self):
         return self.summary
+
+    def get_test_type_display(self):
+        from tcms.testplans.models import RegisteredTestType
+
+        return RegisteredTestType.format_display(self.test_type)
 
     def add_component(self, component):
         return TestCaseComponent.objects.get_or_create(case=self, component=component)
@@ -179,6 +299,11 @@ class TestCase(models.Model, UrlMixin):
             TestCaseStatus.objects.filter(is_confirmed=False).first().pk
         )
         values["author_id"] = new_author.pk
+        values["case_code"] = ""
+        values["approval_status"] = "draft"
+        values["approval_notes"] = ""
+        values["approved_by_id"] = None
+        values["approved_at"] = None
 
         new_tc = self.__class__.objects.create(**values)
 
@@ -217,6 +342,64 @@ class TestCase(models.Model, UrlMixin):
                 new_tc.add_component(new_component)
 
         return new_tc
+
+    @classmethod
+    def has_any_department_prefix(cls, case_code):
+        code_str = str(case_code or "").strip()
+        prefixes = "|".join(re.escape(p) for p in cls.DEPARTMENT_CODE_PREFIX.values())
+        return bool(re.match(rf"^(?:{prefixes})-\d+$", code_str, re.IGNORECASE))
+
+    @classmethod
+    def is_valid_department_code(cls, case_code, department):
+        dept_key = department if department in cls.DEPARTMENT_CODE_PREFIX else "retail_banking"
+        prefix = cls.DEPARTMENT_CODE_PREFIX[dept_key]
+        return bool(
+            re.match(rf"^{re.escape(prefix)}-\d+$", str(case_code or "").strip(), re.IGNORECASE)
+        )
+
+    @classmethod
+    def generate_next_case_code(cls, department="retail_banking", exclude_pk=None):
+        """Return the next unused CBE department ID (e.g. CBE-RBB-001, CBE-FT-001, CBE-CR-001, CBE-IBD-001)."""
+        dept_key = department if department in cls.DEPARTMENT_CODE_PREFIX else "retail_banking"
+        prefix = cls.DEPARTMENT_CODE_PREFIX[dept_key]
+        qs = cls.objects.exclude(case_code="")
+        if exclude_pk:
+            qs = qs.exclude(pk=exclude_pk)
+        used_upper = set()
+        max_seq = 0
+        pattern = re.compile(rf"^{re.escape(prefix)}-(\d+)$", re.IGNORECASE)
+        for existing_code in qs.values_list("case_code", flat=True):
+            code_str = str(existing_code or "").strip()
+            if not code_str:
+                continue
+            used_upper.add(code_str.upper())
+            match = pattern.match(code_str)
+            if match:
+                max_seq = max(max_seq, int(match.group(1)))
+        next_num = max_seq + 1
+        while True:
+            candidate = f"{prefix}-{next_num:03d}"
+            if candidate.upper() not in used_upper:
+                return candidate
+            next_num += 1
+
+    def save(self, *args, **kwargs):
+        code = (self.case_code or "").strip()
+        dept = self.department or "retail_banking"
+        if not code:
+            self.case_code = self.generate_next_case_code(dept, exclude_pk=self.pk)
+        elif self.has_any_department_prefix(code) and not self.is_valid_department_code(
+            code, dept
+        ):
+            self.case_code = self.generate_next_case_code(dept, exclude_pk=self.pk)
+        elif (
+            not self.pk
+            and self.__class__.objects.filter(case_code__iexact=code).exists()
+        ):
+            self.case_code = self.generate_next_case_code(dept, exclude_pk=self.pk)
+        else:
+            self.case_code = code
+        super().save(*args, **kwargs)
 
 
 class Property(abstract.Property):
@@ -388,6 +571,25 @@ class Template(models.Model):
     class Meta:
         verbose_name = _("Template")
         verbose_name_plural = _("Templates")
+
+    def __str__(self):
+        return self.name
+
+
+class RegisteredApplication(models.Model):
+    """User-registered CBE Applications shown in Test Case dropdown (starts empty)."""
+
+    name = models.CharField(max_length=255, unique=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
 
     def __str__(self):
         return self.name

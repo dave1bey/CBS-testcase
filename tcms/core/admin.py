@@ -35,9 +35,11 @@ admin.site.unregister(Site)
 admin.site.register(Site, KiwiSiteAdmin)
 
 # globally disable the 'Delete selected' action
-# see https://github.com/kiwitcms/kiwitcms/issues/221 and
 # https://docs.djangoproject.com/en/2.0/ref/contrib/admin/actions/#disabling-actions
 admin.site.disable_action("delete_selected")
+admin.site.site_header = "የኢትዮጵያ ንግድ ባንክ • CBS Modernization Administration"
+admin.site.site_title = "CBS Modernization Test Case"
+admin.site.index_title = "የኢትዮጵያ ንግድ ባንክ | Commercial Bank of Ethiopia — CBS Modernization"
 
 
 class ObjectPermissionsAdminMixin(GuardedModelAdminMixin):

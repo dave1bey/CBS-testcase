@@ -24,9 +24,7 @@ from tcms.testcases.models import (
 
 
 class TestCaseStatusAdmin(admin.ModelAdmin):
-    _for_more_info = _("""For more information about customizing test case statuses see
-        <a href="https://kiwitcms.readthedocs.io/en/latest/admin.html#test-case-statuses">
-        the documentation</a>!""")
+    _for_more_info = _("Manage test case statuses used in CBS Modernization Test Case.")
     list_display = ("id", "name", "is_confirmed")
     ordering = ["-is_confirmed", "id"]
     fieldsets = [
@@ -141,7 +139,7 @@ class BugSystemAdminForm(forms.ModelForm):
 
     # select only tracker types for which we have available integrations
     tracker_type = IssueTrackerTypeField(  # pylint:disable=form-field-help-text-used
-        help_text="This determines how Kiwi TCMS integrates with the IT system",
+        help_text="This determines how CTS integrates with the IT system",
     )
 
     hc_bug_url = forms.CharField(  # pylint: disable=form-field-label-used
@@ -176,9 +174,7 @@ class BugSystemAdmin(admin.ModelAdmin):
                     "api_username",
                     "api_password",
                 ),
-                "description": _("""<h1>Warning: read the
-<a href="http://kiwitcms.readthedocs.io/en/latest/admin.html#configure-external-bug-trackers">
-Configure external bug trackers</a> section before editting the values below!</h1>"""),
+                "description": _("<h1>Configure external issue tracker settings below.</h1>"),
             },
         ),
         (
@@ -186,7 +182,7 @@ Configure external bug trackers</a> section before editting the values below!</h
             {
                 "fields": ("hc_bug_url",),
                 "description": _(
-                    "Kiwi TCMS will try fetching details for the given bug URL using the "
+                    "CTS will try fetching details for the given bug URL using the "
                     "integration defined above! Click the `Save and continue` button and "
                     "watch out for messages at the top of the screen. <strong>WARNING:</strong> "
                     "in case of failures some issue trackers will fall back to fetching details "

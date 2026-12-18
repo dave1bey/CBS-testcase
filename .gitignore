@@ -18,3 +18,8 @@ docs/target/
 .cache/
 tcms/node_modules/
 tcms/static/js/bundle.js
+staticfiles/
+*.sqlite
+*.sqlite3
+.env
+

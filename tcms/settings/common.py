@@ -63,8 +63,8 @@ ADMINS = [
 # You also need to configure the email backend. For more information see:
 # https://docs.djangoproject.com/en/3.0/topics/email/
 # SERVER_EMAIL is used by the logging backend to send exceptions to ADMINS
-SERVER_EMAIL = DEFAULT_FROM_EMAIL = "kiwi@example.com"
-EMAIL_SUBJECT_PREFIX = "[Kiwi-TCMS] "
+SERVER_EMAIL = DEFAULT_FROM_EMAIL = "cbs-qa@cbe.local"
+EMAIL_SUBJECT_PREFIX = "[CBS Modernization] "
 
 # functions which can perform custom email address validation on the registration page
 # see tcms/kiwi_auth/tests/test_views.py::TestRegistration.test_custom_email_validators
@@ -180,6 +180,7 @@ CSRF_COOKIE_HTTPONLY = SESSION_COOKIE_HTTPONLY = True
 # https://docs.djangoproject.com/en/4.2/ref/settings/#csrf-cookie-secure
 # https://docs.djangoproject.com/en/4.2/ref/settings/#session-cookie-secure
 CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE = True
+CSRF_FAILURE_VIEW = "tcms.kiwi_auth.views.csrf_failure_view"
 
 # Maximum upload file size, default set to 5MB.
 FILE_UPLOAD_MAX_SIZE = 5242880
@@ -241,6 +242,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "tcms.core.middleware.UserTabAccessMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "simple_history.middleware.HistoryRequestMiddleware",
 ]
@@ -278,9 +280,8 @@ JIRA_ISSUE_TYPE = "Bug"
 # via 1-click integration.
 REDMINE_TRACKER_NAME = "Bugs"
 
-# Anonymous/GDPR compliant analytics via https://plausible.io/
-# see https://plausible.io/privacy-focused-web-analytics for more details
-ANONYMOUS_ANALYTICS = "runserver" not in sys.argv and "test" not in sys.argv
+# Anonymous analytics disabled for CTS
+ANONYMOUS_ANALYTICS = False
 
 
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -364,6 +365,8 @@ TEMPLATES = [
                 "tcms.core.context_processors.request_contents_processor",
                 "tcms.core.context_processors.settings_processor",
                 "tcms.core.context_processors.server_time_processor",
+                "tcms.core.context_processors.pending_testing_notifications_processor",
+                "tcms.core.context_processors.tab_access_processor",
             ],
             "loaders": [
                 "django.template.loaders.filesystem.Loader",
@@ -416,6 +419,7 @@ INSTALLED_APPS = TENANT_APPS + [
     "vinaigrette",
     "tcms.core",
     "tcms.kiwi_auth",
+    "tcms.inventory.apps.AppConfig",
     "tcms.telemetry",
     "tcms.rpc.apps.AppConfig",
 ]
@@ -439,6 +443,18 @@ MENU_ITEMS = [
                 if "tcms.bugs.apps.AppConfig" in INSTALLED_APPS
                 else ()
             ),
+        ],
+    ),
+    (
+        _("INVENTORY"),
+        [
+            (_("Inventory Explorer"), reverse_lazy("inventory-explorer")),
+            (_("Import / Export (Excel & CSV)"), reverse_lazy("inventory-import-export")),
+            ("-", "-"),
+            (_("Review & Approval Queue"), reverse_lazy("inventory-workflow")),
+            (_("Executive Analytics & Sign-Off"), reverse_lazy("inventory-analytics")),
+            ("-", "-"),
+            (_("Catalog Manager (Products & Versions)"), reverse_lazy("inventory-catalog")),
         ],
     ),
     (
@@ -493,12 +509,9 @@ for plugin in entry_points().select(group="kiwitcms.plugins"):
     MENU_ITEMS[-1][1].extend(plugin_menu.MENU_ITEMS)
 
 # redefine the help menu in the navigation bar
-HELP_MENU_ITEMS = [
-    ("https://github.com/kiwitcms/kiwitcms/issues/new/choose", _("Report an Issue")),
-    ("http://kiwitcms.readthedocs.io/en/latest/admin.html", _("Administration Guide")),
-    ("http://kiwitcms.readthedocs.io/en/latest/tutorial.html", _("User Guide")),
-    ("http://kiwitcms.readthedocs.io/en/latest/api/index.html", _("API Help")),
-]
+HELP_MENU_ITEMS = []
+
+GRAPPELLI_ADMIN_TITLE = "CBS Modernization Test Case - የኢትዮጵያ ንግድ ባንክ | Commercial Bank of Ethiopia"
 
 SESSION_SERIALIZER = "django.contrib.sessions.serializers.JSONSerializer"
 

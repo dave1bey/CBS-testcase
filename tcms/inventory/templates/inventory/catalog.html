@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Catalog Manager" %}{% endblock %}
+
+{% block contents %}
+<div class="container-fluid container-cards-pf cts-inventory-page">
+    {% trans "CBE Systems & Catalog Manager" as title_txt %}
+    {% trans "Manage Classifications, Banking Products, Categories, Versions, and Builds directly inside CBS Modernization Test Case." as sub_txt %}
+    {% include "inventory/_subnav.html" with active_inv="catalog" inv_title=title_txt inv_subtitle=sub_txt %}
+
+    <div class="cts-dash-hero" style="margin-bottom: 20px;">
+        <div>
+            <h3 style="margin: 0 0 4px 0; color: #240528;">{% trans "Quick Start: CBE Banking Starter Catalog" %}</h3>
+            <p class="cts-dash-subtitle">{% trans "Populate Retail Banking, Finance and Treasury, Credit, International Banking, Core Banking (T24), and CBE Mobile Banking with standard categories and v1.0 releases." %}</p>
+        </div>
+        <form method="post">
+            {% csrf_token %}
+            <button type="submit" name="catalog_action" value="seed_cbe_catalog" class="btn btn-primary btn-lg">
+                <span class="fa fa-magic"></span> {% trans "Seed CBE Banking Starter Catalog" %}
+            </button>
+        </form>
+    </div>
+
+    <div class="cts-catalog-forms">
+        <div class="panel panel-default">
+            <div class="panel-heading"><strong>{% trans "1. Add Classification" %}</strong></div>
+            <div class="panel-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="catalog_action" value="create_classification">
+                    <div class="form-group">
+                        <label>{% trans "Classification Name" %}</label>
+                        <input type="text" name="name" class="form-control" placeholder="e.g. Digital Banking" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">{% trans "Create Classification" %}</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="panel panel-default">
+            <div class="panel-heading"><strong>{% trans "2. Add Product / System" %}</strong></div>
+            <div class="panel-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="catalog_action" value="create_product">
+                    <div class="form-group">
+                        <label>{% trans "Classification" %}</label>
+                        <select name="classification" class="form-control">
+                            {% for c in classifications %}
+                                <option value="{{ c.pk }}">{{ c.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>{% trans "Product Name" %}</label>
+                        <input type="text" name="name" class="form-control" placeholder="e.g. CBE Birr SuperApp" required>
+                    </div>
+                    <div class="form-group">
+                        <label>{% trans "Description" %}</label>
+                        <input type="text" name="description" class="form-control" placeholder="{% trans 'Optional description' %}">
+                    </div>
+                    <button type="submit" class="btn btn-primary">{% trans "Create Product" %}</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="panel panel-default">
+            <div class="panel-heading"><strong>{% trans "3. Add Category" %}</strong></div>
+            <div class="panel-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="catalog_action" value="create_category">
+                    <div class="form-group">
+                        <label>{% trans "Product" %}</label>
+                        <select name="product" class="form-control" required>
+                            {% for p in products %}
+                                <option value="{{ p.pk }}">{{ p.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>{% trans "Category Name" %}</label>
+                        <input type="text" name="name" class="form-control" placeholder="e.g. QR Merchant Payment" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">{% trans "Add Category" %}</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="panel panel-default">
+            <div class="panel-heading"><strong>{% trans "4. Add Version & Build" %}</strong></div>
+            <div class="panel-body">
+                <form method="post" style="margin-bottom: 14px;">
+                    {% csrf_token %}
+                    <input type="hidden" name="catalog_action" value="create_version">
+                    <div class="form-group">
+                        <label>{% trans "Product" %}</label>
+                        <select name="product" class="form-control" required>
+                            {% for p in products %}
+                                <option value="{{ p.pk }}">{{ p.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>{% trans "New Version" %}</label>
+                        <div class="input-group">
+                            <input type="text" name="value" class="form-control" placeholder="e.g. v2.4" required>
+                            <span class="input-group-btn">
+                                <button type="submit" class="btn btn-primary">{% trans "Add Version" %}</button>
+                            </span>
+                        </div>
+                    </div>
+                </form>
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="catalog_action" value="create_build">
+                    <div class="form-group">
+                        <label>{% trans "Version" %}</label>
+                        <select name="version" class="form-control" required>
+                            {% for v in versions %}
+                                <option value="{{ v.pk }}">{{ v.product.name }} — {{ v.value }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>{% trans "New Build" %}</label>
+                        <div class="input-group">
+                            <input type="text" name="name" class="form-control" placeholder="e.g. Build-2026.12" required>
+                            <span class="input-group-btn">
+                                <button type="submit" class="btn btn-default">{% trans "Add Build" %}</button>
+                            </span>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel panel-default">
+        <div class="panel-heading cts-panel-heading">
+            <strong><span class="fa fa-sitemap"></span> {% trans "Current Banking Systems Catalog" %}</strong>
+            <span class="cts-badge-pill">{{ products|length }}</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>{% trans "Product / System" %}</th>
+                        <th>{% trans "Classification" %}</th>
+                        <th>{% trans "Categories" %}</th>
+                        <th>{% trans "Versions & Builds" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in products %}
+                    <tr>
+                        <td><strong>{{ p.name }}</strong><div class="cts-row-meta">{{ p.description }}</div></td>
+                        <td>{{ p.classification.name }}</td>
+                        <td>
+                            {% for cat in p.category.all %}
+                                <span class="cts-pill cts-pill-soft">{{ cat.name }}</span>
+                            {% endfor %}
+                        </td>
+                        <td>
+                            {% for ver in p.version.all %}
+                                <div class="cts-row-meta">
+                                    <strong>{{ ver.value }}</strong>:
+                                    {% for b in ver.build.all %}{{ b.name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+                                </div>
+                            {% endfor %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4" class="text-center">{% trans "No products configured yet. Use the Seed button or forms above." %}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

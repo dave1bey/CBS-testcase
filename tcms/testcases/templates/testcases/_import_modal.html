@@ -1,0 +1,130 @@
+{% load i18n %}
+<div class="modal fade" id="cbeImportTestCaseModal" tabindex="-1" role="dialog" aria-labelledby="cbeImportTestCaseModalLabel">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content" style="border-radius: 14px; overflow: hidden; border: 2px solid #c59b27;">
+            <form method="post" action="{% url 'inventory-import-export' %}" enctype="multipart/form-data">
+                {% csrf_token %}
+                <input type="hidden" name="import_type" value="cbe_inventory">
+                <input type="hidden" name="import_mode" value="direct">
+                <input type="hidden" name="next" value="{{ request.path }}">
+
+                <div class="modal-header" style="background: linear-gradient(135deg, #240528 0%, #531459 100%); color: #ffffff; border-bottom: 3px solid #c59b27; padding: 18px 22px;">
+                    <button type="button" class="close" data-dismiss="modal" aria-label="{% trans 'Close' %}" style="color: #ffffff; opacity: 0.85;">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                    <h4 class="modal-title" id="cbeImportTestCaseModalLabel" style="font-weight: 800; margin: 0;">
+                        <span class="fa fa-file-excel-o" style="color: #f3d27a;"></span>
+                        {% trans "Import Test Case from Excel" %}
+                    </h4>
+                    <div style="font-size: 12px; color: #f3d27a; margin-top: 4px;">
+                        {% trans "1. Select CBE Department & Test Plan • 2. Upload Excel • System auto-generates every Test Case ID & registers to Inventory." %}
+                    </div>
+                </div>
+
+                <div class="modal-body" style="padding: 22px;">
+                    <div class="row">
+                        <div class="col-md-6 col-sm-12" style="margin-bottom: 14px;">
+                            <label class="cbe-field-label" for="id_import_dept">{% trans "1. Select CBE Department (Required)" %} <span style="color:#be123c;">*</span></label>
+                            <select id="id_import_dept" name="default_department" class="form-control cbe-input" required>
+                                <option value="">{% trans "-- Select Department First --" %}</option>
+                                {% for key, label in department_choices %}
+                                    <option value="{{ key }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                            <small style="color: #6b2b72;">{% trans "Saved on Test Case Inventory; auto-assigns CBE-RBB / CBE-FT / CBE-CR / CBE-IBD IDs." %}</small>
+                        </div>
+
+                        <div class="col-md-6 col-sm-12" style="margin-bottom: 14px;">
+                            <label class="cbe-field-label" for="id_import_plan">{% trans "2. Select Test Plan (Required)" %} <span style="color:#be123c;">*</span></label>
+                            <select id="id_import_plan" name="default_plan" class="form-control cbe-input" required>
+                                <option value="">{% trans "-- Select Test Plan First --" %}</option>
+                                {% for tp in available_plans %}
+                                    <option value="{{ tp.pk }}">{{ tp.plan_code|default:tp.pk }}: {{ tp.name }}</option>
+                                {% endfor %}
+                            </select>
+                            <small style="color: #6b2b72;">{% trans "Every imported test case is linked to this Test Plan." %}</small>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-3 col-sm-12" style="margin-bottom: 14px;">
+                            <label class="cbe-field-label" for="id_import_test_type">{% trans "3. Test Type" %}</label>
+                            <select id="id_import_test_type" name="default_test_type" class="form-control cbe-input">
+                                <option value="">{% trans "Default (Functional / Excel)" %}</option>
+                                {% for val, label in registered_test_types %}
+                                    <option value="{{ val }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-md-3 col-sm-12" style="margin-bottom: 14px;">
+                            <label class="cbe-field-label" for="id_import_default_tester">{% trans "4. Responsible / Default Tester" %}</label>
+                            <select id="id_import_default_tester" name="default_tester_id" class="form-control cbe-input">
+                                <option value="">{% trans "-- Optional / Assign Later --" %}</option>
+                                {% for u in active_users %}
+                                    <option value="{{ u.pk }}">{{ u.username }}{% if u.get_full_name %} ({{ u.get_full_name }}){% endif %}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-md-3 col-sm-12" style="margin-bottom: 14px;">
+                            <label class="cbe-field-label" for="id_import_remark">{% trans "5. Special Tag (Remark)" %}</label>
+                            <input
+                                type="text"
+                                id="id_import_remark"
+                                name="default_remark"
+                                class="form-control cbe-input"
+                                placeholder="e.g. UAT-Batch-01"
+                            >
+                        </div>
+
+                        <div class="col-md-3 col-sm-12" style="margin-bottom: 14px;">
+                            <label class="cbe-field-label" for="id_import_file">{% trans "6. Upload Excel (.xlsx / .csv)" %} <span style="color:#be123c;">*</span></label>
+                            <div class="input-group">
+                                <input
+                                    type="file"
+                                    id="id_import_file"
+                                    name="import_file"
+                                    accept=".xlsx,.xlsm,.csv"
+                                    class="form-control cbe-input"
+                                    required
+                                    style="padding-top: 9px;"
+                                >
+                                <span class="input-group-btn">
+                                    <button type="button" id="cbe-clear-excel-btn" class="btn btn-default" style="height: 44px; border-radius: 0 10px 10px 0;" title="{% trans 'Remove attached Excel file' %}">
+                                        <span class="fa fa-times"></span> {% trans "Clear" %}
+                                    </button>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="background: #faf5fd; border: 1px dashed #c7a4da; border-radius: 10px; padding: 12px 14px; font-size: 12px; color: #3b0b40; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <div>
+                            <strong>{% trans "Required Excel Columns:" %}</strong>
+                            Short Description, T24 Bank Test /Script, Severity, Application Table, ROLE
+                            <span style="color:#6b2b72;">(+ optional Special Tag (Remark))</span>
+                        </div>
+                        <a href="{% url 'inventory-template' %}?format=xlsx&style=cbe_inventory" class="btn btn-default btn-xs">
+                            <span class="fa fa-download"></span> {% trans "Download Excel Template (.xlsx)" %}
+                        </a>
+                    </div>
+                </div>
+
+                <div class="modal-footer" style="background: #faf6fd; border-top: 1px solid #eadff1; padding: 14px 22px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">{% trans "Cancel" %}</button>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        {% if perms.testcases.delete_testcase %}
+                        <button type="submit" id="cbe-delete-excel-btn" name="import_mode" value="delete_from_excel" formnovalidate class="btn btn-danger" style="padding: 9px 18px; font-weight: 700; border-radius: 10px;">
+                            <span class="fa fa-trash"></span> {% trans "Delete Cases in Excel" %}
+                        </button>
+                        {% endif %}
+                        <button type="submit" class="btn btn-primary cbe-btn-save" style="padding: 9px 22px !important; font-size: 14px !important;">
+                            <span class="fa fa-cloud-upload"></span> {% trans "Import & Assign System IDs" %}
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

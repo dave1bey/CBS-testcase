@@ -1,0 +1,894 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% load static %}
+
+{% block title %}{% trans "CBE Director Executive Quality Report" %}{% endblock %}
+{% block page_id %}page-director-report{% endblock %}
+
+{% block contents %}
+<div class="container-fluid container-cards-pf">
+    <div class="cts-print-header only-print">
+        <div>
+            <div class="cts-print-title">Commercial Bank of Ethiopia &bull; Executive Quality &amp; Readiness Report</div>
+            <div class="cts-print-meta">Generated on {{ generated_at|date:"Y-m-d H:i" }} UTC &bull; Read-Only Director Portal &bull; Scope: {{ total_cases }} test case(s)</div>
+        </div>
+        <div class="cts-print-badge">CBE EXECUTIVE REPORT</div>
+    </div>
+
+    <!-- Luxury Dark CBE Purple + Brushed Gold Executive Hero -->
+    <div class="cts-director-hero">
+        <div class="cts-director-hero-brand">
+            <div class="cts-director-emblem">
+                <img src="{% static 'images/cbe_logo.png' %}" alt="{% trans 'Commercial Bank of Ethiopia' %}"/>
+            </div>
+            <div>
+                <div class="cts-director-eyebrow">{% trans "የኢትዮጵያ ንግድ ባንክ • COMMERCIAL BANK OF ETHIOPIA — EXECUTIVE GOVERNANCE" %}</div>
+                <h1 class="cts-director-title">{% trans "Director Executive Quality & Readiness Report" %}</h1>
+                <p class="cts-director-subtitle">
+                    {% trans "Consolidated executive telemetry across all CBE Departments, Core Banking Applications, Test Plans, Test Executions, Risk Severity & NBE Compliance." %}
+                </p>
+                <div class="cts-director-badges">
+                    <span class="cts-director-chip"><span class="fa fa-lock"></span> {% trans "Read-Only Executive Portal" %}</span>
+                    <span class="cts-director-chip"><span class="fa fa-clock-o"></span> {{ generated_at|date:"Y-m-d H:i" }} UTC</span>
+                    <span class="cts-director-chip"><span class="fa fa-database"></span> {{ total_cases }} {% trans "Cases" %} &bull; {{ total_plans }} {% trans "Plans" %}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="cts-director-hero-right">
+            <div class="cts-hero-gauge-pill">
+                <svg width="56" height="56" viewBox="0 0 60 60" aria-hidden="true">
+                    <circle cx="30" cy="30" r="24" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="6"></circle>
+                    <circle cx="30" cy="30" r="24" fill="none" stroke="#f6d56f" stroke-width="6"
+                            pathLength="100"
+                            stroke-dashoffset="0"
+                            stroke-linecap="round"
+                            transform="rotate(-90 30 30)"
+                            style="stroke-dasharray: {{ test_result_pass_pct|default:0 }} 100;"></circle>
+                    <text x="30" y="34" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="900">{{ test_result_pass_pct }}%</text>
+                </svg>
+                <div class="cts-hero-gauge-meta">
+                    <div class="cts-hero-gauge-val">{{ test_result_pass_cases }} / {{ total_cases }}</div>
+                    <div class="cts-hero-gauge-lbl">{% trans "Case Pass Readiness" %}</div>
+                </div>
+            </div>
+
+            <div class="cts-director-actions no-print">
+                <a href="{% url 'director-report-pdf' %}{% if query_string %}?{{ query_string }}{% endif %}" class="cts-btn-gold">
+                    <span class="fa fa-file-pdf-o"></span> {% trans "Executive Report PDF (Graphs & Sign-Off)" %}
+                </a>
+                <a href="{% url 'inventory-export' %}?format=pdf{% if query_string %}&{{ query_string }}{% endif %}" class="cts-btn-glass">
+                    <span class="fa fa-list-alt"></span> {% trans "Cases PDF" %}
+                </a>
+                <a href="{% url 'inventory-export' %}?format=xlsx{% if query_string %}&{{ query_string }}{% endif %}" class="cts-btn-glass">
+                    <span class="fa fa-file-excel-o"></span> {% trans "Cases Excel" %}
+                </a>
+                <a href="{% url 'plans-export' %}?format=pdf" class="cts-btn-glass">
+                    <span class="fa fa-sitemap"></span> {% trans "Plans PDF" %}
+                </a>
+                <a href="{% url 'plans-export' %}?format=xlsx" class="cts-btn-glass">
+                    <span class="fa fa-table"></span> {% trans "Plans Excel" %}
+                </a>
+                <button type="button" class="cts-btn-glass" onclick="window.print();">
+                    <span class="fa fa-print"></span> {% trans "Print Brief" %}
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Clean 1-Row Executive Scope Filter Control Bar -->
+    <div class="cts-director-filter-card no-print">
+        <form method="get" action="{% url 'director-report' %}" class="cts-director-filter-grid">
+            <div>
+                <label class="cts-filter-label">{% trans "CBE Department" %}</label>
+                <select name="department" class="form-control">
+                    <option value="">{% trans "All 4 CBE Departments" %}</option>
+                    {% for val, label in department_choices %}
+                    <option value="{{ val }}" {% if filters.department == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="cts-filter-label">{% trans "Application / Product" %}</label>
+                <select name="product" class="form-control">
+                    <option value="">{% trans "All Applications" %}</option>
+                    {% for p in products %}
+                    <option value="{{ p.pk }}" {% if filters.product == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="cts-filter-label">{% trans "Master Test Plan" %}</label>
+                <select name="plan" class="form-control">
+                    <option value="">{% trans "All Active Test Plans" %}</option>
+                    {% for tp in test_plans %}
+                    <option value="{{ tp.pk }}" {% if filters.plan == tp.pk|stringformat:"s" %}selected{% endif %}>{{ tp.plan_code|default:tp.pk }} &mdash; {{ tp.name|truncatechars:34 }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="cts-filter-label">{% trans "Test Result" %}</label>
+                <select name="test_result" class="form-control">
+                    <option value="">{% trans "All Test Results" %}</option>
+                    {% for val, label in test_result_choices %}
+                    <option value="{{ val }}" {% if filters.test_result == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="cts-filter-label">{% trans "Approval Status" %}</label>
+                <select name="approval_status" class="form-control">
+                    <option value="">{% trans "All Approval States" %}</option>
+                    {% for val, label in approval_choices %}
+                    <option value="{{ val }}" {% if filters.approval_status == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="cts-filter-label">{% trans "Entered By (User)" %}</label>
+                <select name="author" class="form-control">
+                    <option value="">{% trans "All Users" %}</option>
+                    {% for u in authors %}
+                    <option value="{{ u.pk }}" {% if filters.author == u.pk|stringformat:"s" or filters.author == u.username %}selected{% endif %}>{{ u.username }}{% if u.get_full_name %} ({{ u.get_full_name }}){% endif %}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="cts-filter-actions">
+                <button type="submit" class="cts-btn-purple"><span class="fa fa-filter"></span> {% trans "Apply Scope" %}</button>
+                <a href="{% url 'director-report' %}" class="cts-btn-outline">{% trans "Reset" %}</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Section 1 (APPEARS FIRST): Total Test Case, UAT 1, UAT 2, UAT 3 & SIT — Multi-Series Wave Curve & Radial Ring Gauges -->
+    <div class="cts-director-section-title" id="cbe-director-uat-sit" style="margin-top:4px;">
+        <h2><span class="fa fa-area-chart"></span> {% trans "1. Total Test Cases & UAT 1 / UAT 2 / UAT 3 / SIT Readiness Graphs" %}</h2>
+        <span>{% trans "Multi-Series Area Curve & Tri-Arc Radial Ring Gauges across Total Portfolio, UAT 1, UAT 2, UAT 3 & SIT Cycles" %}</span>
+    </div>
+
+    <div class="cts-panels-grid" style="margin-bottom: 24px; grid-template-columns: 2.15fr 1fr;">
+        <div class="cbe-exec-grouped-card cbe-uat-showcase" style="margin-bottom: 0;">
+            <div class="cbe-exec-grouped-head">
+                <h3 class="cbe-exec-grouped-title">
+                    <span class="fa fa-line-chart"></span>
+                    {% trans "Total Test Cases & UAT 1 / UAT 2 / UAT 3 / SIT — Passed, Failed & Idle (Not Tested)" %}
+                </h3>
+                <div class="cbe-legend-pills">
+                    <span class="cbe-legend-pill"><span class="cbe-legend-dot" style="background:#4ade80;"></span> {% trans "Passed" %}</span>
+                    <span class="cbe-legend-pill"><span class="cbe-legend-dot" style="background:#fb7185;"></span> {% trans "Failed" %}</span>
+                    <span class="cbe-legend-pill"><span class="cbe-legend-dot" style="background:#fde047;"></span> {% trans "Idle (Not Tested)" %}</span>
+                </div>
+            </div>
+
+            <!-- Interactive SVG Multi-Series Area & Trajectory Curve (Zero Bars) -->
+            <div class="cbe-uat-wave-panel">
+                <svg viewBox="0 0 680 218" style="width:100%;height:auto;" role="img" aria-label="Total Test Cases UAT 1 UAT 2 UAT 3 SIT Multi-Series Area Curve">
+                    <defs>
+                        <linearGradient id="cbeUatPassAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#4ade80" stop-opacity="0.38"/>
+                            <stop offset="100%" stop-color="#4ade80" stop-opacity="0.0"/>
+                        </linearGradient>
+                        <linearGradient id="cbeUatFailAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#fb7185" stop-opacity="0.24"/>
+                            <stop offset="100%" stop-color="#fb7185" stop-opacity="0.0"/>
+                        </linearGradient>
+                    </defs>
+                    <line x1="36" y1="26" x2="644" y2="26" stroke="rgba(255,255,255,0.09)" stroke-dasharray="4 4"/>
+                    <line x1="36" y1="76" x2="644" y2="76" stroke="rgba(255,255,255,0.09)" stroke-dasharray="4 4"/>
+                    <line x1="36" y1="126" x2="644" y2="126" stroke="rgba(255,255,255,0.09)" stroke-dasharray="4 4"/>
+                    <line x1="36" y1="172" x2="644" y2="172" stroke="rgba(246,213,111,0.38)" stroke-width="1.5"/>
+
+                    <polygon points="{{ uat_sit_wave.fail_area }}" fill="url(#cbeUatFailAreaGrad)"></polygon>
+                    <polygon points="{{ uat_sit_wave.pass_area }}" fill="url(#cbeUatPassAreaGrad)"></polygon>
+                    <polyline points="{{ uat_sit_wave.idle_polyline }}" fill="none" stroke="#fde047" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 4"/>
+                    <polyline points="{{ uat_sit_wave.fail_polyline }}" fill="none" stroke="#fb7185" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                    <polyline points="{{ uat_sit_wave.pass_polyline }}" fill="none" stroke="#4ade80" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+
+                    {% for pt in uat_sit_wave.points %}
+                    <line x1="{{ pt.x }}" y1="26" x2="{{ pt.x }}" y2="172" stroke="rgba(255,255,255,0.07)"/>
+                    <circle cx="{{ pt.x }}" cy="{{ pt.y_idle }}" r="5" fill="#fde047" stroke="#240528" stroke-width="2"><title>{{ pt.label }} Idle: {{ pt.idle }}</title></circle>
+                    <circle cx="{{ pt.x }}" cy="{{ pt.y_fail }}" r="5" fill="#fb7185" stroke="#240528" stroke-width="2"><title>{{ pt.label }} Failed: {{ pt.failed }}</title></circle>
+                    <circle cx="{{ pt.x }}" cy="{{ pt.y_pass }}" r="6.5" fill="#4ade80" stroke="#240528" stroke-width="2"><title>{{ pt.label }} Passed: {{ pt.passed }}</title></circle>
+                    <text x="{{ pt.x }}" y="191" text-anchor="middle" fill="#f6d56f" font-size="11.5" font-weight="800">{{ pt.short_label }}</text>
+                    <text x="{{ pt.x }}" y="207" text-anchor="middle" fill="rgba(255,255,255,0.78)" font-size="9.5">P:{{ pt.passed }} F:{{ pt.failed }} I:{{ pt.idle }}</text>
+                    {% endfor %}
+                </svg>
+            </div>
+
+            <!-- Tri-Arc Circular Radial Gauge Tiles per Stage -->
+            <div class="cbe-uat-rings-grid">
+                {% for row in uat_sit_breakdown %}
+                <div class="cbe-uat-ring-tile">
+                    <div class="cbe-uat-ring-title">{{ row.label }}</div>
+                    <div class="cbe-uat-ring-wrap">
+                        <svg width="82" height="82" viewBox="0 0 82 82" aria-hidden="true">
+                            <circle cx="41" cy="41" r="32" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="8"></circle>
+                            {% if row.ring_pass_arc > 0 %}
+                            <circle cx="41" cy="41" r="32" fill="none" stroke="#4ade80" stroke-width="8"
+                                    pathLength="100"
+                                    transform="rotate(-90 41 41)"
+                                    style="stroke-dasharray: {{ row.ring_pass_arc }} 100; stroke-dashoffset: 0;"></circle>
+                            {% endif %}
+                            {% if row.ring_fail_arc > 0 %}
+                            <circle cx="41" cy="41" r="32" fill="none" stroke="#fb7185" stroke-width="8"
+                                    pathLength="100"
+                                    transform="rotate(-90 41 41)"
+                                    style="stroke-dasharray: {{ row.ring_fail_arc }} 100; stroke-dashoffset: {{ row.ring_fail_offset }};"></circle>
+                            {% endif %}
+                            {% if row.ring_idle_arc > 0 %}
+                            <circle cx="41" cy="41" r="32" fill="none" stroke="#fde047" stroke-width="8"
+                                    pathLength="100"
+                                    transform="rotate(-90 41 41)"
+                                    style="stroke-dasharray: {{ row.ring_idle_arc }} 100; stroke-dashoffset: {{ row.ring_idle_offset }};"></circle>
+                            {% endif %}
+                            <text x="41" y="40" text-anchor="middle" fill="#ffffff" font-size="13.5" font-weight="900">{{ row.pass_pct|floatformat:0 }}%</text>
+                            <text x="41" y="53" text-anchor="middle" fill="rgba(255,255,255,0.72)" font-size="8.5" font-weight="700">{{ row.total }} CASES</text>
+                        </svg>
+                    </div>
+                    <div class="cbe-uat-ring-chips">
+                        <span class="is-p">{{ row.passed }}P</span>
+                        <span class="is-f">{{ row.failed }}F</span>
+                        <span class="is-i">{{ row.idle }}I</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        {% trans "Test Result Outcome Mix" as td1 %}
+        {% trans "Cases" as cd1 %}
+        {% include "inventory/_donut_card.html" with title=td1 chart=test_result_donut center_label=cd1 icon="fa-check-circle" %}
+    </div>
+
+    <!-- Per Test Plan UAT 1, UAT 2, UAT 3 & SIT Showcase (Multi-Series Curve Graph + Circular Ring Gauges) -->
+    <div class="cbe-exec-grouped-card cbe-uat-showcase" id="cbe-director-plan-uat-sit" style="margin-bottom: 24px;">
+        <div class="cbe-exec-grouped-head">
+            <h3 class="cbe-exec-grouped-title">
+                <span class="fa fa-sitemap"></span>
+                {% trans "Test Plan Report: UAT 1, UAT 2, UAT 3 & SIT Curve & Circular Ring Gauges" %}
+            </h3>
+            <div class="cbe-legend-pills">
+                <span class="cbe-legend-pill"><span class="cbe-legend-dot" style="background:#4ade80;"></span> {% trans "Passed" %}</span>
+                <span class="cbe-legend-pill"><span class="cbe-legend-dot" style="background:#fb7185;"></span> {% trans "Failed" %}</span>
+                <span class="cbe-legend-pill"><span class="cbe-legend-dot" style="background:#fde047;"></span> {% trans "Idle (Not Tested)" %}</span>
+            </div>
+        </div>
+
+        <div class="cbe-plan-showcase-split">
+            <!-- Left: Multi-Series SVG Trajectory Curve across UAT 1 -> UAT 2 -> UAT 3 -> SIT -->
+            <div class="cbe-multi-line-stage">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                    <strong style="font-size:13.5px;color:#f6d56f;">
+                        <span class="fa fa-line-chart"></span> {% trans "Test Plan Progression Curve (UAT 1 • UAT 2 • UAT 3 • SIT)" %}
+                    </strong>
+                    <span style="font-size:11px;color:rgba(255,255,255,0.75);">{{ top_plans_readiness|length }} {% trans "Active Plans" %}</span>
+                </div>
+                <svg viewBox="0 0 560 190" style="width:100%;height:auto;" role="img" aria-label="Test Plan UAT 1 UAT 2 UAT 3 SIT Multi-Line Chart">
+                    <defs>
+                        <linearGradient id="cbePlanPassAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#4ade80" stop-opacity="0.32"/>
+                            <stop offset="100%" stop-color="#4ade80" stop-opacity="0.0"/>
+                        </linearGradient>
+                    </defs>
+                    <line x1="40" y1="24" x2="520" y2="24" stroke="rgba(255,255,255,0.09)" stroke-dasharray="4 4"/>
+                    <line x1="40" y1="74" x2="520" y2="74" stroke="rgba(255,255,255,0.09)" stroke-dasharray="4 4"/>
+                    <line x1="40" y1="124" x2="520" y2="124" stroke="rgba(255,255,255,0.09)" stroke-dasharray="4 4"/>
+                    <line x1="40" y1="145" x2="520" y2="145" stroke="rgba(246,213,111,0.35)" stroke-width="1.5"/>
+
+                    <polygon points="{{ plan_cycle_lines.pass_area }}" fill="url(#cbePlanPassAreaGrad)"></polygon>
+                    <polyline points="{{ plan_cycle_lines.idle_polyline }}" fill="none" stroke="#fde047" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 4"/>
+                    <polyline points="{{ plan_cycle_lines.fail_polyline }}" fill="none" stroke="#fb7185" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                    <polyline points="{{ plan_cycle_lines.pass_polyline }}" fill="none" stroke="#4ade80" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+                    {% for pt in plan_cycle_lines.points %}
+                    <line x1="{{ pt.x }}" y1="24" x2="{{ pt.x }}" y2="145" stroke="rgba(255,255,255,0.08)"/>
+                    <circle cx="{{ pt.x }}" cy="{{ pt.y_idle }}" r="5.5" fill="#fde047" stroke="#240528" stroke-width="2"><title>{{ pt.label }} Idle: {{ pt.idle_val }}</title></circle>
+                    <circle cx="{{ pt.x }}" cy="{{ pt.y_fail }}" r="5.5" fill="#fb7185" stroke="#240528" stroke-width="2"><title>{{ pt.label }} Failed: {{ pt.fail_val }}</title></circle>
+                    <circle cx="{{ pt.x }}" cy="{{ pt.y_pass }}" r="6.5" fill="#4ade80" stroke="#240528" stroke-width="2"><title>{{ pt.label }} Passed: {{ pt.pass_val }}</title></circle>
+                    <text x="{{ pt.x }}" y="168" text-anchor="middle" fill="#f6d56f" font-size="12" font-weight="800">{{ pt.label }}</text>
+                    <text x="{{ pt.x }}" y="183" text-anchor="middle" fill="rgba(255,255,255,0.82)" font-size="10">P:{{ pt.pass_val }} F:{{ pt.fail_val }} I:{{ pt.idle_val }}</text>
+                    {% endfor %}
+                </svg>
+            </div>
+
+            <!-- Right: Circular Ring Gauge Cards per Test Plan -->
+            <div class="cbe-plan-rings-grid">
+                {% for tp in top_plans_readiness %}
+                <div class="cbe-plan-glass-tile">
+                    <div class="cbe-plan-tile-top">
+                        <svg width="64" height="64" viewBox="0 0 64 64" style="flex-shrink:0;" aria-hidden="true">
+                            <circle cx="32" cy="32" r="24" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="7"></circle>
+                            {% if tp.cycle_pass_pct %}
+                            <circle cx="32" cy="32" r="24" fill="none" stroke="#4ade80" stroke-width="7"
+                                pathLength="100" stroke-dasharray="{{ tp.cycle_pass_pct }} 100" stroke-dashoffset="0"
+                                transform="rotate(-90 32 32)"></circle>
+                            {% endif %}
+                            {% if tp.cycle_fail_pct %}
+                            <circle cx="32" cy="32" r="24" fill="none" stroke="#fb7185" stroke-width="7"
+                                pathLength="100" stroke-dasharray="{{ tp.cycle_fail_pct }} 100" stroke-dashoffset="{{ tp.ring_fail_offset }}"
+                                transform="rotate(-90 32 32)"></circle>
+                            {% endif %}
+                            {% if tp.cycle_idle_pct %}
+                            <circle cx="32" cy="32" r="24" fill="none" stroke="#fde047" stroke-width="7"
+                                pathLength="100" stroke-dasharray="{{ tp.cycle_idle_pct }} 100" stroke-dashoffset="{{ tp.ring_idle_offset }}"
+                                transform="rotate(-90 32 32)"></circle>
+                            {% endif %}
+                            <text x="32" y="36" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800">{{ tp.cycle_pass_pct|floatformat:0 }}%</text>
+                        </svg>
+                        <div style="min-width:0;">
+                            <div>
+                                <span class="cts-code-chip" style="font-size:10.5px;">{{ tp.plan_code }}</span>
+                                <span style="font-size:10.5px;color:rgba(255,255,255,0.72);margin-left:4px;">{{ tp.test_type_display }}</span>
+                            </div>
+                            <div class="cbe-plan-tile-name">{{ tp.name|truncatechars:42 }}</div>
+                        </div>
+                    </div>
+                    <div class="cbe-plan-cycles-mini">
+                        <div class="cbe-plan-cycle-chip">
+                            <strong>UAT 1</strong>
+                            <span style="color:#4ade80;">{{ tp.uat1_pass }}</span>/<span style="color:#fb7185;">{{ tp.uat1_fail }}</span>/<span style="color:#fde047;">{{ tp.uat1_idle }}</span>
+                        </div>
+                        <div class="cbe-plan-cycle-chip">
+                            <strong>UAT 2</strong>
+                            <span style="color:#4ade80;">{{ tp.uat2_pass }}</span>/<span style="color:#fb7185;">{{ tp.uat2_fail }}</span>/<span style="color:#fde047;">{{ tp.uat2_idle }}</span>
+                        </div>
+                        <div class="cbe-plan-cycle-chip">
+                            <strong>UAT 3</strong>
+                            <span style="color:#4ade80;">{{ tp.uat3_pass }}</span>/<span style="color:#fb7185;">{{ tp.uat3_fail }}</span>/<span style="color:#fde047;">{{ tp.uat3_idle }}</span>
+                        </div>
+                        <div class="cbe-plan-cycle-chip">
+                            <strong>SIT</strong>
+                            <span style="color:#4ade80;">{{ tp.sit_pass }}</span>/<span style="color:#fb7185;">{{ tp.sit_fail }}</span>/<span style="color:#fde047;">{{ tp.sit_idle }}</span>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div style="color:rgba(255,255,255,0.75);padding:12px;">{% trans "No active Test Plans recorded yet." %}</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Section 2: CBE Department Graph (Radar Spider Polygon + Outcome Grouped Bars + Donut) -->
+    <div class="cts-director-section-title" id="cbe-director-department">
+        <h2><span class="fa fa-building"></span> {% trans "2. CBE Department Multi-Chart Report" %}</h2>
+        <span>{% trans "Spider/Radar Polygon, Grouped Outcomes & Share Donut across Retail, Finance, Credit & International" %}</span>
+    </div>
+
+    <div class="cts-panels-grid" style="margin-bottom: 24px; grid-template-columns: 1.55fr 1fr 0.95fr;">
+        <div class="cbe-exec-grouped-card cbe-uat-showcase" style="margin-bottom: 0;">
+            <div class="cbe-exec-grouped-head">
+                <h3 class="cbe-exec-grouped-title">
+                    <span class="fa fa-university"></span>
+                    {% trans "Department Passed, Failed & Idle" %}
+                </h3>
+                <div class="cbe-legend-pills">
+                    <span class="cbe-legend-pill"><span class="cbe-legend-dot" style="background:#4ade80;"></span> P</span>
+                    <span class="cbe-legend-pill"><span class="cbe-legend-dot" style="background:#fb7185;"></span> F</span>
+                    <span class="cbe-legend-pill"><span class="cbe-legend-dot" style="background:#fde047;"></span> I</span>
+                </div>
+            </div>
+            <div class="cbe-grouped-bars-grid">
+                {% for dept in dept_health_matrix %}
+                <div class="cbe-grouped-col">
+                    <div class="cbe-grouped-stage">
+                        <div class="cbe-gbar-wrap" title="Passed: {{ dept.pass_count }}">
+                            <span class="cbe-gbar-num">{{ dept.pass_count }}</span>
+                            <div class="cbe-gbar is-pass" style="height: {{ dept.pass_bar_h }}%;"></div>
+                        </div>
+                        <div class="cbe-gbar-wrap" title="Failed: {{ dept.fail_count }}">
+                            <span class="cbe-gbar-num">{{ dept.fail_count }}</span>
+                            <div class="cbe-gbar is-fail" style="height: {{ dept.fail_bar_h }}%;"></div>
+                        </div>
+                        <div class="cbe-gbar-wrap" title="Idle (Not Tested): {{ dept.idle_count }}">
+                            <span class="cbe-gbar-num">{{ dept.idle_count }}</span>
+                            <div class="cbe-gbar is-idle" style="height: {{ dept.idle_bar_h }}%;"></div>
+                        </div>
+                    </div>
+                    <div class="cbe-grouped-lbl">{{ dept.label }}</div>
+                    <div class="cbe-grouped-sub">{{ dept.total }} &bull; {{ dept.pass_pct }}%</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- 4-Axis Spider / Radar Graph -->
+        <div class="cbe-exec-grouped-card cbe-uat-showcase" id="cbe-dept-radar" style="margin-bottom: 0;">
+            <div class="cbe-exec-grouped-head">
+                <h3 class="cbe-exec-grouped-title" style="font-size:15px;">
+                    <span class="fa fa-compass"></span>
+                    {% trans "Department Radar Polygon" %}
+                </h3>
+            </div>
+            <div class="cbe-radar-wrap">
+                <svg viewBox="0 0 320 290" style="width:100%;max-width:300px;height:auto;" role="img" aria-label="CBE Department Radar Chart">
+                    {% for gp in dept_radar.grid_polys %}
+                    <polygon points="{{ gp }}" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="1"/>
+                    {% endfor %}
+                    {% for ax in dept_radar.axes %}
+                    <line x1="{{ dept_radar.cx }}" y1="{{ dept_radar.cy }}" x2="{{ ax.x2 }}" y2="{{ ax.y2 }}" stroke="rgba(246,213,111,0.28)" stroke-width="1"/>
+                    <text x="{{ ax.lx }}" y="{{ ax.ly }}" text-anchor="{{ ax.anchor }}" fill="#f6d56f" font-size="10.5" font-weight="800">{{ ax.label }} ({{ ax.total }})</text>
+                    {% endfor %}
+                    <polygon points="{{ dept_radar.total_poly }}" fill="rgba(246,213,111,0.22)" stroke="#fde047" stroke-width="2.2"/>
+                    <polygon points="{{ dept_radar.pass_poly }}" fill="rgba(74,222,128,0.28)" stroke="#4ade80" stroke-width="2.5"/>
+                    <polygon points="{{ dept_radar.fail_poly }}" fill="rgba(251,113,133,0.25)" stroke="#fb7185" stroke-width="2"/>
+                </svg>
+                <div class="cbe-legend-pills" style="margin-top:6px;">
+                    <span class="cbe-legend-pill"><span class="cbe-legend-dot" style="background:#fde047;"></span> {% trans "Total" %}</span>
+                    <span class="cbe-legend-pill"><span class="cbe-legend-dot" style="background:#4ade80;"></span> {% trans "Passed" %}</span>
+                    <span class="cbe-legend-pill"><span class="cbe-legend-dot" style="background:#fb7185;"></span> {% trans "Failed" %}</span>
+                </div>
+            </div>
+        </div>
+
+        {% trans "CBE Department Share" as td2 %}
+        {% trans "Departments" as cd2 %}
+        {% include "inventory/_donut_card.html" with title=td2 chart=department_donut center_label=cd2 icon="fa-building" %}
+    </div>
+
+    <!-- Section 3: Application Table Name Graph (Bubble Constellation + Radial Ring Gauges) -->
+    <div class="cts-director-section-title" id="cbe-director-app-table">
+        <h2><span class="fa fa-cubes"></span> {% trans "3. Application Table Bubble Constellation & Ring Gauges" %}</h2>
+        <span>{% trans "Proportional Application Table bubbles paired with Circular Passed, Failed & Idle gauges" %}</span>
+    </div>
+
+    <div class="cbe-exec-grouped-card cbe-uat-showcase" style="margin-bottom: 24px;">
+        <div class="cbe-exec-grouped-head">
+            <h3 class="cbe-exec-grouped-title">
+                <span class="fa fa-dot-circle-o"></span>
+                {% trans "Application Table Bubble Chart & Readiness Ring Matrix" %}
+            </h3>
+            <div class="cbe-legend-pills">
+                <span class="cbe-legend-pill"><span class="cbe-legend-dot" style="background:#4ade80;"></span> {% trans "Passed / Healthy" %}</span>
+                <span class="cbe-legend-pill"><span class="cbe-legend-dot" style="background:#fb7185;"></span> {% trans "Failed Focus" %}</span>
+                <span class="cbe-legend-pill"><span class="cbe-legend-dot" style="background:#fde047;"></span> {% trans "Idle (Not Tested)" %}</span>
+            </div>
+        </div>
+
+        {% if app_bubbles %}
+        <div class="cbe-bubble-stage" id="cbe-app-bubbles">
+            <svg viewBox="0 0 560 215" style="width:100%;max-height:220px;height:auto;" role="img" aria-label="Application Table Bubble Chart">
+                {% for b in app_bubbles %}
+                <g>
+                    <circle cx="{{ b.x }}" cy="{{ b.y }}" r="{{ b.r }}" fill="{{ b.fill }}" stroke="{{ b.stroke }}" stroke-width="2.5">
+                        <title>{{ b.full_label }}: {{ b.total }} case(s) ({{ b.pass_pct }}% pass)</title>
+                    </circle>
+                    <text x="{{ b.x }}" y="{{ b.y|add:-2 }}" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="900">{{ b.total }}</text>
+                    <text x="{{ b.x }}" y="{{ b.y|add:11 }}" text-anchor="middle" fill="#f6d56f" font-size="9.5" font-weight="700">{{ b.label }}</text>
+                </g>
+                {% endfor %}
+            </svg>
+        </div>
+        {% endif %}
+
+        <div class="cbe-plan-rings-grid">
+            {% for app in app_table_breakdown %}
+            <div class="cbe-plan-glass-tile">
+                <div class="cbe-plan-tile-top">
+                    <svg width="64" height="64" viewBox="0 0 64 64" style="flex-shrink:0;" aria-hidden="true">
+                        <circle cx="32" cy="32" r="24" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="7"></circle>
+                        {% if app.pass_pct %}
+                        <circle cx="32" cy="32" r="24" fill="none" stroke="#4ade80" stroke-width="7"
+                            pathLength="100" stroke-dasharray="{{ app.pass_pct }} 100" stroke-dashoffset="0"
+                            transform="rotate(-90 32 32)"></circle>
+                        {% endif %}
+                        {% if app.fail_pct %}
+                        <circle cx="32" cy="32" r="24" fill="none" stroke="#fb7185" stroke-width="7"
+                            pathLength="100" stroke-dasharray="{{ app.fail_pct }} 100" stroke-dashoffset="{{ app.ring_fail_offset }}"
+                            transform="rotate(-90 32 32)"></circle>
+                        {% endif %}
+                        {% if app.idle_pct %}
+                        <circle cx="32" cy="32" r="24" fill="none" stroke="#fde047" stroke-width="7"
+                            pathLength="100" stroke-dasharray="{{ app.idle_pct }} 100" stroke-dashoffset="{{ app.ring_idle_offset }}"
+                            transform="rotate(-90 32 32)"></circle>
+                        {% endif %}
+                        <text x="32" y="36" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800">{{ app.pass_pct|floatformat:0 }}%</text>
+                    </svg>
+                    <div style="min-width:0;">
+                        <span class="cts-code-chip" style="font-size:10.5px;">{{ app.total }} {% trans "Cases" %}</span>
+                        <div class="cbe-plan-tile-name">{{ app.label }}</div>
+                    </div>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;background:rgba(14,2,18,0.42);padding:7px 10px;border-radius:9px;">
+                    <span style="color:#4ade80;">{{ app.passed }} Pass ({{ app.pass_pct }}%)</span>
+                    <span style="color:#fb7185;">{{ app.failed }} Fail ({{ app.fail_pct }}%)</span>
+                    <span style="color:#fde047;">{{ app.idle }} Idle ({{ app.idle_pct }}%)</span>
+                </div>
+            </div>
+            {% empty %}
+            <div style="color:rgba(255,255,255,0.75);padding:12px;">{% trans "No Application Table data recorded yet." %}</div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Section 3B: Executive Readiness Waffle Matrix & Severity Funnel -->
+    <div class="cts-panels-grid" style="margin-bottom: 24px;">
+        <div class="cbe-exec-grouped-card cbe-uat-showcase" id="cbe-outcome-waffle" style="margin-bottom: 0;">
+            <div class="cbe-exec-grouped-head">
+                <h3 class="cbe-exec-grouped-title">
+                    <span class="fa fa-th"></span>
+                    {% trans "100-Cell Portfolio Readiness Waffle (1 Cell = 1%)" %}
+                </h3>
+                <span class="cts-code-chip">{{ test_result_pass_pct }}% Pass</span>
+            </div>
+            <div class="cbe-waffle-grid" aria-label="100-cell readiness waffle chart">
+                {% for cell_cls in outcome_waffle %}
+                <div class="cbe-waffle-cell {{ cell_cls }}"></div>
+                {% endfor %}
+            </div>
+            <div class="cbe-legend-pills" style="justify-content:center;">
+                <span class="cbe-legend-pill"><span class="cbe-legend-dot" style="background:#4ade80;"></span> {{ test_result_pass_cases }} Pass</span>
+                <span class="cbe-legend-pill"><span class="cbe-legend-dot" style="background:#fb7185;"></span> {{ test_result_fail_cases }} Fail</span>
+                <span class="cbe-legend-pill"><span class="cbe-legend-dot" style="background:#fde047;"></span> {{ test_result_pending_cases|add:test_result_deferred_cases }} Idle/Deferred</span>
+            </div>
+        </div>
+
+        <div class="cbe-exec-grouped-card cbe-uat-showcase" id="cbe-severity-funnel" style="margin-bottom: 0;">
+            <div class="cbe-exec-grouped-head">
+                <h3 class="cbe-exec-grouped-title">
+                    <span class="fa fa-filter"></span>
+                    {% trans "Severity Risk Pyramid Funnel (S1 – S4)" %}
+                </h3>
+                <span class="cts-code-chip">{{ total_cases }} {% trans "Total" %}</span>
+            </div>
+            <div class="cbe-funnel-list">
+                {% for tier in severity_funnel %}
+                <div class="cbe-funnel-tier" style="width:{{ tier.width_pct }}%;background:linear-gradient(90deg, rgba(14,2,18,0.65), {{ tier.color }}44);border-left:4px solid {{ tier.color }};">
+                    <span>{{ tier.label }}</span>
+                    <span style="color:#f6d56f;">{{ tier.count }} ({{ tier.pct }}%)</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Section 4: Portfolio Executive KPI Scorecards & Spotlights -->
+    <div class="cts-director-section-title">
+        <h2><span class="fa fa-tachometer"></span> {% trans "4. Portfolio Executive Scorecards & Other Graphs" %}</h2>
+        <span>{% trans "Executive KPIs, Approvals, Run Execution, Risk, NBE Compliance, Velocity, Roles & Channels" %}</span>
+    </div>
+
+    <!-- 8 Luxury Vertical Executive KPI Scorecards -->
+    <div class="cts-exec-kpi-grid">
+        <div class="cts-exec-kpi-card">
+            <div class="cts-exec-kpi-top">
+                <div class="cts-exec-kpi-icon"><span class="fa fa-check-square-o"></span></div>
+                <span class="cts-exec-kpi-tag">{% trans "Portfolio" %}</span>
+            </div>
+            <div>
+                <div class="cts-exec-kpi-val">{{ total_cases }}</div>
+                <div class="cts-exec-kpi-lbl">{% trans "Total Test Cases" %}</div>
+            </div>
+            <div class="cts-exec-kpi-bar"><span style="width: 100%;"></span></div>
+        </div>
+
+        <div class="cts-exec-kpi-card accent-green">
+            <div class="cts-exec-kpi-top">
+                <div class="cts-exec-kpi-icon"><span class="fa fa-check-circle"></span></div>
+                <span class="cts-exec-kpi-tag">{{ test_result_pass_cases }} / {{ total_cases }}</span>
+            </div>
+            <div>
+                <div class="cts-exec-kpi-val">{{ test_result_pass_pct }}%</div>
+                <div class="cts-exec-kpi-lbl">{% trans "Case Pass Rate" %}</div>
+            </div>
+            <div class="cts-exec-kpi-bar"><span style="width: {{ test_result_pass_pct }}%;"></span></div>
+        </div>
+
+        <div class="cts-exec-kpi-card">
+            <div class="cts-exec-kpi-top">
+                <div class="cts-exec-kpi-icon"><span class="fa fa-play-circle"></span></div>
+                <span class="cts-exec-kpi-tag">{{ total_execs }} {% trans "Executions" %}</span>
+            </div>
+            <div>
+                <div class="cts-exec-kpi-val">{{ pass_rate }}%</div>
+                <div class="cts-exec-kpi-lbl">{% trans "Execution Pass Rate" %}</div>
+            </div>
+            <div class="cts-exec-kpi-bar"><span style="width: {{ pass_rate }}%;"></span></div>
+        </div>
+
+        <div class="cts-exec-kpi-card accent-gold">
+            <div class="cts-exec-kpi-top">
+                <div class="cts-exec-kpi-icon"><span class="fa fa-thumbs-up"></span></div>
+                <span class="cts-exec-kpi-tag">{{ approved_cases }} {% trans "Approved" %}</span>
+            </div>
+            <div>
+                <div class="cts-exec-kpi-val">{{ approved_pct }}%</div>
+                <div class="cts-exec-kpi-lbl">{% trans "QA Approval Readiness" %}</div>
+            </div>
+            <div class="cts-exec-kpi-bar"><span style="width: {{ approved_pct }}%;"></span></div>
+        </div>
+
+        <div class="cts-exec-kpi-card">
+            <div class="cts-exec-kpi-top">
+                <div class="cts-exec-kpi-icon"><span class="fa fa-sitemap"></span></div>
+                <span class="cts-exec-kpi-tag">{{ total_runs }} {% trans "Test Runs" %}</span>
+            </div>
+            <div>
+                <div class="cts-exec-kpi-val">{{ total_plans }}</div>
+                <div class="cts-exec-kpi-lbl">{% trans "Master Test Plans" %}</div>
+            </div>
+            <div class="cts-exec-kpi-bar"><span style="width: 100%;"></span></div>
+        </div>
+
+        <div class="cts-exec-kpi-card accent-gold">
+            <div class="cts-exec-kpi-top">
+                <div class="cts-exec-kpi-icon"><span class="fa fa-shield"></span></div>
+                <span class="cts-exec-kpi-tag">{{ regulatory_cases }} NBE</span>
+            </div>
+            <div>
+                <div class="cts-exec-kpi-val">{{ regulatory_pct }}%</div>
+                <div class="cts-exec-kpi-lbl">{% trans "Regulatory Compliance" %}</div>
+            </div>
+            <div class="cts-exec-kpi-bar"><span style="width: {{ regulatory_pct }}%;"></span></div>
+        </div>
+
+        <div class="cts-exec-kpi-card accent-crimson">
+            <div class="cts-exec-kpi-top">
+                <div class="cts-exec-kpi-icon"><span class="fa fa-exclamation-triangle"></span></div>
+                <span class="cts-exec-kpi-tag">S1 + S2</span>
+            </div>
+            <div>
+                <div class="cts-exec-kpi-val">{{ critical_high_cases }}</div>
+                <div class="cts-exec-kpi-lbl">{% trans "Critical & High Severity" %}</div>
+            </div>
+            <div class="cts-exec-kpi-bar"><span style="width: {% if total_cases %}{% widthratio critical_high_cases total_cases 100 %}{% else %}0{% endif %}%;"></span></div>
+        </div>
+
+        <div class="cts-exec-kpi-card accent-gold">
+            <div class="cts-exec-kpi-top">
+                <div class="cts-exec-kpi-icon"><span class="fa fa-bug"></span></div>
+                <span class="cts-exec-kpi-tag">{{ total_defects_count }} {% trans "Logged" %}</span>
+            </div>
+            <div>
+                <div class="cts-exec-kpi-val">{{ open_defects_count }}</div>
+                <div class="cts-exec-kpi-lbl">{% trans "Open Defects / Bugs" %}</div>
+            </div>
+            <div class="cts-exec-kpi-bar"><span style="width: {% if total_defects_count %}{% widthratio open_defects_count total_defects_count 100 %}{% else %}0{% endif %}%;"></span></div>
+        </div>
+    </div>
+
+    <!-- Executive Spotlight Summary Strip -->
+    <div class="cts-spotlight-grid">
+        <div class="cts-spotlight-card">
+            <div class="cts-spotlight-title">
+                <span><span class="fa fa-trophy"></span> {% trans "Test Result Distribution" %}</span>
+                <span>{{ test_result_pass_pct }}% Pass</span>
+            </div>
+            <div class="cts-spotlight-stats">
+                <span><strong>{{ test_result_pass_cases }}</strong> Pass</span>
+                <span><strong>{{ test_result_fail_cases }}</strong> Fail</span>
+                <span><strong>{{ test_result_deferred_cases }}</strong> Deferred</span>
+                <span><strong>{{ test_result_pending_cases }}</strong> Pending</span>
+            </div>
+            <div class="cts-stacked-meter">
+                <div style="width: {{ test_result_pass_pct }}%; background: #22c55e;"></div>
+                <div style="width: {% if total_cases %}{% widthratio test_result_fail_cases total_cases 100 %}{% else %}0{% endif %}%; background: #ef4444;"></div>
+                <div style="width: {% if total_cases %}{% widthratio test_result_deferred_cases total_cases 100 %}{% else %}0{% endif %}%; background: #f6d56f;"></div>
+                <div style="flex: 1; background: rgba(255,255,255,0.22);"></div>
+            </div>
+        </div>
+
+        <div class="cts-spotlight-card">
+            <div class="cts-spotlight-title">
+                <span><span class="fa fa-shield"></span> {% trans "Governance & Sign-Off Posture" %}</span>
+                <span>{{ approved_pct }}% Approved</span>
+            </div>
+            <div class="cts-spotlight-stats">
+                <span><strong>{{ approved_cases }}</strong> Approved</span>
+                <span><strong>{{ regulatory_cases }}</strong> NBE Scope</span>
+                <span><strong>{{ critical_high_cases }}</strong> High Risk</span>
+            </div>
+            <div class="cts-stacked-meter">
+                <div style="width: {{ approved_pct }}%; background: linear-gradient(90deg, #c59b27, #fde047);"></div>
+            </div>
+        </div>
+
+        <div class="cts-spotlight-card">
+            <div class="cts-spotlight-title">
+                <span><span class="fa fa-cogs"></span> {% trans "Automation & Run Velocity" %}</span>
+                <span>{{ automated_pct }}% Automated</span>
+            </div>
+            <div class="cts-spotlight-stats">
+                <span><strong>{{ automated_cases }}</strong> Automated</span>
+                <span><strong>{{ total_execs }}</strong> Run Executions</span>
+                <span><strong>{{ total_runs }}</strong> Active Runs</span>
+            </div>
+            <div class="cts-stacked-meter">
+                <div style="width: {{ automated_pct }}%; background: linear-gradient(90deg, #a855f7, #f6d56f);"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="cts-director-grid-3">
+        {% trans "Approval Sign-Off Pipeline" as td3 %}
+        {% trans "Approval" as cd3 %}
+        {% include "inventory/_donut_card.html" with title=td3 chart=approval_donut center_label=cd3 icon="fa-stamp" %}
+
+        {% trans "TestRun Execution Outcomes" as td4 %}
+        {% trans "Executions" as cd4 %}
+        {% include "inventory/_donut_card.html" with title=td4 chart=exec_donut center_label=cd4 icon="fa-play-circle" %}
+
+        {% trans "Severity / Risk Breakdown" as td5 %}
+        {% trans "Severity" as cd5 %}
+        {% include "inventory/_donut_card.html" with title=td5 chart=severity_donut center_label=cd5 icon="fa-exclamation-triangle" %}
+    </div>
+
+    <!-- Velocity Trend Curve + Cases by Application / Product -->
+    <div class="cts-panels-grid" style="margin-bottom: 20px; grid-template-columns: 1.65fr 1fr;">
+        {% trans "14-Day Test Case Authoring Velocity" as tr_title %}
+        {% trans "Daily test cases added over the last 14 days" as tr_sub %}
+        {% include "inventory/_trend_card.html" with title=tr_title subtitle=tr_sub chart=trend_chart icon="fa-line-chart" %}
+
+        {% trans "Cases by Application / Product" as vb2 %}
+        {% include "inventory/_vbar_card.html" with title=vb2 items=product_bars icon="fa-cubes" %}
+    </div>
+
+    <!-- Section 5: Roles, Channels, Risk & Priority Breakdown -->
+    <div class="cts-director-section-title">
+        <h2><span class="fa fa-sitemap"></span> {% trans "Severity, Priority, Banking Roles & Channel Concentration" %}</h2>
+        <span>{% trans "Comparative concentration across core banking architecture" %}</span>
+    </div>
+
+    <div class="cts-director-grid-3">
+        {% trans "Severity Distribution (S1–S4)" as vb3 %}
+        {% include "inventory/_vbar_card.html" with title=vb3 items=risk_bars icon="fa-fire" %}
+
+        {% trans "Priority Distribution (P1–P4)" as vb4 %}
+        {% include "inventory/_vbar_card.html" with title=vb4 items=priority_bars icon="fa-flag" %}
+
+        {% trans "Test Case Lifecycle Status" as hb4 %}
+        {% include "inventory/_hbar_card.html" with title=hb4 items=case_status_bars icon="fa-tasks" %}
+    </div>
+
+    <div class="cts-panels-grid" style="margin-bottom: 20px;">
+        {% trans "Top Application Table Volume" as hb1 %}
+        {% include "inventory/_hbar_card.html" with title=hb1 items=module_bars icon="fa-university" %}
+
+        {% trans "Top T24 Banking Roles Coverage" as hb2 %}
+        {% include "inventory/_hbar_card.html" with title=hb2 items=role_bars icon="fa-id-badge" %}
+    </div>
+
+    <div class="cts-panels-grid" style="margin-bottom: 20px;">
+        {% trans "Channel Coverage Breakdown" as hb3 %}
+        {% include "inventory/_hbar_card.html" with title=hb3 items=channel_bars icon="fa-exchange" %}
+    </div>
+
+    <!-- Section 4: CBE Department Readiness Health Matrix -->
+    <div class="cts-director-section-title">
+        <h2><span class="fa fa-th-large"></span> {% trans "CBE Department Readiness Health Matrix" %}</h2>
+        <span>{% trans "Executive scorecard across Retail Banking, Finance & Treasury, Credit, and International Banking" %}</span>
+    </div>
+
+    <div class="cts-panel cts-chart-card" style="margin-bottom: 20px;">
+        <div class="cts-panel-body table-responsive">
+            <table class="table table-hover" style="margin-bottom: 0;">
+                <thead>
+                    <tr>
+                        <th>{% trans "Department" %}</th>
+                        <th>{% trans "Code Prefix" %}</th>
+                        <th>{% trans "Test Plans" %}</th>
+                        <th>{% trans "Total Cases" %}</th>
+                        <th>{% trans "Pass" %}</th>
+                        <th>{% trans "Fail" %}</th>
+                        <th>{% trans "Deferred" %}</th>
+                        <th>{% trans "Pending" %}</th>
+                        <th>{% trans "Critical (S1)" %}</th>
+                        <th>{% trans "Approved" %}</th>
+                        <th>{% trans "Regulatory" %}</th>
+                        <th>{% trans "Pass Readiness" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in dept_health_matrix %}
+                    <tr>
+                        <td><strong>{{ row.label }}</strong></td>
+                        <td><span class="cts-dept-code-pill">{{ row.prefix }}</span></td>
+                        <td>{{ row.plan_count }}</td>
+                        <td><strong>{{ row.total }}</strong></td>
+                        <td><span class="label label-success">{{ row.pass_count }}</span></td>
+                        <td><span class="label label-danger">{{ row.fail_count }}</span></td>
+                        <td><span class="label label-warning">{{ row.deferred_count }}</span></td>
+                        <td><span class="label label-default">{{ row.pending_count }}</span></td>
+                        <td><strong>{{ row.critical_count }}</strong></td>
+                        <td>{{ row.approved_count }} <small class="text-muted">({{ row.approved_pct }}%)</small></td>
+                        <td>{{ row.regulatory_count }}</td>
+                        <td>
+                            <div class="cts-progress-wrap">
+                                <div class="cts-progress-track">
+                                    <div class="cts-progress-fill" style="width: {{ row.pass_pct }}%;"></div>
+                                </div>
+                                <strong>{{ row.pass_pct }}%</strong>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Section 5: Master Test Plans Executive Readiness -->
+    <div class="cts-director-section-title">
+        <h2><span class="fa fa-sitemap"></span> {% trans "Active Master Test Plans Readiness" %}</h2>
+        <span>{% trans "Top active Test Plans with linked cases, pass/fail ratios & QA sign-off progress" %}</span>
+    </div>
+
+    <div class="cts-panel cts-chart-card" style="margin-bottom: 24px;">
+        <div class="cts-panel-body table-responsive">
+            <table class="table table-hover" style="margin-bottom: 0;">
+                <thead>
+                    <tr>
+                        <th>{% trans "Plan ID" %}</th>
+                        <th>{% trans "Department" %}</th>
+                        <th>{% trans "Test Plan Title" %}</th>
+                        <th>{% trans "Cases" %}</th>
+                        <th>{% trans "UAT 1 (P/F/I)" %}</th>
+                        <th>{% trans "UAT 2 (P/F/I)" %}</th>
+                        <th>{% trans "UAT 3 (P/F/I)" %}</th>
+                        <th>{% trans "SIT (P/F/I)" %}</th>
+                        <th>{% trans "Pass" %}</th>
+                        <th>{% trans "Fail" %}</th>
+                        <th>{% trans "Plan Readiness" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for tp in top_plans_readiness %}
+                    <tr>
+                        <td><span class="cts-dept-code-pill">{{ tp.plan_code }}</span></td>
+                        <td>{{ tp.department_label }}</td>
+                        <td><strong>{{ tp.name }}</strong><div class="small text-muted">{{ tp.product_name }}</div></td>
+                        <td><strong>{{ tp.case_count }}</strong></td>
+                        <td><span class="text-success">{{ tp.uat1_pass }}</span> / <span class="text-danger">{{ tp.uat1_fail }}</span> / <span class="text-warning">{{ tp.uat1_idle }}</span></td>
+                        <td><span class="text-success">{{ tp.uat2_pass }}</span> / <span class="text-danger">{{ tp.uat2_fail }}</span> / <span class="text-warning">{{ tp.uat2_idle }}</span></td>
+                        <td><span class="text-success">{{ tp.uat3_pass }}</span> / <span class="text-danger">{{ tp.uat3_fail }}</span> / <span class="text-warning">{{ tp.uat3_idle }}</span></td>
+                        <td><span class="text-success">{{ tp.sit_pass }}</span> / <span class="text-danger">{{ tp.sit_fail }}</span> / <span class="text-warning">{{ tp.sit_idle }}</span></td>
+                        <td><span class="label label-success">{{ tp.pass_count }}</span></td>
+                        <td><span class="label label-danger">{{ tp.fail_count }}</span></td>
+                        <td>
+                            <div class="cts-progress-wrap">
+                                <div class="cts-progress-track">
+                                    <div class="cts-progress-fill" style="width: {{ tp.pass_pct }}%;"></div>
+                                </div>
+                                <strong>{{ tp.pass_pct }}%</strong>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="11" class="text-center text-muted">{% trans "No active test plans match the selected scope." %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Section 6: Official CBE Executive Sign-Off & Authorization Block -->
+    <div class="cts-exec-signoff-card">
+        <div class="cts-exec-signoff-head">
+            <span><span class="fa fa-certificate"></span> {% trans "OFFICIAL CBE EXECUTIVE SIGN-OFF & RELEASE AUTHORIZATION" %}</span>
+            <span>{% trans "Attestation Date:" %} {{ generated_at|date:"Y-m-d" }}</span>
+        </div>
+        <div class="cts-exec-signoff-grid">
+            <div class="cts-exec-sign-col">
+                <div class="cts-exec-sign-role">1. {% trans "Prepared By (QA Lead)" %}</div>
+                <div><strong>Name / Role:</strong> QA Lead &mdash; CBS Modernization</div>
+                <div class="cts-exec-sign-line"></div>
+                <small class="text-muted">Signature &amp; Date</small>
+            </div>
+            <div class="cts-exec-sign-col">
+                <div class="cts-exec-sign-role">2. {% trans "Reviewed By (CBE Director)" %}</div>
+                <div><strong>Name / Role:</strong> CBE Director</div>
+                <div class="cts-exec-sign-line"></div>
+                <small class="text-muted">Executive Signature &amp; Date</small>
+            </div>
+            <div class="cts-exec-sign-col">
+                <div class="cts-exec-sign-role">3. {% trans "Executive Endorsement (CBS Modernization)" %}</div>
+                <div><strong>Name / Role:</strong> Release Steering Committee</div>
+                <div class="cts-exec-sign-line"></div>
+                <small class="text-muted">Official Stamp &amp; Date</small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

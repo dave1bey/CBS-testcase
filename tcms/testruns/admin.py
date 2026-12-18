@@ -35,11 +35,7 @@ class TestRunAdmin(ObjectPermissionsAdminMixin, ReadOnlyHistoryAdmin):
 
 
 class TestExecutionStatusAdmin(admin.ModelAdmin):
-    _for_more_info = _(
-        """For more information about customizing test execution statuses see
-        <a href="https://kiwitcms.readthedocs.io/en/latest/admin.html#test-execution-statuses">
-        the documentation</a>!"""
-    )
+    _for_more_info = _("Manage test execution statuses used in CBS Modernization Test Case.")
     list_display = ("id", "visual_icon", "name", "colored_color", "weight")
     ordering = ["-weight"]
     fieldsets = [

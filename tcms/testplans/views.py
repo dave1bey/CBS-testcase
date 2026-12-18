@@ -1,12 +1,14 @@
 # -*- coding: utf-8 -*-
+import json
 
-from django.contrib.auth.decorators import permission_required
-from django.http import HttpResponseRedirect
+from django.contrib.auth.decorators import login_required, permission_required
+from django.http import HttpResponseRedirect, JsonResponse
+from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
 from django.views.generic import DetailView
-from django.views.generic.base import TemplateView
+from django.views.generic.base import TemplateView, View
 from django.views.generic.edit import CreateView, UpdateView
 from guardian.decorators import permission_required as object_permission_required
 
@@ -19,8 +21,121 @@ from tcms.testplans.forms import (
     PlanNotifyFormSet,
     SearchPlanForm,
 )
-from tcms.testplans.models import TestPlan
+from tcms.testplans.models import RegisteredTestType, TestPlan
 from tcms.testruns.models import TestRun
+
+
+@method_decorator(login_required, name="dispatch")
+class NextPlanCodeView(View):
+    """Return next unused sequential TestPlan ID (CBE-TP-01, CBE-TP-02, ...)."""
+
+    def get(self, request):
+        return JsonResponse(
+            {
+                "prefix": TestPlan.PLAN_CODE_PREFIX,
+                "next_plan_code": TestPlan.generate_next_plan_code(),
+            }
+        )
+
+
+@method_decorator(permission_required("testplans.add_testplan"), name="dispatch")
+class RegisterTestTypeView(View):
+    """Register a custom Test Type into RegisteredTestType so all users see it in dropdowns."""
+
+    http_method_names = ["post"]
+
+    def post(self, request):
+        raw_name = ""
+        if request.content_type and "application/json" in request.content_type:
+            try:
+                payload = json.loads(request.body.decode("utf-8") or "{}")
+                raw_name = payload.get("name") or ""
+            except (ValueError, UnicodeDecodeError):
+                raw_name = ""
+        else:
+            raw_name = request.POST.get("name") or ""
+
+        name = str(raw_name).strip()[:100]
+        if not name or name == "__add_new__":
+            return JsonResponse({"ok": False, "error": "Test Type name is required."}, status=400)
+
+        lower = name.lower()
+        if lower == "functional":
+            return JsonResponse({"ok": True, "created": False, "value": "functional", "name": "Functional"})
+        if lower == "technical":
+            return JsonResponse({"ok": True, "created": False, "value": "technical", "name": "Technical"})
+
+        existing = RegisteredTestType.objects.filter(name__iexact=name).first()
+        if existing:
+            reg = existing
+            created = False
+        else:
+            reg = RegisteredTestType.objects.create(
+                name=name,
+                created_by=request.user if request.user.is_authenticated else None,
+            )
+            created = True
+        return JsonResponse(
+            {
+                "ok": True,
+                "created": created,
+                "value": reg.name,
+                "name": reg.name,
+            }
+        )
+
+
+@method_decorator(
+    object_permission_required(
+        "testplans.view_testplan", (TestPlan, "pk", "pk"), accept_global_perms=True
+    ),
+    name="dispatch",
+)
+class TestPlanExportView(View):
+    """Export a single TestPlan and its linked cases as CBE-branded PDF or Excel."""
+
+    def get(self, request, pk):
+        from tcms.inventory.utils import (
+            export_cases_cbe_t24_xlsx_response,
+            export_cases_pdf_response,
+            export_cases_xlsx_response,
+        )
+
+        plan = get_object_or_404(
+            TestPlan.objects.select_related("product", "product_version", "type", "author"),
+            pk=pk,
+        )
+        qs = plan.cases.select_related(
+            "category", "category__product", "priority", "case_status", "author", "approved_by", "default_tester"
+        ).order_by("pk")
+        fmt = (request.GET.get("format") or "pdf").lower()
+        style = (request.GET.get("style") or "").lower()
+        code_slug = (plan.plan_code or f"TP-{plan.pk}").replace(" ", "_")
+        if fmt == "pdf":
+            return export_cases_pdf_response(
+                qs, filename=f"CBE_{code_slug}_Report.pdf", plan=plan
+            )
+        if style == "cbe_t24":
+            return export_cases_cbe_t24_xlsx_response(
+                qs, filename=f"CBE_{code_slug}_T24.xlsx", plan=plan
+            )
+        return export_cases_xlsx_response(
+            qs, filename=f"CBE_{code_slug}_Export.xlsx", plan=plan
+        )
+
+
+@method_decorator(permission_required("testplans.view_testplan"), name="dispatch")
+class TestPlanListExportView(View):
+    """Export the TestPlans directory as CBE-branded PDF or Excel."""
+
+    def get(self, request):
+        from tcms.inventory.utils import export_plans_pdf_response, export_plans_xlsx_response
+
+        qs = TestPlan.objects.all()
+        fmt = (request.GET.get("format") or "pdf").lower()
+        if fmt == "xlsx":
+            return export_plans_xlsx_response(qs, filename="CBE_Test_Plans_Directory.xlsx")
+        return export_plans_pdf_response(qs, filename="CBE_Test_Plans_Directory.pdf")
 
 
 @method_decorator(permission_required("testplans.add_testplan"), name="dispatch")
@@ -43,7 +158,9 @@ class NewTestPlanView(CreateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        context["next_plan_code"] = TestPlan.generate_next_plan_code()
         context["notify_formset"] = kwargs.get("notify_formset") or PlanNotifyFormSet()
+        context["registered_test_types"] = RegisteredTestType.get_dropdown_pairs()
         return context
 
     def form_valid(self, form):
@@ -87,9 +204,14 @@ class Edit(UpdateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        context["next_plan_code"] = (
+            self.object.plan_code
+            or TestPlan.generate_next_plan_code(exclude_pk=self.object.pk)
+        )
         context["notify_formset"] = kwargs.get("notify_formset") or PlanNotifyFormSet(
             instance=self.object
         )
+        context["registered_test_types"] = RegisteredTestType.get_dropdown_pairs()
         return context
 
     def form_valid(self, form):
@@ -113,11 +235,14 @@ class SearchTestPlanView(TemplateView):
     template_name = "testplans/search.html"
 
     def get_context_data(self, **kwargs):
+        from django.contrib.auth import get_user_model
+
         form = SearchPlanForm(self.request.GET)
         form.populate(product_id=self.request.GET.get("product"))
 
         context_data = {
             "form": form,
+            "author_users": get_user_model().objects.filter(is_active=True).order_by("username"),
         }
 
         return context_data

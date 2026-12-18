@@ -110,17 +110,37 @@ function drawChart (data, type, selector) {
         chartData.push(dataEntry)
     })
 
+    const categoryList = Array.from(categories)
+    const isCrowded = type === 'category' || categoryList.length > 5
     const chartConfig = $().c3ChartDefaults().getDefaultStackedBarConfig()
     chartConfig.bindto = selector
+    chartConfig.size = {
+        height: 290
+    }
+    chartConfig.padding = {
+        top: 10,
+        right: 16,
+        bottom: isCrowded ? 34 : 14,
+        left: 40
+    }
     chartConfig.axis = {
         x: {
-            categories: Array.from(categories),
-            type: 'category'
+            categories: categoryList,
+            type: 'category',
+            tick: {
+                multiline: false,
+                rotate: isCrowded ? -35 : 0
+            }
         },
         y: {
             tick: {
                 format: showOnlyRoundNumbers
             }
+        }
+    }
+    chartConfig.bar = {
+        width: {
+            ratio: 0.48
         }
     }
     chartConfig.data = {
@@ -131,8 +151,10 @@ function drawChart (data, type, selector) {
     }
     chartConfig.color = {
         pattern: [
-            $.pfPaletteColors.blue,
-            $.pfPaletteColors.red100
+            '#531459',
+            '#c59b27',
+            '#3b0b40',
+            '#d4af37'
         ]
     }
     chartConfig.grid = {

@@ -600,3 +600,141 @@ export function discoverNestedTestPlans (inputData, callbackF) {
 
     callbackF(result)
 }
+
+export function initCbeTestTypeControls () {
+    const typeSelect = document.getElementById('id_test_type')
+    if (!typeSelect || typeSelect.dataset.cbeInit === '1') return
+    typeSelect.dataset.cbeInit = '1'
+
+    const addToggle = document.getElementById('cbe-add-testtype-toggle')
+    const creatorBox = document.getElementById('cbe-new-testtype-creator')
+    const newInput = document.getElementById('cbe-new-testtype-input')
+    const saveBtn = document.getElementById('cbe-save-testtype-btn')
+    const cancelBtn = document.getElementById('cbe-cancel-testtype-btn')
+    const statusBox = document.getElementById('cbe-testtype-register-status')
+    const registerUrl = typeSelect.dataset.registerTestTypeUrl || '/plan/register-test-type/'
+
+    let lastValidVal = (typeSelect.value && typeSelect.value !== '__add_new__') ? typeSelect.value : 'functional'
+
+    function showStatus (msg, isErr) {
+        if (!statusBox) return
+        statusBox.textContent = msg
+        statusBox.style.display = msg ? 'block' : 'none'
+        statusBox.style.color = isErr ? '#991b1b' : '#166534'
+    }
+
+    function setCreatorOpen (open) {
+        if (!creatorBox) return
+        creatorBox.style.display = open ? 'table' : 'none'
+        if (open && newInput) {
+            newInput.focus()
+        }
+    }
+
+    function upsertOption (val, label) {
+        const lower = String(val || '').trim().toLowerCase()
+        let existing = null
+        let addNewOpt = null
+        for (let i = 0; i < typeSelect.options.length; i++) {
+            const opt = typeSelect.options[i]
+            if (opt.value === '__add_new__') {
+                addNewOpt = opt
+            } else if (opt.value.trim().toLowerCase() === lower) {
+                existing = opt
+            }
+        }
+        if (!existing) {
+            existing = document.createElement('option')
+            existing.value = val
+            existing.textContent = label || val
+            if (addNewOpt) {
+                typeSelect.insertBefore(existing, addNewOpt)
+            } else {
+                typeSelect.appendChild(existing)
+            }
+        }
+        typeSelect.value = existing.value
+        lastValidVal = existing.value
+    }
+
+    function saveNewTestType () {
+        if (!newInput) return
+        const typedName = (newInput.value || '').trim()
+        if (!typedName) {
+            showStatus('Enter a Test Type name first.', true)
+            newInput.focus()
+            return
+        }
+        const form = typeSelect.closest('form')
+        const csrfInput = form ? form.querySelector('input[name="csrfmiddlewaretoken"]') : null
+        const csrfToken = csrfInput ? csrfInput.value : ''
+
+        fetch(registerUrl, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            },
+            body: JSON.stringify({ name: typedName })
+        })
+            .then((r) => r.json())
+            .then((data) => {
+                if (!data || !data.ok) {
+                    showStatus((data && data.error) || 'Could not save Test Type.', true)
+                    return
+                }
+                upsertOption(data.value || data.name, data.name)
+                newInput.value = ''
+                setCreatorOpen(false)
+                showStatus(`Saved "${data.name}" into Test Type dropdown for all users.`, false)
+            })
+            .catch(() => {
+                showStatus('Failed to save Test Type. Please try again.', true)
+            })
+    }
+
+    typeSelect.addEventListener('change', () => {
+        if (typeSelect.value === '__add_new__') {
+            setCreatorOpen(true)
+        } else {
+            lastValidVal = typeSelect.value || 'functional'
+            setCreatorOpen(false)
+        }
+    })
+
+    if (addToggle) {
+        addToggle.addEventListener('click', (e) => {
+            e.preventDefault()
+            const isOpen = creatorBox && creatorBox.style.display !== 'none'
+            setCreatorOpen(!isOpen)
+        })
+    }
+
+    if (saveBtn) {
+        saveBtn.addEventListener('click', (e) => {
+            e.preventDefault()
+            saveNewTestType()
+        })
+    }
+
+    if (newInput) {
+        newInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault()
+                saveNewTestType()
+            }
+        })
+    }
+
+    if (cancelBtn) {
+        cancelBtn.addEventListener('click', (e) => {
+            e.preventDefault()
+            if (newInput) newInput.value = ''
+            if (typeSelect.value === '__add_new__') {
+                typeSelect.value = lastValidVal || 'functional'
+            }
+            setCreatorOpen(false)
+        })
+    }
+}

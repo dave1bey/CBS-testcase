@@ -38,6 +38,30 @@ class LoginViewWithCustomTemplate(
         return ["registration/custom_login.html", "registration/login.html"]
 
 
+def csrf_failure_view(request, reason=""):
+    """Gracefully recover from stale CSRF tokens on login form submissions."""
+    if request.path.startswith("/accounts/login/"):
+        session = getattr(request, "session", None)
+        if session and session.get("_auth_user_id"):
+            return HttpResponseRedirect(reverse("core-views-index"))
+        return HttpResponseRedirect(f"{reverse('tcms-login')}?refreshed=1")
+
+    from django.views.csrf import csrf_failure
+
+    return csrf_failure(request, reason=reason)
+
+
+class SafeLogoutView(
+    views.LogoutView
+):  # pylint: disable=missing-permission-required
+    """Allow standard POST logout and clean GET logout/redirect without HTTP 405."""
+
+    http_method_names = ["get", "post", "head", "options"]
+
+    def get(self, request, *args, **kwargs):
+        return self.post(request, *args, **kwargs)
+
+
 class PasswordResetView(
     views.PasswordResetView
 ):  # pylint: disable=missing-permission-required

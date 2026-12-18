@@ -540,7 +540,15 @@ function getExpandArea (testExecution) {
             })
 
             const $this = $(this)
+            const chosenStatus = allExecutionStatuses[statusId]
             jsonRPC('TestExecution.update', [testExecution.id, testExecutionUpdateArgs(statusId, testExecution)], execution => {
+                // If marked FAILED, redirect directly to Debug defect registration
+                if (chosenStatus && (chosenStatus.weight < 0 || String(chosenStatus.name || '').toLowerCase().indexOf('fail') !== -1)) {
+                    const testRunId = $('#test_run_pk').data('pk')
+                    window.location.href = `/bugs/new/?execution=${execution.id}&run_id=${testRunId}`
+                    return
+                }
+
                 // update TestRun if not filtered
                 reloadRowFor(execution, !isFiltered())
 

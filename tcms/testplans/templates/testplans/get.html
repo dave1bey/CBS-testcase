@@ -9,33 +9,78 @@
 {% block body_class %}cards-pf{% endblock %}
 
 {% block contents %}
-<div class="container-cards-pf">
-    <!-- Important:  if you need to nest additional .row within a .row.row-cards-pf, do *not* use .row-cards-pf on the nested .row  -->
-    <h1 class="col-md-12 kiwi-margin-top-0">
-        {% if not object.is_active %}<s>{% endif %}
-        <span id="test_plan_pk"
-              data-testplan-pk="{{ object.pk }}"
-              data-new-testrun-url="{% url 'testruns-from-plan' object.pk %}"
-              data-perm-remove-tag="{{ perms.testplans.delete_testplantag }}"
-              data-perm-change-testcase="{{ perms.testcases.change_testcase }}"
-              data-perm-remove-testcase="{{ perms.testcases.delete_testcaseplan }}"
-              data-perm-add-testcase="{{ perms.testcases.add_testcase }}"
-              data-perm-add-comment="{{ perms.django_comments.add_comment }}"
-              data-perm-delete-comment="{{ perms.django_comments.delete_comment }}"
-              data-trans-username-email-prompt="{% trans 'Enter username, email or user ID:' %}"
-              data-trans-no-testcases-selected="{% trans 'No rows selected! Please select at least one!'%}"
-              data-trans-are-you-sure="{% trans 'Are you sure?' %}"
-              data-trans-cannot-create-testrun="{% trans 'Cannot create TestRun with unconfirmed test cases'%}"
-              data-trans-error-adding-cases="{% trans 'Error adding test cases' %}"
-        >TP-{{ object.pk }}:</span> {{ object.name }}
-        {% if not object.is_active %}</s>{% endif %}
-    </h1>
+<div class="container-fluid container-cards-pf">
+    <!-- Hero Banner -->
+    <div class="cbe-detail-hero">
+        <div style="flex: 1; min-width: 280px;">
+            <div class="cbe-detail-eyebrow">{% trans "የኢትዮጵያ ንግድ ባንክ • COMMERCIAL BANK OF ETHIOPIA — CBS MODERNIZATION TEST PLAN" %}</div>
+            <h1 class="cbe-detail-title">
+                {% if not object.is_active %}<s>{% endif %}
+                <span id="test_plan_pk"
+                      data-testplan-pk="{{ object.pk }}"
+                      data-new-testrun-url="{% url 'testruns-from-plan' object.pk %}"
+                      data-perm-remove-tag="{{ perms.testplans.delete_testplantag }}"
+                      data-perm-change-testcase="{{ perms.testcases.change_testcase }}"
+                      data-perm-remove-testcase="{{ perms.testcases.delete_testcaseplan }}"
+                      data-perm-add-testcase="{{ perms.testcases.add_testcase }}"
+                      data-perm-add-comment="{{ perms.django_comments.add_comment }}"
+                      data-perm-delete-comment="{{ perms.django_comments.delete_comment }}"
+                      data-trans-username-email-prompt="{% trans 'Enter username, email or user ID:' %}"
+                      data-trans-no-testcases-selected="{% trans 'No rows selected! Please select at least one!'%}"
+                      data-trans-are-you-sure="{% trans 'Are you sure?' %}"
+                      data-trans-cannot-create-testrun="{% trans 'Cannot create TestRun with unconfirmed test cases'%}"
+                      data-trans-error-adding-cases="{% trans 'Error adding test cases' %}"
+                >{{ object.plan_code|default:object.pk }}:</span> {{ object.name }}
+                {% if not object.is_active %}</s>{% endif %}
+            </h1>
+            <div class="cts-banner-badges">
+                <span class="cts-code-chip">{{ object.plan_code|default:"TP-" }}{% if not object.plan_code %}{{ object.pk }}{% endif %}</span>
+                <span class="cts-pill cts-pill-soft">TP-{{ object.pk }}</span>
+                <span class="cts-pill cts-pill-soft">{{ object.get_test_type_display|default:"Functional" }}</span>
+                {% if object.is_active %}
+                    <span class="cts-pill cts-approval-approved">{% trans "Active Plan" %}</span>
+                {% else %}
+                    <span class="cts-pill cts-approval-rejected">{% trans "Disabled" %}</span>
+                {% endif %}
+            </div>
+        </div>
+        <div class="cbe-detail-hero-actions no-print">
+            <a href="{% url 'plan-export' object.pk %}?format=pdf" class="btn btn-primary">
+                <span class="fa fa-file-pdf-o"></span> {% trans "CBE PDF" %}
+            </a>
+            <a href="{% url 'plan-export' object.pk %}?format=xlsx" class="btn btn-default">
+                <span class="fa fa-file-excel-o"></span> {% trans "CBE Excel" %}
+            </a>
+            <a href="{% url 'plan-export' object.pk %}?format=xlsx&style=cbe_t24" class="btn btn-default">
+                <span class="fa fa-table"></span> {% trans "T24 Excel" %}
+            </a>
+            {% if perms.testplans.change_testplan %}
+            <a href="{% url 'plan-edit' object.pk %}" class="btn btn-default">
+                <span class="fa fa-edit"></span> {% trans "Edit Plan" %}
+            </a>
+            {% endif %}
+            {% if perms.testcases.add_testcase %}
+            <a href="{% url 'testcases-new' %}?from_plan={{ object.pk }}" class="btn btn-default">
+                <span class="fa fa-plus"></span> {% trans "New Test Case" %}
+            </a>
+            {% endif %}
+            {% if perms.testruns.add_testrun %}
+            <a href="{% url 'testruns-from-plan' object.pk %}" class="btn btn-default">
+                <span class="fa fa-play"></span> {% trans "New Test Run" %}
+            </a>
+            {% endif %}
+        </div>
+    </div>
 
     <div class="row row-cards-pf">
-        <div class="col-xs-12 col-sm-12 col-md-9">
+        <div class="col-xs-12 col-sm-12 col-md-8">
             <div class="card-pf card-pf-accented">
+                <h2 class="card-pf-title">
+                    <span class="fa fa-file-text-o"></span>
+                    {% trans "Test Plan Scope & Documentation" %}
+                </h2>
                 <div class="card-pf-body">
-                    <div class="markdown-text" id="testplan-text">
+                    <div class="cbe-script-surface markdown-text" id="testplan-text">
                         {{ object.text|markdown2html }}
                     </div>
 
@@ -48,45 +93,41 @@
             </div>
         </div>
 
-        <div class="col-xs-12 col-sm-12 col-md-3" id="testplan-info">
-            <div class="card-pf card-pf-accented card-pf-aggregate-status">
-                <h2 class="card-pf-title kiwi-text-align-left">
-                    <span class="fa pficon-user"></span>{% trans 'Author' %}:
-                    <a href="{% url "tcms-profile" object.author.pk %}">{{ object.author.username }}</a>
+        <div class="col-xs-12 col-sm-12 col-md-4" id="testplan-info">
+            <div class="card-pf card-pf-accented">
+                <h2 class="card-pf-title">
+                    <span class="fa fa-id-card-o"></span>
+                    {% trans "Test Plan Specification" %}
                 </h2>
-
-                <h2 class="card-pf-title kiwi-text-align-left">
-                    <span class="fa fa-calendar"></span>{{ object.create_date }}
-                </h2>
-
-                <h2 class="card-pf-title kiwi-text-align-left">
-                <span id="product_pk"
-                      class="fa fa-shopping-cart"></span>{% trans 'Product' %}:
-                    <a href="{% url "plans-search" %}?product={{ object.product_id }}"
-                       title="Search plans of {{ object.product }} ">{{ object.product }}</a>
-                </h2>
-
-                <h2 class="card-pf-title kiwi-text-align-left">
-                    <span class="fa fa-random"></span>{% trans 'Version' %}:
-                    {{ object.product_version.value }}
-                </h2>
-
-                <h2 class="card-pf-title kiwi-text-align-left">
-                    <span class="fa fa-cube"></span>{% trans 'Plan Type' %}:
-                    {{ object.type.name  }}
-                </h2>
-
-                <h2 class="card-pf-title kiwi-text-align-left">
-                    <span class="fa fa-link"></span>{% trans 'Reference link' %}:
-                    {% if object.extra_link %}
-                        <a href="{{ object.extra_link }}">{{ object.extra_link }}</a>
-                    {% else %}
-                        -
-                    {% endif %}
-                </h2>
-
                 <div class="card-pf-body">
-                    {{ object.tree_view_html|safe }}
+                    <div class="cbe-detail-kv-list" style="margin-bottom: 12px;">
+                        <div class="cbe-detail-kv-item">
+                            <div class="cbe-detail-kv-label">{% trans "Plan Code" %}</div>
+                            <div class="cbe-detail-kv-val">{{ object.plan_code|default:"-" }}</div>
+                        </div>
+                        <div class="cbe-detail-kv-item">
+                            <div class="cbe-detail-kv-label">{% trans "Test Type" %}</div>
+                            <div class="cbe-detail-kv-val">{{ object.get_test_type_display|default:"Functional" }}</div>
+                        </div>
+                        <div class="cbe-detail-kv-item">
+                            <div class="cbe-detail-kv-label">{% trans "System ID" %}</div>
+                            <div class="cbe-detail-kv-val">TP-{{ object.pk }}</div>
+                        </div>
+                        <div class="cbe-detail-kv-item">
+                            <div class="cbe-detail-kv-label">{% trans "Author" %}</div>
+                            <div class="cbe-detail-kv-val">
+                                <a href="{% url 'tcms-profile' object.author.pk %}">{{ object.author.username }}</a>
+                            </div>
+                        </div>
+                        <div class="cbe-detail-kv-item">
+                            <div class="cbe-detail-kv-label">{% trans "Created" %}</div>
+                            <div class="cbe-detail-kv-val">{{ object.create_date|date:"Y-m-d H:i" }}</div>
+                        </div>
+                        <div class="cbe-detail-kv-item">
+                            <div class="cbe-detail-kv-label">{% trans "Supposed Finish Date" %}</div>
+                            <div class="cbe-detail-kv-val">{{ object.target_finish_date|date:"Y-m-d"|default:"-" }}</div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>

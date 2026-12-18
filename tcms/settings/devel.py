@@ -9,6 +9,8 @@ from .common import *  # noqa: F403
 
 # Debug settings
 DEBUG = True
+CSRF_COOKIE_SECURE = False
+SESSION_COOKIE_SECURE = False
 
 # Database settings
 DATABASES = {

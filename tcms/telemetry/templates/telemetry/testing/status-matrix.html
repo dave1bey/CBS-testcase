@@ -7,16 +7,27 @@
 
 {% block contents %}
     <div class="container-fluid container-cards-pf">
+        {% trans "Execution Status Matrix" as page_t %}
+        {% trans "Cross-compare execution statuses for every test case across multiple test runs." as page_s %}
+        {% include "include/page_banner.html" with title=page_t subtitle=page_s %}
+
         {% include "telemetry/include/filters.html" with extra_filter_fields="telemetry/include/filters-status-matrix.html" %}
 
-        <table class="table table-bordered table-with-horizontal-scroll" id="table">
-            <thead>
-            <tr>
-                <th class="header header-test-run">{% trans "Test case"%} \ {% trans "Test run" %}</th>
-            </tr>
-            </thead>
-        </table>
-        <div class="spinner spinner-lg js-spinner"></div>
+        <div class="panel panel-default cts-datatable-panel">
+            <div class="panel-heading cts-panel-heading">
+                <strong><span class="fa fa-table"></span> {% trans "Status Matrix" %}</strong>
+            </div>
+            <div class="panel-body table-responsive">
+                <table class="table table-bordered table-with-horizontal-scroll" id="table">
+                    <thead>
+                    <tr>
+                        <th class="header header-test-run">{% trans "Test case"%} \ {% trans "Test run" %}</th>
+                    </tr>
+                    </thead>
+                </table>
+                <div class="spinner spinner-lg js-spinner"></div>
+            </div>
+        </div>
     </div>
 
     <link rel="stylesheet" type="text/css" href="{% static 'telemetry/css/testing/status-matrix.css' %}"/>

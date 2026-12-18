@@ -26,89 +26,83 @@ from django.views import i18n
 from django.views.decorators.csrf import requires_csrf_token
 from django.views.generic.base import TemplateView, View
 
+from tcms.inventory.charts import build_inventory_chart_context
+from tcms.management.models import Product
+from tcms.testcases.models import TestCase
 from tcms.testplans.models import TestPlan
 from tcms.testruns.models import TestRun
+
+
+def is_director_user(user):
+    """Return True for non-superuser members of the read-only Director group."""
+    return bool(
+        user
+        and getattr(user, "is_authenticated", False)
+        and not getattr(user, "is_superuser", False)
+        and user.groups.filter(name="Director").exists()
+    )
 
 
 @method_decorator(login_required, name="dispatch")
 class DashboardView(TemplateView):  # pylint: disable=missing-permission-required
     template_name = "dashboard.html"
 
+    def dispatch(self, request, *args, **kwargs):
+        from tcms.inventory.models import is_user_tab_restricted
+
+        if is_director_user(request.user) and not is_user_tab_restricted(request.user):
+            return HttpResponseRedirect(reverse("director-report"))
+        return super().dispatch(request, *args, **kwargs)
+
     def get_context_data(self, **kwargs):
-        # Check if domain is configured
-        site = Site.objects.get(pk=settings.SITE_ID)
-        doc_url = (
-            "https://kiwitcms.readthedocs.io/en/latest/installing_docker.html"
-            "#configuration-of-kiwi-tcms-domain"
-        )
-        if site.domain == "127.0.0.1:8000":
+        import sys
+
+        # Cache heavy migration graph inspection across interactive page loads
+        unapplied_count = getattr(DashboardView, "_cached_unapplied_migrations", None)
+        if unapplied_count is None or "test" in sys.argv:
+            executor = MigrationExecutor(connections[DEFAULT_DB_ALIAS])
+            plan = executor.migration_plan(executor.loader.graph.leaf_nodes())
+            unapplied_count = len(plan)
+            DashboardView._cached_unapplied_migrations = unapplied_count
+
+        if unapplied_count:
             messages.add_message(
                 self.request,
                 messages.ERROR,
                 format_html(
-                    _(
-                        "Base URL is not configured! "
-                        'See <a href="{doc_url}">documentation</a> and '
-                        '<a href="{admin_url}">change it</a>'
-                    ),
-                    doc_url=doc_url,
-                    admin_url=reverse("admin:sites_site_change", args=[site.pk]),
+                    _("You have {unapplied_migration_count} unapplied migration(s)."),
+                    unapplied_migration_count=unapplied_count,
                 ),
             )
 
-        # Check for missing migrations
-        doc_url = (
-            "https://kiwitcms.readthedocs.io/en/latest/"
-            "installing_docker.html#initial-configuration-of-running-container"
-        )
-        executor = MigrationExecutor(connections[DEFAULT_DB_ALIAS])
-        plan = executor.migration_plan(executor.loader.graph.leaf_nodes())
-        if plan:
-            messages.add_message(
-                self.request,
-                messages.ERROR,
-                format_html(
-                    _(
-                        "You have {unapplied_migration_count} unapplied migration(s). "
-                        'See <a href="{doc_url}">documentation</a>'
+        # Show deployment security warnings only in non-debug/production mode
+        if not settings.DEBUG:
+            site = Site.objects.get(pk=settings.SITE_ID)
+            if site.domain == "127.0.0.1:8000":
+                messages.add_message(
+                    self.request,
+                    messages.ERROR,
+                    format_html(
+                        _('Base URL is not configured! <a href="{admin_url}">Change it</a>'),
+                        admin_url=reverse("admin:sites_site_change", args=[site.pk]),
                     ),
-                    unapplied_migration_count=len(plan),
-                    doc_url=doc_url,
-                ),
-            )
+                )
 
-        try:
-            validate_password(settings.SECRET_KEY)
-        except ValidationError:
-            messages.add_message(
-                self.request,
-                messages.ERROR,
-                format_html(
-                    _(
-                        "Your SECRET_KEY setting is unsecure. "
-                        'See <a href="{doc_url}">documentation</a> and change it immediately'
-                    ),
-                    doc_url="https://kiwitcms.readthedocs.io/en/latest/installing_docker.html#customization",
-                ),
-            )
+            try:
+                validate_password(settings.SECRET_KEY)
+            except ValidationError:
+                messages.add_message(
+                    self.request,
+                    messages.ERROR,
+                    _("Your SECRET_KEY setting is unsecure. Please change it immediately"),
+                )
 
-        # Check for SSL usage
-        doc_url = (
-            "https://kiwitcms.readthedocs.io/en/latest/"
-            "installing_docker.html#ssl-configuration"
-        )
-        if not self.request.is_secure():
-            messages.add_message(
-                self.request,
-                messages.WARNING,
-                format_html(
-                    _(
-                        "You are not using a secure connection. "
-                        'See <a href="{doc_url}">documentation</a> and enable SSL.'
-                    ),
-                    doc_url=doc_url,
-                ),
-            )
+            if not self.request.is_secure():
+                messages.add_message(
+                    self.request,
+                    messages.WARNING,
+                    _("You are not using a secure connection. Please enable SSL."),
+                )
 
         # List all recent TestPlans and TestRuns
         test_plans = (
@@ -131,12 +125,22 @@ class DashboardView(TemplateView):  # pylint: disable=missing-permission-require
             .distinct()
         )
 
+        chart_ctx = build_inventory_chart_context(TestCase.objects.all())
+
         return {
+            **chart_ctx,
             "test_plans_count": test_plans.count(),
             "test_plans_disable_count": test_plans_disable_count,
             "last_15_test_plans": test_plans.filter(is_active=True)[:15],
             "last_15_test_runs": test_runs[:15],
             "test_runs_count": test_runs.count(),
+            "inventory_cases_count": chart_ctx["total_cases"],
+            "inventory_plans_count": chart_ctx["total_plans"],
+            "inventory_runs_count": TestRun.objects.filter(stop_date__isnull=True).count(),
+            "inventory_products_count": Product.objects.count(),
+            "inventory_approved_count": chart_ctx["approved_cases"],
+            "inventory_review_count": TestCase.objects.filter(approval_status="in_review").count(),
+            "inventory_regulatory_count": chart_ctx["regulatory_cases"],
         }
 
 

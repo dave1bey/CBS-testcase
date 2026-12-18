@@ -1,128 +1,413 @@
 {% load i18n %}
 {% load static %}
 {% load tz %}
+{% load extra_filters %}
 
-    <!-- PatternFly Horizontal Nav -->
-    <nav class="navbar navbar-default navbar-pf" role="navigation" id="navbar" data-defaultpagesize="{{ SETTINGS.DEFAULT_PAGE_SIZE }}">
-        <div class="navbar-header">
-            <button type="button" class="navbar-toggle" data-toggle="collapse" data-target=".navbar-collapse">
-                <span class="sr-only">{% trans "Toggle navigation" %}</span>
-                <span class="icon-bar"></span>
-                <span class="icon-bar"></span>
-                <span class="icon-bar"></span>
-            </button>
-            <a class="navbar-brand" href="{% url 'core-views-index' %}" target="_parent">
-                <img src="{% static 'images/kiwi_h20.png' %}" alt="{% trans 'DASHBOARD' %}" title="{% trans 'DASHBOARD' %}"/>
+<aside class="cts-sidebar" id="cts-sidebar" aria-label="{% trans 'Primary Navigation' %}">
+    <div class="cts-sidebar-brand">
+        <a href="{% if CBE_HAS_TAB_RESTRICTION %}{{ CBE_FIRST_ALLOWED_URL }}{% elif user|is_director %}{% url 'director-report' %}{% else %}{% url 'core-views-index' %}{% endif %}" target="_parent" class="cts-sidebar-brand-link" title="{% trans 'CBS Modernization Test Case' %}">
+            <div class="cts-sidebar-logo-box">
+                <img src="{% static 'images/cbe_logo.png' %}" alt="{% trans 'CBE Logo' %}"/>
+            </div>
+            <div class="cts-sidebar-brand-text">
+                <div class="cts-brand-title">CBS Modernization</div>
+                <div class="cts-brand-subtitle">{% trans "Test Case • የኢትዮጵያ ንግድ ባንክ" %}</div>
+            </div>
+        </a>
+        <button type="button" class="cts-sidebar-close" id="cts-sidebar-close" aria-label="{% trans 'Close menu' %}">
+            <span class="fa fa-times"></span>
+        </button>
+    </div>
+
+    <div class="cts-sidebar-scroll">
+        {% if user|is_director and not CBE_HAS_TAB_RESTRICTION %}
+        <div class="cts-nav-section">
+            <div class="cts-nav-label">{% trans "Director Executive Portal" %}</div>
+            <a href="{% url 'director-report' %}" target="_parent" class="cts-nav-item {% if '/inventory/director/' in request.path %}active{% endif %}">
+                <span class="fa fa-line-chart"></span>
+                <span>{% trans "Director Executive Report" %}</span>
             </a>
-
-            {% block customized_logo %}
-                {{ CUSTOMIZED_LOGO_CONTENTS }}
-            {% endblock %}
         </div>
+        <div class="cts-nav-section">
+            <div class="cts-nav-label">{% trans "Read-Only CBE Reports" %}</div>
+            <a href="{% url 'director-report-pdf' %}" target="_parent" class="cts-nav-item">
+                <span class="fa fa-file-pdf-o"></span>
+                <span>{% trans "Executive Report PDF" %}</span>
+            </a>
+            <a href="{% url 'inventory-export' %}?format=pdf" target="_parent" class="cts-nav-item">
+                <span class="fa fa-list-alt"></span>
+                <span>{% trans "Export Cases PDF" %}</span>
+            </a>
+            <a href="{% url 'inventory-export' %}?format=xlsx" target="_parent" class="cts-nav-item">
+                <span class="fa fa-file-excel-o"></span>
+                <span>{% trans "Export CBE Excel" %}</span>
+            </a>
+            <a href="{% url 'plans-export' %}?format=pdf" target="_parent" class="cts-nav-item">
+                <span class="fa fa-sitemap"></span>
+                <span>{% trans "Export Test Plans PDF" %}</span>
+            </a>
+            <a href="{% url 'plans-export' %}?format=xlsx" target="_parent" class="cts-nav-item">
+                <span class="fa fa-table"></span>
+                <span>{% trans "Export Test Plans Excel" %}</span>
+            </a>
+        </div>
+        {% else %}
+        {% if "dashboard" in CBE_ALLOWED_TABS or "inventory_explorer" in CBE_ALLOWED_TABS or "inventory_analytics" in CBE_ALLOWED_TABS or "director_report" in CBE_ALLOWED_TABS %}
+        <div class="cts-nav-section">
+            <div class="cts-nav-label">{% trans "Workspace" %}</div>
+            {% if "dashboard" in CBE_ALLOWED_TABS %}
+            <a href="{% url 'core-views-index' %}" target="_parent" class="cts-nav-item {% if request.path == '/' %}active{% endif %}">
+                <span class="fa fa-home"></span>
+                <span>{% trans "Dashboard" %}</span>
+            </a>
+            {% endif %}
+            {% if "inventory_explorer" in CBE_ALLOWED_TABS %}
+            <a href="{% url 'inventory-explorer' %}" target="_parent" class="cts-nav-item {% if request.path == '/inventory/' %}active{% endif %}">
+                <span class="fa fa-th-list"></span>
+                <span>{% trans "Inventory Explorer" %}</span>
+            </a>
+            {% endif %}
+            {% if "inventory_analytics" in CBE_ALLOWED_TABS %}
+            <a href="{% url 'inventory-analytics' %}" target="_parent" class="cts-nav-item {% if '/inventory/analytics/' in request.path %}active{% endif %}">
+                <span class="fa fa-bar-chart"></span>
+                <span>{% trans "Analytics & Sign-Off" %}</span>
+            </a>
+            {% endif %}
+            {% if "director_report" in CBE_ALLOWED_TABS %}
+            <a href="{% url 'director-report' %}" target="_parent" class="cts-nav-item {% if '/inventory/director/' in request.path %}active{% endif %}">
+                <span class="fa fa-line-chart"></span>
+                <span>{% trans "Director Report" %}</span>
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
 
-        <div class="collapse navbar-collapse">
-            <ul class="nav navbar-nav navbar-utility">
-                {% include "include/menu_items.html" with menu_items=SETTINGS.MENU_ITEMS %}
+        {% if "approval_queue" in CBE_ALLOWED_TABS or "catalog_manager" in CBE_ALLOWED_TABS or "traceability" in CBE_ALLOWED_TABS or "release_readiness" in CBE_ALLOWED_TABS or "execution_workbench" in CBE_ALLOWED_TABS or "coverage_gaps" in CBE_ALLOWED_TABS or "audit_log" in CBE_ALLOWED_TABS %}
+        <div class="cts-nav-section">
+            <div class="cts-nav-label">{% trans "CBE Inventory & QA" %}</div>
+            {% if "approval_queue" in CBE_ALLOWED_TABS %}
+            <a href="{% url 'inventory-workflow' %}" target="_parent" class="cts-nav-item {% if '/inventory/workflow/' in request.path %}active{% endif %}">
+                <span class="fa fa-check-circle"></span>
+                <span>{% trans "Approval Queue" %}</span>
+            </a>
+            {% endif %}
+            {% if "catalog_manager" in CBE_ALLOWED_TABS %}
+            <a href="{% url 'inventory-catalog' %}" target="_parent" class="cts-nav-item {% if '/inventory/catalog/' in request.path %}active{% endif %}">
+                <span class="fa fa-cubes"></span>
+                <span>{% trans "Catalog Manager" %}</span>
+            </a>
+            {% endif %}
+            {% if "traceability" in CBE_ALLOWED_TABS %}
+            <a href="{% url 'inventory-traceability' %}" target="_parent" class="cts-nav-item {% if '/inventory/traceability/' in request.path %}active{% endif %}">
+                <span class="fa fa-sitemap"></span>
+                <span>{% trans "Traceability Matrix" %}</span>
+            </a>
+            {% endif %}
+            {% if "release_readiness" in CBE_ALLOWED_TABS %}
+            <a href="{% url 'inventory-releases' %}" target="_parent" class="cts-nav-item {% if '/inventory/releases/' in request.path %}active{% endif %}">
+                <span class="fa fa-shield"></span>
+                <span>{% trans "Release Readiness" %}</span>
+            </a>
+            {% endif %}
+            {% if "execution_workbench" in CBE_ALLOWED_TABS %}
+            <a href="{% url 'inventory-execute' %}" target="_parent" class="cts-nav-item {% if '/inventory/execute/' in request.path %}active{% endif %}">
+                <span class="fa fa-play-circle"></span>
+                <span>{% trans "Execution Workbench" %}</span>
+            </a>
+            {% endif %}
+            {% if "coverage_gaps" in CBE_ALLOWED_TABS %}
+            <a href="{% url 'inventory-gaps' %}" target="_parent" class="cts-nav-item {% if '/inventory/coverage-gaps/' in request.path %}active{% endif %}">
+                <span class="fa fa-search-plus"></span>
+                <span>{% trans "Coverage Gaps" %}</span>
+            </a>
+            {% endif %}
+            {% if "audit_log" in CBE_ALLOWED_TABS %}
+            <a href="{% url 'inventory-audit' %}" target="_parent" class="cts-nav-item {% if '/inventory/audit/' in request.path %}active{% endif %}">
+                <span class="fa fa-history"></span>
+                <span>{% trans "Audit Log" %}</span>
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% if "test_plans" in CBE_ALLOWED_TABS or "test_cases" in CBE_ALLOWED_TABS or "test_runs" in CBE_ALLOWED_TABS or "bugs" in CBE_ALLOWED_TABS %}
+        <div class="cts-nav-section">
+            <div class="cts-nav-label">{% trans "Test Management" %}</div>
+            {% if "test_plans" in CBE_ALLOWED_TABS %}
+            <a href="{% url 'plans-search' %}" target="_parent" class="cts-nav-item {% if '/plan/' in request.path %}active{% endif %}">
+                <span class="fa fa-sitemap"></span>
+                <span>{% trans "Test Plans" %}</span>
+            </a>
+            {% endif %}
+            {% if "test_cases" in CBE_ALLOWED_TABS %}
+            <a href="{% url 'testcases-search' %}" target="_parent" class="cts-nav-item {% if '/case' in request.path %}active{% endif %}">
+                <span class="fa fa-check-square-o"></span>
+                <span>{% trans "Test Cases" %}</span>
+            </a>
+            {% endif %}
+            {% if "test_runs" in CBE_ALLOWED_TABS %}
+            <a href="{% url 'testruns-search' %}" target="_parent" class="cts-nav-item {% if '/runs/' in request.path %}active{% endif %}">
+                <span class="fa fa-play-circle-o"></span>
+                <span>{% trans "Test Runs" %}</span>
+            </a>
+            {% endif %}
+            {% if "bugs" in CBE_ALLOWED_TABS and "tcms.bugs.apps.AppConfig" in SETTINGS.INSTALLED_APPS %}
+            <a href="{% url 'bugs-search' %}" target="_parent" class="cts-nav-item {% if '/bugs/' in request.path %}active{% endif %}">
+                <span class="fa fa-bug"></span>
+                <span>{% trans "Defects / Bugs" %}</span>
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% if "telemetry" in CBE_ALLOWED_TABS %}
+        <div class="cts-nav-section">
+            <div class="cts-nav-label">{% trans "Telemetry" %}</div>
+            <a href="{% url 'testing-breakdown' %}" target="_parent" class="cts-nav-item {% if '/telemetry/testing/breakdown/' in request.path %}active{% endif %}">
+                <span class="fa fa-pie-chart"></span>
+                <span>{% trans "Breakdown" %}</span>
+            </a>
+            <a href="{% url 'execution-dashboard' %}" target="_parent" class="cts-nav-item {% if '/telemetry/testing/execution/dashboard/' in request.path %}active{% endif %}">
+                <span class="fa fa-tachometer"></span>
+                <span>{% trans "Execution Dashboard" %}</span>
+            </a>
+            <a href="{% url 'testing-status-matrix' %}" target="_parent" class="cts-nav-item {% if '/telemetry/testing/execution/matrix/' in request.path %}active{% endif %}">
+                <span class="fa fa-table"></span>
+                <span>{% trans "Status Matrix" %}</span>
+            </a>
+            <a href="{% url 'testing-execution-trends' %}" target="_parent" class="cts-nav-item {% if '/telemetry/testing/execution/trends/' in request.path %}active{% endif %}">
+                <span class="fa fa-line-chart"></span>
+                <span>{% trans "Execution Trends" %}</span>
+            </a>
+            <a href="{% url 'test-case-health' %}" target="_parent" class="cts-nav-item {% if '/telemetry/testing/test-case-health/' in request.path %}active{% endif %}">
+                <span class="fa fa-heartbeat"></span>
+                <span>{% trans "TestCase Health" %}</span>
+            </a>
+        </div>
+        {% endif %}
+
+        {% if CBE_CAN_MANAGE_TABS or not CBE_HAS_TAB_RESTRICTION %}
+        <div class="cts-nav-section">
+            <div class="cts-nav-label">{% trans "Administration" %}</div>
+            {% if CBE_CAN_MANAGE_TABS %}
+            <a href="{% url 'admin-tab-access' %}" target="_parent" class="cts-nav-item {% if '/inventory/admin-tabs/' in request.path %}active{% endif %}">
+                <span class="fa fa-toggle-on"></span>
+                <span>{% trans "User Tab Access" %}</span>
+            </a>
+            {% endif %}
+            <a href="{% url 'admin-users-router' %}" target="_parent" class="cts-nav-item {% if '/admin-users/' in request.path or '/admin/auth/user/' in request.path %}active{% endif %}">
+                <span class="fa fa-users"></span>
+                <span>{% trans "Users" %}</span>
+            </a>
+            <a href="{% url 'admin-groups-router' %}" target="_parent" class="cts-nav-item {% if '/admin-groups/' in request.path or '/admin/auth/group/' in request.path %}active{% endif %}">
+                <span class="fa fa-shield"></span>
+                <span>{% trans "Groups & Roles" %}</span>
+            </a>
+            <a href="{% url 'admin:index' %}" target="_parent" class="cts-nav-item {% if request.path == '/admin/' %}active{% endif %}">
+                <span class="fa fa-sliders"></span>
+                <span>{% trans "System Admin" %}</span>
+            </a>
+        </div>
+        {% endif %}
+        {% endif %}
+    </div>
+
+    <div class="cts-sidebar-footer">
+        <div class="cts-org-pill">
+            <span class="cts-org-dot"></span>
+            <span>የኢትዮጵያ ንግድ ባንክ &bull; CBE v{{ SETTINGS.KIWI_VERSION }}</span>
+        </div>
+    </div>
+</aside>
+
+<div class="cts-sidebar-backdrop" id="cts-sidebar-backdrop"></div>
+
+<header class="cts-topbar" id="navbar" data-defaultpagesize="{{ SETTINGS.DEFAULT_PAGE_SIZE }}">
+    <div class="cts-topbar-left">
+        <button type="button" class="cts-menu-toggle" id="cts-menu-toggle" aria-label="{% trans 'Toggle navigation' %}">
+            <span class="fa fa-bars"></span>
+        </button>
+
+        {% if user|is_director and not CBE_HAS_TAB_RESTRICTION %}
+        <div class="cts-director-topbar-pill">
+            <span class="fa fa-shield"></span>
+            <span>{% trans "Director Read-Only Executive Reporting Portal • CBE CBS Modernization" %}</span>
+        </div>
+        {% elif "inventory_explorer" in CBE_ALLOWED_TABS %}
+        <form action="{% url 'inventory-explorer' %}" method="get" class="cts-global-search">
+            <span class="fa fa-search cts-search-icon"></span>
+            <input type="text" name="q" value="{{ request.GET.q|default:'' }}" class="cts-search-input" placeholder="{% trans 'Search test cases, codes, modules, requirements...' %}" aria-label="{% trans 'Search inventory' %}">
+        </form>
+        {% else %}
+        <div class="cts-director-topbar-pill">
+            <span class="fa fa-lock"></span>
+            <span>{% trans "CBE Custom Workspace" %} &bull; {{ CBE_ALLOWED_TABS|length }} {% trans "Active Module(s)" %}</span>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="cts-topbar-right">
+        <ul class="nav navbar-nav cts-topbar-nav">
+            {% if not user|is_director or CBE_HAS_TAB_RESTRICTION %}
                 {% if OBJECT_MENU_ITEMS %}
                     {% include "include/menu_items.html" with menu_items=OBJECT_MENU_ITEMS %}
                 {% endif %}
 
-                <li>
-                    <a>
-                        {% get_current_timezone as TIME_ZONE %}
-                        <span id="clock" class="fa fa-clock-o" data-time-zone="{{ TIME_ZONE }}" title="{{ SERVER_TIME }} {{ TIME_ZONE }}">
-                            {{ SERVER_TIME|date:"G:i" }} {{ TIME_ZONE }}
-                        </span>
-                    </a>
-                </li>
-
+                {% if "test_cases" in CBE_ALLOWED_TABS or "test_plans" in CBE_ALLOWED_TABS or "test_runs" in CBE_ALLOWED_TABS or "bugs" in CBE_ALLOWED_TABS %}
                 <li class="dropdown">
-                    <a class="nav-item-iconic" id="horizontalDropdownMenuLang" data-toggle="dropdown" aria-haspopup="true" aria-expanded="true">
-                        <span title="{% trans 'Language' %}" class="fa fa-globe"></span>
-                        <span class="caret"></span>
-                    </a>
-                    <ul class="dropdown-menu" aria-labelledby="horizontalDropdownMenuLang">
-                        <li><a target="_parent" href="https://kiwitcms.readthedocs.io/en/latest/guide/language.html">{% trans "Change language" %}</a></li>
-                        <li><a target="_parent" href="https://crowdin.com/project/kiwitcms">{% trans "Supported languages" %}</a></li>
-                        <li><a target="_parent" href="https://github.com/kiwitcms/kiwitcms/issues/new?title=Request+new+language:+...&body=Please+enable+...+language+in+Crowdin">{% trans "Request new language" %}</a></li>
-
-                        <li class="divider"></li>
-                        {% get_current_language as LANGUAGE_CODE %}
-                        <li>
-                            <a target="_parent" href="{% url 'translation-mode' %}?next={{ request.path }}{% if LANGUAGE_CODE != 'eo' %}&language=eo{% endif %}">
-                                {% trans "Translation mode" %}
-                                <span class="fa {% if LANGUAGE_CODE != 'eo' %}fa-toggle-on{% else %}fa-toggle-off{% endif %}"></span>
-                            </a>
-                        </li>
-                        <li><a target="_parent" href="https://kiwitcms.readthedocs.io/en/latest/contribution.html#translation">{% trans "Translation guide" %}</a></li>
-                    </ul>
-                </li>
-
-                <li class="dropdown">
-                    <a class="nav-item-iconic" id="horizontalDropdownMenuHelp" data-toggle="dropdown" aria-haspopup="true" aria-expanded="true">
-                        <span title="{% trans 'Help' %}" class="fa pficon-help"></span>
-                        <span class="caret"></span>
-                    </a>
-                    <ul class="dropdown-menu" aria-labelledby="horizontalDropdownMenuHelp">
-                        {% for link in SETTINGS.HELP_MENU_ITEMS %}
-                        <li><a href="{{ link.0 }}" target="_parent">{{ link.1 }}</a></li>
-                        {% endfor %}
-                        <li class="divider"></li>
-                        <li><a target="_parent" href="https://github.com/kiwitcms/kiwitcms/blob/master/CHANGELOG.rst#change-log">{% trans 'Version' %} {{ SETTINGS.KIWI_VERSION }}</a></li>
-                    </ul>
-                </li>
-
-                <li class="dropdown">
-                    <a href="#" class="dropdown-toggle" data-toggle="dropdown" id="user-menu">
-                        <span class="pficon pficon-user"></span>
-                        {% if user.is_authenticated %}{{ user }}{% else %}{% trans "Welcome Guest" %}{% endif %}
+                    <a href="#" class="dropdown-toggle cts-btn-create" data-toggle="dropdown">
+                        <span class="fa fa-plus"></span>
+                        <span class="hidden-xs">{% trans "Quick Create" %}</span>
                         <b class="caret"></b>
                     </a>
-                    <ul class="dropdown-menu">
-                    {% if user.is_authenticated %}
-                        <li>
-                            <a href="{% url "testruns-search" %}?default_tester={{ user.username }}" target="_parent">{% trans "My Test Runs" %}</a>
-                        </li>
-
-                        <li>
-                            <a href="{% url "plans-search" %}?author={{ user.username }}" target="_parent">{% trans "My Test Plans" %}</a>
-                        </li>
-
-                        <li class="divider"></li>
-
-                        <li>
-                            <a href="{% url "tcms-profile" user.pk %}" target="_parent">{% trans "My profile" %}</a>
-                        </li>
-
-                        <li>
-                            <a href="{% url "admin:password_change" %}" target="_parent">{% trans "Change password" %}</a>
-                        </li>
-
-                        <li>
-                            <a href="{% url "reset-user-email" user.pk %}">{% trans "Reset email address" %}</a>
-                        </li>
-
-                        <li class="divider"></li>
-
-                        <li>
-                            <a      href="{% url "tcms-logout" %}" id="logout_link">{% trans "Logout" %}</a>
-                            <form action="{% url "tcms-logout" %}" id="logout_form" method="post">{% csrf_token %}</form>
-                        </li>
-                    {% else %}
-                        <li>
-                            <a href="{% url "tcms-login" %}" target="_parent">{% trans "Login" %}</a>
-                        </li>
-
-                        {% if SETTINGS.REGISTRATION_ENABLED %}
-                        <li class="divider"></li>
-
-                        <li>
-                            <a href="{% url "tcms-register" %}" target="_parent">{% trans "Register" %}</a>
-                        </li>
+                    <ul class="dropdown-menu dropdown-menu-right">
+                        {% if "test_cases" in CBE_ALLOWED_TABS %}
+                        <li><a href="{% url 'testcases-new' %}" target="_parent"><span class="fa fa-check-square-o"></span> {% trans "New Test Case" %}</a></li>
                         {% endif %}
-                    {% endif %}
+                        {% if "test_plans" in CBE_ALLOWED_TABS %}
+                        <li><a href="{% url 'plans-new' %}" target="_parent"><span class="fa fa-sitemap"></span> {% trans "New Test Plan" %}</a></li>
+                        {% endif %}
+                        {% if "test_runs" in CBE_ALLOWED_TABS %}
+                        <li><a href="{% url 'testruns-new' %}" target="_parent"><span class="fa fa-play-circle-o"></span> {% trans "New Test Run" %}</a></li>
+                        {% endif %}
+                        {% if "bugs" in CBE_ALLOWED_TABS and "tcms.bugs.apps.AppConfig" in SETTINGS.INSTALLED_APPS %}
+                        <li><a href="{% url 'bugs-new' %}" target="_parent"><span class="fa fa-bug"></span> {% trans "New Bug" %}</a></li>
+                        {% endif %}
+                        {% if "test_cases" in CBE_ALLOWED_TABS %}
+                        <li class="divider"></li>
+                        <li><a href="{% url 'testcases-new' %}?open_import=1" target="_parent"><span class="fa fa-upload"></span> {% trans "Import Test Case" %}</a></li>
+                        {% endif %}
                     </ul>
                 </li>
-            </ul>
-        </div>
-    </nav>
+                {% endif %}
+
+                {% if "execution_workbench" in CBE_ALLOWED_TABS or "test_cases" in CBE_ALLOWED_TABS or "test_runs" in CBE_ALLOWED_TABS %}
+                <li class="dropdown cbe-notif-item">
+                    <a href="#" class="dropdown-toggle cbe-notif-trigger" id="cbe-pending-bell-btn" data-toggle="dropdown" title="{% trans 'Remaining Assigned Tests to Finish' %}">
+                        <span class="fa fa-bell"></span>
+                        {% if CBE_PENDING_TESTS.count > 0 %}
+                            <span class="cbe-notif-badge">{{ CBE_PENDING_TESTS.count }}</span>
+                        {% endif %}
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-right cbe-notif-dropdown" id="cbe-notif-dropdown">
+                        <div class="cbe-notif-head">
+                            <div>
+                                <strong>{% trans "Remaining Assigned Tests" %}</strong>
+                                <div class="cbe-notif-sub">{% trans "Assigned to you &amp; not finished yet" %}</div>
+                            </div>
+                            <span class="cbe-notif-pill">{{ CBE_PENDING_TESTS.count }}</span>
+                        </div>
+                        <div class="cbe-notif-list">
+                            {% for item in CBE_PENDING_TESTS.items %}
+                            <a href="{{ item.url }}" class="cbe-notif-row" target="_parent">
+                                <div class="cbe-notif-row-top">
+                                    <span class="cbe-notif-code">{{ item.code }}</span>
+                                    <span class="cbe-notif-status">{{ item.phase }} &bull; {{ item.status }}</span>
+                                </div>
+                                <div class="cbe-notif-title">{{ item.summary|truncatechars:64 }}</div>
+                            </a>
+                            {% empty %}
+                            <div class="cbe-notif-empty">
+                                <span class="fa fa-check-circle"></span>
+                                {% trans "All assigned testing is finished!" %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% if "execution_workbench" in CBE_ALLOWED_TABS %}
+                        <div class="cbe-notif-foot">
+                            <a href="{% url 'inventory-execute' %}" target="_parent">
+                                <span class="fa fa-play-circle"></span> {% trans "Open Execution Workbench" %}
+                            </a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </li>
+                {% endif %}
+            {% endif %}
+
+            <li class="cts-clock-item hidden-xs">
+                {% get_current_timezone as TIME_ZONE %}
+                <span id="clock" class="fa fa-clock-o" data-time-zone="{{ TIME_ZONE }}" title="{{ SERVER_TIME }} {{ TIME_ZONE }}">
+                    {{ SERVER_TIME|date:"G:i" }} {{ TIME_ZONE }}
+                </span>
+            </li>
+
+            <li class="dropdown">
+                <a href="#" class="dropdown-toggle cts-user-pill" data-toggle="dropdown" id="user-menu">
+                    <span class="cts-avatar-badge">
+                        {% if user.is_authenticated %}{{ user.username|slice:":1"|upper }}{% else %}G{% endif %}
+                    </span>
+                    <span class="hidden-xs">{% if user.is_authenticated %}{{ user }}{% else %}{% trans "Guest" %}{% endif %}</span>
+                    <b class="caret"></b>
+                </a>
+                <ul class="dropdown-menu dropdown-menu-right">
+                {% if user.is_authenticated %}
+                    {% if user|is_director and not CBE_HAS_TAB_RESTRICTION %}
+                    <li>
+                        <a href="{% url 'director-report' %}" target="_parent">{% trans "Director Executive Report" %}</a>
+                    </li>
+                    <li class="divider"></li>
+                    {% else %}
+                    {% if "test_runs" in CBE_ALLOWED_TABS %}
+                    <li>
+                        <a href="{% url "testruns-search" %}?default_tester={{ user.username }}" target="_parent">{% trans "My Test Runs" %}</a>
+                    </li>
+                    {% endif %}
+                    {% if "test_plans" in CBE_ALLOWED_TABS %}
+                    <li>
+                        <a href="{% url "plans-search" %}?author={{ user.username }}" target="_parent">{% trans "My Test Plans" %}</a>
+                    </li>
+                    {% endif %}
+                    <li class="divider"></li>
+                    <li>
+                        <a href="{% url "tcms-profile" user.pk %}" target="_parent">{% trans "My profile" %}</a>
+                    </li>
+                    <li>
+                        <a href="{% url "reset-user-email" user.pk %}">{% trans "Reset email address" %}</a>
+                    </li>
+                    {% endif %}
+                    <li>
+                        <a href="{% url "admin:password_change" %}" target="_parent">{% trans "Change password" %}</a>
+                    </li>
+                    <li class="divider"></li>
+                    <li>
+                        <form action="{% url "tcms-logout" %}" id="logout_form" method="post" class="cts-logout-form">
+                            {% csrf_token %}
+                            <button type="submit" id="logout_link" class="cts-logout-submit">
+                                <span class="fa fa-sign-out"></span> {% trans "Logout" %}
+                            </button>
+                        </form>
+                    </li>
+                {% else %}
+                    <li>
+                        <a href="{% url "tcms-login" %}" target="_parent">{% trans "Login" %}</a>
+                    </li>
+                    {% if SETTINGS.REGISTRATION_ENABLED %}
+                    <li class="divider"></li>
+                    <li>
+                        <a href="{% url "tcms-register" %}" target="_parent">{% trans "Register" %}</a>
+                    </li>
+                    {% endif %}
+                {% endif %}
+                </ul>
+            </li>
+        </ul>
+    </div>
+</header>
+
+<script>
+(function() {
+    var sidebar = document.getElementById('cts-sidebar');
+    var backdrop = document.getElementById('cts-sidebar-backdrop');
+    var openBtn = document.getElementById('cts-menu-toggle');
+    var closeBtn = document.getElementById('cts-sidebar-close');
+    function setOpen(val) {
+        if (!sidebar || !backdrop) return;
+        sidebar.classList.toggle('open', val);
+        backdrop.classList.toggle('open', val);
+    }
+    if (openBtn) openBtn.addEventListener('click', function() { setOpen(true); });
+    if (closeBtn) closeBtn.addEventListener('click', function() { setOpen(false); });
+    if (backdrop) backdrop.addEventListener('click', function() { setOpen(false); });
+})();
+</script>

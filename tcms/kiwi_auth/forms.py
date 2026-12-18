@@ -45,7 +45,7 @@ def send_confirmation_email_to(user, request, activation_key):
     mailto(
         template_name="email/confirm_registration.txt",
         recipients=[user.email],
-        subject=_("Please confirm your Kiwi TCMS account email address"),
+        subject=_("Please confirm your CBS Modernization account email address"),
         context={
             "user": user,
             "confirm_url": confirm_url,

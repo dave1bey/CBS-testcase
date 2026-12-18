@@ -7,19 +7,29 @@
 
 {% block contents %}
     <div class="container-fluid container-cards-pf">
+        {% trans "TestCase Health" as page_t %}
+        {% trans "Identify the most frequently failing test cases across your inventory." as page_s %}
+        {% include "include/page_banner.html" with title=page_t subtitle=page_s %}
+
         {% include "telemetry/include/filters.html" %}
 
-        <h2>{% trans "Most frequently failing test cases" %}</h2>
-        <table class="table table-bordered table-with-horizontal-scroll cell-border" id="test-case-health-table">
-            <thead>
-                <tr>
-                    <th class="header"> {% trans "Test Case" %}</th>
-                    <th class="header" style="min-width: 70px"> </th>
-                    <th class="header"> {% trans "Failed executions" %}</th>
-                    <th class="header"> {% trans "% of failed executions" %}</th>
-                </tr>
-            </thead>
-        </table>
+        <div class="panel panel-default cts-datatable-panel">
+            <div class="panel-heading cts-panel-heading">
+                <strong><span class="fa fa-heartbeat"></span> {% trans "Most frequently failing test cases" %}</strong>
+            </div>
+            <div class="panel-body table-responsive">
+                <table class="table table-bordered table-with-horizontal-scroll cell-border" id="test-case-health-table">
+                    <thead>
+                        <tr>
+                            <th class="header"> {% trans "Test Case" %}</th>
+                            <th class="header" style="min-width: 70px"> </th>
+                            <th class="header"> {% trans "Failed executions" %}</th>
+                            <th class="header"> {% trans "% of failed executions" %}</th>
+                        </tr>
+                    </thead>
+                </table>
+            </div>
+        </div>
     </div>
 
     <link rel="stylesheet" type="text/css" href="{% static 'telemetry/css/testing/test-case-health.css' %}"/>

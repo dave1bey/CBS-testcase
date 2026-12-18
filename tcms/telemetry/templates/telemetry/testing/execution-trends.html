@@ -7,28 +7,45 @@
 
 {% block contents %}
     <div class="container-fluid container-cards-pf main" data-total-key="{% trans 'TOTAL' %}">
+        {% trans "Execution Trends" as page_t %}
+        {% trans "Track positive, neutral, and negative execution outcomes across test runs over time." as page_s %}
+        {% include "include/page_banner.html" with title=page_t subtitle=page_s %}
+
         {% include "telemetry/include/filters.html" %}
 
-        <div class="passing-rate-summary">
-            <div class="kiwi-font-weight-bold kiwi-text-align-center">{% trans "TOTAL" %}: <span class="total"></span></div>
-            <div class="progress">
-                <div class="progress-bar progress-bar-success" role="progressbar"></div>
-                <div class="progress-bar progress-bar-remaining kiwi-color-black" role="progressbar"></div>
-                <div class="progress-bar progress-bar-danger" role="progressbar"></div>
+        <div class="panel panel-default" style="margin-bottom: 18px;">
+            <div class="panel-heading cts-panel-heading">
+                <strong><span class="fa fa-check-circle"></span> {% trans "Passing Rate Summary" %}</strong>
             </div>
-            <div class="progress-description" style="display: flex; justify-content: space-between; max-width:100%">
-                <div>
-                    <span class="pficon pficon-ok"></span><strong>{% trans "Positive" %}: <span class="positive"></span></strong>
+            <div class="panel-body passing-rate-summary">
+                <div class="kiwi-font-weight-bold kiwi-text-align-center">{% trans "TOTAL" %}: <span class="total"></span></div>
+                <div class="progress" style="margin: 12px 0;">
+                    <div class="progress-bar progress-bar-success" role="progressbar"></div>
+                    <div class="progress-bar progress-bar-remaining kiwi-color-black" role="progressbar"></div>
+                    <div class="progress-bar progress-bar-danger" role="progressbar"></div>
                 </div>
-                <div>
-                    <span class="pficon pficon-unknown"></span><strong>{% trans "Neutral" %}: <span class="neutral"></span></strong>
-                </div>
-                <div>
-                    <span class="pficon pficon-error-circle-o"></span><strong>{% trans "Negative" %}: <span class="negative"></span></strong>
+                <div class="progress-description" style="display: flex; justify-content: space-between; max-width:100%">
+                    <div>
+                        <span class="pficon pficon-ok"></span> <strong>{% trans "Positive" %}: <span class="positive"></span></strong>
+                    </div>
+                    <div>
+                        <span class="pficon pficon-unknown"></span> <strong>{% trans "Neutral" %}: <span class="neutral"></span></strong>
+                    </div>
+                    <div>
+                        <span class="pficon pficon-error-circle-o"></span> <strong>{% trans "Negative" %}: <span class="negative"></span></strong>
+                    </div>
                 </div>
             </div>
         </div>
-        <div id="chart"></div>
+
+        <div class="panel panel-default">
+            <div class="panel-heading cts-panel-heading">
+                <strong><span class="fa fa-line-chart"></span> {% trans "Execution Trend Chart" %}</strong>
+            </div>
+            <div class="panel-body">
+                <div id="chart"></div>
+            </div>
+        </div>
     </div>
 
     <script src="{% static 'c3/c3.min.js' %}"></script>

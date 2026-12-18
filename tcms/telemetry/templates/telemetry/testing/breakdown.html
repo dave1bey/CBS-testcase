@@ -7,37 +7,56 @@
 
 {% block contents %}
     <div class="container-fluid container-cards-pf">
+        {% trans "Testing Breakdown" as page_t %}
+        {% trans "Analyze automated vs manual coverage, priorities, and categories across your test inventory." as page_s %}
+        {% include "include/page_banner.html" with title=page_t subtitle=page_s %}
+
         {% include "telemetry/include/filters.html" %}
 
-        <div class="col-md-3 kiwi-text-align-center">
-            <div id="total-count"></div>
-            <label> {% trans "Total" %} </label>
+        <div class="cts-telemetry-3col">
+            <div class="panel panel-default cts-panel">
+                <div class="panel-heading cts-panel-heading">
+                    <strong><span class="fa fa-cogs"></span> {% trans "Automation Ratio" %}</strong>
+                </div>
+                <div class="panel-body kiwi-text-align-center">
+                    <div id="total-count" class="cts-kpi-value" style="margin-bottom: 4px;"></div>
+                    <label class="cts-row-meta">{% trans "Total" %}</label>
 
-            <div class="progress automated-manual-bar">
-                <div class="progress-bar automated-bar" role="progressbar"></div>
-                <div class="progress-bar progress-bar-warning manual-bar" role="progressbar"></div>
+                    <div class="progress automated-manual-bar" style="margin: 14px 0;">
+                        <div class="progress-bar automated-bar" role="progressbar"></div>
+                        <div class="progress-bar progress-bar-warning manual-bar" role="progressbar"></div>
+                    </div>
+
+                    <div class="bar-legend">
+                        <div style="align-items: center; display: flex;">
+                            <div class="progress-bar"></div>
+                            <div class="automated-legend-text">{% trans "Automated" %}</div>
+                        </div>
+                        <div style="align-items: center; display: flex;">
+                            <div class="progress-bar-warning"></div>
+                            <div class="manual-legend-text">{% trans "Manual" %}</div>
+                        </div>
+                    </div>
+                </div>
             </div>
 
-            <div class="bar-legend">
-                <div style="align-items: center; display: flex;">
-                    <div class="progress-bar"></div>
-                    <div class="automated-legend-text">{% trans "Automated" %}</div>
+            <div class="panel panel-default cts-panel">
+                <div class="panel-heading cts-panel-heading">
+                    <strong><span class="fa fa-flag"></span> {% trans "Priorities" %}</strong>
                 </div>
-                <div style="align-items: center; display: flex;">
-                    <div class="progress-bar-warning"></div>
-                    <div class="manual-legend-text">{% trans "Manual" %}</div>
+                <div class="panel-body kiwi-text-align-center">
+                    <div id="priorities-chart"></div>
                 </div>
             </div>
-        </div>
 
-        <div class="col-md-4 kiwi-text-align-center">
-            <strong>{% trans "Priorities" %}</strong>
-            <div id="priorities-chart"></div>
-        </div>
-
-        <div class="col-md-4 kiwi-text-align-center">
-            <strong>{% trans "Categories" %}</strong>
-            <div id="categories-chart"></div>
+            <div class="panel panel-default cts-panel">
+                <div class="panel-heading cts-panel-heading">
+                    <strong><span class="fa fa-tags"></span> {% trans "Categories" %}</strong>
+                </div>
+                <div class="panel-body kiwi-text-align-center">
+                    <div id="categories-chart"></div>
+                </div>
+            </div>
         </div>
     </div>
 

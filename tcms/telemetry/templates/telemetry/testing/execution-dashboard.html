@@ -11,29 +11,40 @@
          data-trans-no-records-found="{% trans 'No records found' %}"
          data-trans-x-records-found="{% trans 'Found _TOTAL_ records' %}"
     >
+        {% trans "Execution Dashboard" as page_t %}
+        {% trans "Filter and review individual test execution results across builds, runs, and assignees." as page_s %}
+        {% include "include/page_banner.html" with title=page_t subtitle=page_s %}
+
         {% include "telemetry/include/filters.html" with extra_filter_fields="telemetry/include/filters-execution-dashboard.html" %}
 
-        <table class="table table-striped table-bordered table-hover" id="resultsTable">
-            <thead>
-                <tr>
-                    <th>{% trans "ID" %}</th>
-                    <th>{% trans "Summary" %}</th>
-                    <th>{% trans "Priority" %}</th>
-                    <th>{% trans "Automated" %}</th>
-                    <th>{% trans "Status" %}</th>
-                    <th>{% trans "Product" %}</th>
-                    <th>{% trans "Build" %}</th>
-                    <th>{% trans "Components" %}</th>
+        <div class="panel panel-default cts-datatable-panel">
+            <div class="panel-heading cts-panel-heading">
+                <strong><span class="fa fa-tachometer"></span> {% trans "Execution Results" %}</strong>
+            </div>
+            <div class="panel-body table-responsive">
+                <table class="table table-striped table-hover" id="resultsTable">
+                    <thead>
+                        <tr>
+                            <th>{% trans "ID" %}</th>
+                            <th>{% trans "Summary" %}</th>
+                            <th>{% trans "Priority" %}</th>
+                            <th>{% trans "Automated" %}</th>
+                            <th>{% trans "Status" %}</th>
+                            <th>{% trans "Product" %}</th>
+                            <th>{% trans "Build" %}</th>
+                            <th>{% trans "Components" %}</th>
 
-                    <th>{% trans "Default tester" %}/{% trans "TC" %}</th>
-                    <th>{% trans "Default tester" %}/{% trans "TR" %}</th>
+                            <th>{% trans "Default tester" %}/{% trans "TC" %}</th>
+                            <th>{% trans "Default tester" %}/{% trans "TR" %}</th>
 
-                    <th>{% trans "Assignee" %}</th>
-                    <th style="white-space: nowrap">{% trans "Tested by" %}</th>
-                    <th>{% trans "Started at" %}</th>
-                    <th>{% trans "Finished at" %}</th>
-                </tr>
-            </thead>
-        </table>
+                            <th>{% trans "Assignee" %}</th>
+                            <th style="white-space: nowrap">{% trans "Tested by" %}</th>
+                            <th>{% trans "Started at" %}</th>
+                            <th>{% trans "Finished at" %}</th>
+                        </tr>
+                    </thead>
+                </table>
+            </div>
+        </div>
     </div>
 {% endblock %}

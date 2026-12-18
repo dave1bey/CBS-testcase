@@ -1,0 +1,26 @@
+<div class="panel panel-default cts-panel cts-chart-card">
+    <div class="panel-heading cts-panel-heading">
+        <strong><span class="fa {{ icon|default:'fa-bar-chart' }}"></span> {{ title }}</strong>
+        {% if subtitle %}<span class="cts-row-meta">{{ subtitle }}</span>{% endif %}
+    </div>
+    <div class="panel-body">
+        {% if items %}
+        <div class="cts-vbar-chart">
+            {% for item in items %}
+            <div class="cts-vbar-col" title="{{ item.label }}: {{ item.count }} ({{ item.pct }}%)">
+                <div class="cts-vbar-count">{{ item.count }}</div>
+                <div class="cts-vbar-track">
+                    <div class="cts-vbar-fill" style="height: {{ item.rel_pct }}%; background: {{ item.color }};"></div>
+                </div>
+                <div class="cts-vbar-label" title="{{ item.label }}">{{ item.label|truncatechars:14 }}</div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="cts-empty-state cts-empty-compact">
+            <span class="fa fa-bar-chart cts-empty-icon"></span>
+            <div class="cts-empty-title">{{ empty_text|default:"No data recorded yet" }}</div>
+        </div>
+        {% endif %}
+    </div>
+</div>

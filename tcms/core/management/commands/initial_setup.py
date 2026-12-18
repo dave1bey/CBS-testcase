@@ -7,7 +7,7 @@ from django.db import DEFAULT_DB_ALIAS, connections
 
 
 class Command(BaseCommand):
-    help = "Performs initial setup of *NEW* Kiwi TCMS installation."
+    help = "Performs initial setup of *NEW* CTS installation."
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -30,7 +30,7 @@ class Command(BaseCommand):
         self.stdout.write("\n3. Setting the domain name:")
         domain = os.environ.get("KIWI_TENANTS_DOMAIN")
         if not domain:
-            domain = input("Enter Kiwi TCMS domain: ")  # nosec
+            domain = input("Enter CTS domain: ")  # nosec
         call_command(
             "set_domain", verbosity=verbosity, database=database, domain=domain
         )

@@ -1,0 +1,298 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% load static %}
+
+{% block title %}{% trans "Admin User Tab Access Control" %} - {% trans "CBS Modernization" %}{% endblock %}
+
+{% block body_class %}cards-pf{% endblock %}
+
+{% block contents %}
+<div class="container-fluid container-cards-pf cts-admin-tabs-page">
+    <!-- Executive Obsidian-Plum Hero -->
+    <section class="cts-adm-hero">
+        <div class="cts-adm-hero-top">
+            <div class="cts-adm-hero-id">
+                <div class="cts-adm-hero-badge">
+                    <span class="fa fa-sliders"></span> {% trans "ADMINISTRATOR GOVERNANCE & ACCESS MATRIX" %}
+                </div>
+                <h1 class="cts-adm-hero-title">{% trans "User Tab & Module Access Control" %}</h1>
+                <p class="cts-adm-hero-sub">
+                    {% trans "Decide exactly which portal tabs each user can view and enter — such as Test Plans only, Test Cases only, Execution Workbench, or Executive Reports." %}
+                </p>
+            </div>
+            <div class="cts-adm-hero-actions">
+                <a href="{% url 'admin-users-router' %}" class="cts-adm-btn cts-adm-btn-gold">
+                    <span class="fa fa-users"></span> {% trans "Manage Users" %}
+                </a>
+                <a href="{% url 'admin-groups-router' %}" class="cts-adm-btn cts-adm-btn-glass">
+                    <span class="fa fa-shield"></span> {% trans "Groups & Roles" %}
+                </a>
+                <a href="{% url 'admin:index' %}" class="cts-adm-btn cts-adm-btn-glass">
+                    <span class="fa fa-cog"></span> {% trans "System Admin" %}
+                </a>
+            </div>
+        </div>
+
+        <div class="cts-adm-kpi-strip">
+            <div class="cts-adm-kpi">
+                <span class="cts-adm-kpi-val">{{ stats.total_users }}</span>
+                <span class="cts-adm-kpi-lbl">{% trans "Total Accounts" %}</span>
+            </div>
+            <div class="cts-adm-kpi is-gold">
+                <span class="cts-adm-kpi-val">{{ stats.restricted_users }}</span>
+                <span class="cts-adm-kpi-lbl">{% trans "Custom Tab Rules" %}</span>
+            </div>
+            <div class="cts-adm-kpi">
+                <span class="cts-adm-kpi-val">{{ stats.unrestricted_users }}</span>
+                <span class="cts-adm-kpi-lbl">{% trans "Default Role Access" %}</span>
+            </div>
+            <div class="cts-adm-kpi">
+                <span class="cts-adm-kpi-val">{{ stats.total_tabs }}</span>
+                <span class="cts-adm-kpi-lbl">{% trans "Controlled Tabs" %}</span>
+            </div>
+        </div>
+    </section>
+
+    <div class="cts-adm-workspace">
+        <!-- Left User Directory Panel -->
+        <aside class="cts-adm-directory-card">
+            <div class="cts-adm-card-header">
+                <div>
+                    <h3><span class="fa fa-address-book-o"></span> {% trans "Select User" %}</h3>
+                    <p>{% trans "Click a user to configure allowed tabs" %}</p>
+                </div>
+            </div>
+
+            <form method="get" action="{% url 'admin-tab-access' %}" class="cts-adm-user-search">
+                {% if selected_user %}
+                <input type="hidden" name="user" value="{{ selected_user.pk }}">
+                {% endif %}
+                <div class="cts-adm-search-wrap">
+                    <span class="fa fa-search"></span>
+                    <input type="text" name="q" value="{{ search_q }}" placeholder="{% trans 'Filter username or name...' %}" class="cts-adm-search-input">
+                    <button type="submit" class="cts-adm-search-btn">{% trans "Find" %}</button>
+                </div>
+            </form>
+
+            <div class="cts-adm-user-list">
+                {% for row in user_rows %}
+                <a href="{% url 'admin-tab-access' %}?user={{ row.obj.pk }}{% if search_q %}&q={{ search_q|urlencode }}{% endif %}" class="cts-adm-user-item {% if row.is_selected %}is-selected{% endif %}">
+                    <div class="cts-adm-avatar">{{ row.obj.username|slice:":1"|upper }}</div>
+                    <div class="cts-adm-user-meta">
+                        <div class="cts-adm-username">
+                            {{ row.obj.username }}
+                            {% if not row.obj.is_active %}
+                            <span class="cts-adm-inactive">{% trans "Inactive" %}</span>
+                            {% endif %}
+                        </div>
+                        <div class="cts-adm-user-sub">
+                            {% if row.obj.get_full_name %}{{ row.obj.get_full_name }} &bull; {% endif %}
+                            {% if row.groups %}{{ row.groups|join:", " }}{% else %}{% trans "No Group" %}{% endif %}
+                        </div>
+                    </div>
+                    <span class="cts-adm-mode-pill is-{{ row.mode_badge }}">{{ row.mode_label }}</span>
+                </a>
+                {% empty %}
+                <div class="cts-adm-empty">{% trans "No users match this filter." %}</div>
+                {% endfor %}
+            </div>
+        </aside>
+
+        <!-- Right Permissions Configuration Matrix -->
+        <section class="cts-adm-matrix-card">
+            {% if selected_user %}
+            <div class="cts-adm-matrix-header">
+                <div class="cts-adm-selected-banner">
+                    <div class="cts-adm-avatar is-lg">{{ selected_user.username|slice:":1"|upper }}</div>
+                    <div>
+                        <div class="cts-adm-eyebrow">{% trans "CONFIGURING WORKSPACE VISIBILITY FOR" %}</div>
+                        <h2 class="cts-adm-selected-name">
+                            {{ selected_user.username }}
+                            {% if selected_user.get_full_name %}
+                            <span class="cts-adm-fullname">({{ selected_user.get_full_name }})</span>
+                            {% endif %}
+                        </h2>
+                        <div class="cts-adm-selected-tags">
+                            {% if selected_user.is_superuser %}
+                            <span class="cts-adm-tag is-superuser"><span class="fa fa-star"></span> {% trans "Superuser" %}</span>
+                            {% elif selected_is_restricted %}
+                            <span class="cts-adm-tag is-restricted"><span class="fa fa-lock"></span> {% trans "Custom Tab Restriction Active" %}</span>
+                            {% elif selected_is_director %}
+                            <span class="cts-adm-tag is-director"><span class="fa fa-line-chart"></span> {% trans "Director Read-Only Default" %}</span>
+                            {% else %}
+                            <span class="cts-adm-tag is-full"><span class="fa fa-unlock"></span> {% trans "All Tabs Enabled" %}</span>
+                            {% endif %}
+                            <span class="cts-adm-tag is-counter">
+                                <span class="fa fa-check-square-o"></span>
+                                <span id="cts-selected-tabs-count">{{ selected_allowed|length }} / {{ stats.total_tabs }}</span> {% trans "Selected" %}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                {% if not selected_user.is_superuser %}
+                <div class="cts-adm-presets-bar">
+                    <span class="cts-adm-preset-label"><span class="fa fa-magic"></span> {% trans "Quick Presets:" %}</span>
+                    {% for preset in presets %}
+                    <form method="post" action="{% url 'admin-tab-access' %}" class="cts-adm-inline-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="target_user_id" value="{{ selected_user.pk }}">
+                        <input type="hidden" name="action" value="apply_preset">
+                        <input type="hidden" name="preset_key" value="{{ preset.key }}">
+                        <button type="submit" class="cts-adm-preset-btn">
+                            {{ preset.label }} <span class="cts-adm-preset-cnt">{{ preset.count }}</span>
+                        </button>
+                    </form>
+                    {% endfor %}
+                    <form method="post" action="{% url 'admin-tab-access' %}" class="cts-adm-inline-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="target_user_id" value="{{ selected_user.pk }}">
+                        <input type="hidden" name="action" value="reset">
+                        <button type="submit" class="cts-adm-preset-btn is-reset">
+                            <span class="fa fa-refresh"></span> {% trans "Reset to Default" %}
+                        </button>
+                    </form>
+                </div>
+                {% endif %}
+            </div>
+
+            {% if selected_user.is_superuser %}
+            <div class="cts-adm-superuser-notice">
+                <span class="fa fa-shield"></span>
+                <div>
+                    <strong>{% trans "Superuser Account Protected" %}</strong>
+                    <p>{% trans "Superuser accounts automatically retain unrestricted access to all CBE tabs and System Administration so they can never lock themselves out." %}</p>
+                </div>
+            </div>
+            {% else %}
+            <form method="post" action="{% url 'admin-tab-access' %}" class="cts-adm-matrix-form">
+                {% csrf_token %}
+                <input type="hidden" name="target_user_id" value="{{ selected_user.pk }}">
+                <input type="hidden" name="action" value="save">
+
+                <div class="cts-adm-mode-switcher">
+                    <label class="cts-adm-mode-option">
+                        <input type="radio" name="access_mode" id="cts-mode-restricted" value="restricted" {% if selected_is_restricted %}checked{% endif %}>
+                        <div class="cts-adm-mode-box">
+                            <span class="fa fa-sliders"></span>
+                            <div>
+                                <strong>{% trans "Custom Tab Restriction" %}</strong>
+                                <small>{% trans "Only tabs checked below appear in the sidebar and can be opened by this user." %}</small>
+                            </div>
+                        </div>
+                    </label>
+                    <label class="cts-adm-mode-option">
+                        <input type="radio" name="access_mode" id="cts-mode-all" value="all" {% if not selected_is_restricted %}checked{% endif %}>
+                        <div class="cts-adm-mode-box">
+                            <span class="fa fa-globe"></span>
+                            <div>
+                                <strong>{% trans "All Tabs Allowed (Default Role)" %}</strong>
+                                <small>{% trans "Remove custom restriction and restore standard role navigation for this user." %}</small>
+                            </div>
+                        </div>
+                    </label>
+                </div>
+
+                <div class="cts-adm-bulk-row">
+                    <button type="button" class="cts-adm-bulk-btn" data-global-toggle="all">
+                        <span class="fa fa-check-circle-o"></span> {% trans "Select All Tabs" %}
+                    </button>
+                    <button type="button" class="cts-adm-bulk-btn" data-global-toggle="none">
+                        <span class="fa fa-times-circle-o"></span> {% trans "Clear All Tabs" %}
+                    </button>
+                </div>
+
+                <div id="cts-tabs-matrix-wrap" class="cts-tabs-matrix-wrap {% if not selected_is_restricted %}is-all-mode{% endif %}">
+                    {% for grp in grouped_tabs %}
+                    <div class="cts-tab-group-card" id="cts-tab-grp-{{ forloop.counter }}">
+                        <div class="cts-tab-group-head">
+                            <div>
+                                <h4>{{ grp.name }}</h4>
+                                <span>{{ grp.description }}</span>
+                            </div>
+                            <div class="cts-tab-group-actions">
+                                <button type="button" class="cts-grp-mini-btn" data-group-toggle="all" data-group-target="cts-tab-grp-{{ forloop.counter }}">{% trans "All" %}</button>
+                                <button type="button" class="cts-grp-mini-btn" data-group-toggle="none" data-group-target="cts-tab-grp-{{ forloop.counter }}">{% trans "None" %}</button>
+                            </div>
+                        </div>
+                        <div class="cts-tab-toggle-grid">
+                            {% for tab in grp.tabs %}
+                            <label class="cts-tab-toggle-card {% if tab.is_checked %}is-active{% endif %}">
+                                <input type="checkbox" name="allowed_tabs" value="{{ tab.key }}" class="cts-tab-toggle-input" {% if tab.is_checked %}checked{% endif %}>
+                                <div class="cts-tab-toggle-icon">
+                                    <span class="{{ tab.icon }}"></span>
+                                </div>
+                                <div class="cts-tab-toggle-body">
+                                    <strong>{{ tab.label }}</strong>
+                                    <small>{{ tab.description }}</small>
+                                </div>
+                                <div class="cts-tab-switch" aria-hidden="true">
+                                    <span class="cts-tab-switch-knob"></span>
+                                </div>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <div class="cts-adm-save-footer">
+                    <div class="cts-adm-notes-field">
+                        <label for="cts-tab-notes">{% trans "Administrator Note (Optional)" %}</label>
+                        <input id="cts-tab-notes" type="text" name="notes" value="{{ selected_notes }}" maxlength="255" placeholder="{% trans 'e.g., Retail Tester restricted to Test Plans & Test Cases for UAT1' %}">
+                    </div>
+                    <button type="submit" class="cts-adm-save-btn">
+                        <span class="fa fa-check"></span> {% trans "Save User Tab Permissions" %}
+                    </button>
+                </div>
+            </form>
+            {% endif %}
+            {% else %}
+            <div class="cts-adm-empty">{% trans "No users found in the system." %}</div>
+            {% endif %}
+        </section>
+    </div>
+
+    <!-- Recent Tab Access Governance Log -->
+    <section class="cts-adm-audit-card">
+        <div class="cts-adm-card-header">
+            <div>
+                <h3><span class="fa fa-history"></span> {% trans "Recent Tab Permission Changes" %}</h3>
+                <p>{% trans "Every permission update is recorded automatically for CBE IT Audit compliance." %}</p>
+            </div>
+        </div>
+        {% if recent_logs %}
+        <div class="cts-adm-audit-table-wrap">
+            <table class="cts-adm-audit-table">
+                <thead>
+                    <tr>
+                        <th>{% trans "When" %}</th>
+                        <th>{% trans "Administrator" %}</th>
+                        <th>{% trans "Previous" %}</th>
+                        <th>{% trans "Updated" %}</th>
+                        <th>{% trans "Details" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in recent_logs %}
+                    <tr>
+                        <td>{{ log.created_at|date:"Y-m-d H:i" }}</td>
+                        <td><strong>{% if log.actor %}{{ log.actor.username }}{% else %}System{% endif %}</strong></td>
+                        <td><span class="cts-adm-pill-old">{{ log.from_status|default:"-" }}</span></td>
+                        <td><span class="cts-adm-pill-new">{{ log.to_status|default:"-" }}</span></td>
+                        <td>{{ log.notes }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="cts-adm-empty">{% trans "No tab access changes recorded yet." %}</div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/admin_tabs.js' %}?v=cts1"></script>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% load i18n %}
+<div class="cts-page-banner no-print">
+    <div>
+        <div class="cts-dash-eyebrow">{% trans "የኢትዮጵያ ንግድ ባንክ • COMMERCIAL BANK OF ETHIOPIA — CBS MODERNIZATION" %}</div>
+        <h1 class="cts-inv-title">{{ title }}</h1>
+        {% if subtitle %}<p class="cts-inv-subtitle">{{ subtitle }}</p>{% endif %}
+    </div>
+    {% if action_url and action_label %}
+    <div>
+        <a href="{{ action_url }}" class="btn btn-primary">
+            <span class="fa {{ action_icon|default:'fa-plus' }}"></span> {{ action_label }}
+        </a>
+    </div>
+    {% endif %}
+</div>

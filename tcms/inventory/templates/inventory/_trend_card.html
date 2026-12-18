@@ -1,0 +1,44 @@
+<div class="panel panel-default cts-panel cts-chart-card">
+    <div class="panel-heading cts-panel-heading">
+        <strong><span class="fa {{ icon|default:'fa-line-chart' }}"></span> {{ title }}</strong>
+        {% if subtitle %}<span class="cts-row-meta">{{ subtitle }}</span>{% endif %}
+    </div>
+    <div class="panel-body">
+        {% if chart.points %}
+        <div class="cts-trend-wrap">
+            <svg viewBox="0 0 560 150" class="cts-trend-svg" preserveAspectRatio="none" role="img" aria-label="{{ title }}">
+                <defs>
+                    <linearGradient id="ctsTrendFill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#531459" stop-opacity="0.32"/>
+                        <stop offset="65%" stop-color="#c59b27" stop-opacity="0.16"/>
+                        <stop offset="100%" stop-color="#ffffff" stop-opacity="0.02"/>
+                    </linearGradient>
+                </defs>
+                <line x1="24" y1="16" x2="536" y2="16" stroke="#efe9fa" stroke-width="1"/>
+                <line x1="24" y1="68" x2="536" y2="68" stroke="#efe9fa" stroke-width="1"/>
+                <line x1="24" y1="120" x2="536" y2="120" stroke="#dfd5f3" stroke-width="1.2"/>
+                <polygon points="{{ chart.area_points }}" fill="url(#ctsTrendFill)"/>
+                <polyline points="{{ chart.polyline }}" fill="none" stroke="#531459" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                {% for pt in chart.points %}
+                <circle cx="{{ pt.x }}" cy="{{ pt.y }}" r="4.5" fill="#c59b27" stroke="#ffffff" stroke-width="2">
+                    <title>{{ pt.label }}: {{ pt.count }} case(s)</title>
+                </circle>
+                {% endfor %}
+            </svg>
+            <div class="cts-trend-labels">
+                {% for pt in chart.points %}
+                <div class="cts-trend-tick">
+                    <span class="cts-trend-num">{{ pt.count }}</span>
+                    <span class="cts-trend-day">{{ pt.label }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% else %}
+        <div class="cts-empty-state cts-empty-compact">
+            <span class="fa fa-line-chart cts-empty-icon"></span>
+            <div class="cts-empty-title">{{ empty_text|default:"No activity recorded yet" }}</div>
+        </div>
+        {% endif %}
+    </div>
+</div>

@@ -7,6 +7,10 @@
 
 {% block contents %}
 <div class="container-fluid container-cards-pf">
+    {% trans "Clone Test Case" as banner_title %}
+    {% trans "Duplicate selected test cases and choose target test plans." as banner_subtitle %}
+    {% include "include/page_banner.html" with title=banner_title subtitle=banner_subtitle %}
+    <div class="panel panel-default cts-panel" style="padding: 20px;">
     <form class="form-horizontal" method="post" action="{% url "testcases-clone" %}">
         {% csrf_token %}
 
@@ -46,5 +50,6 @@
             </div>
         </div>
     </form>
+    </div>
 </div><!-- /container -->
 {% endblock %}

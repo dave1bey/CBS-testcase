@@ -1,0 +1,348 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Import & Export" %}{% endblock %}
+
+{% block contents %}
+<div class="container-fluid container-cards-pf cts-inventory-page">
+    {% trans "Bulk Excel & CSV Import / Export" as title_txt %}
+    {% trans "Download the pre-configured Excel Template with CBE dropdowns, preview/map columns, and populate every Test Case field automatically." as sub_txt %}
+    {% include "inventory/_subnav.html" with active_inv="import_export" inv_title=title_txt inv_subtitle=sub_txt %}
+
+    {% if preview_active %}
+    <div class="panel panel-default cts-panel" style="margin-bottom: 20px; border-top: 4px solid #531459;">
+        <div class="panel-heading cts-panel-heading">
+            <strong>
+                <span class="fa fa-columns"></span>
+                {% trans "Verify Column Mapping Before Importing:" %} {{ preview_filename }} ({{ preview_row_count }} {% trans "row(s)" %})
+            </strong>
+            <form method="post" style="display: inline;">
+                {% csrf_token %}
+                <input type="hidden" name="import_mode" value="cancel_preview">
+                <button type="submit" class="btn btn-default btn-xs">{% trans "Cancel" %}</button>
+            </form>
+        </div>
+        <div class="panel-body">
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="import_mode" value="confirm_mapping">
+                <input type="hidden" name="import_type" value="{{ preview_import_type|default:'standard' }}">
+                <input type="hidden" name="default_department" value="{{ selected_default_department|default:'' }}">
+                <input type="hidden" name="default_remark" value="{{ selected_default_remark|default:'' }}">
+                <input type="hidden" name="default_product" value="{{ selected_default_product }}">
+                <input type="hidden" name="default_plan" value="{{ selected_default_plan }}">
+
+                <p class="cts-row-meta" style="margin-bottom: 12px;">
+                    {% trans "Each Excel/CSV column below is automatically matched to the target CBS Modernization Test Case field that will be populated on import. Adjust any dropdown if needed." %}
+                </p>
+
+                <div class="table-responsive" style="margin-bottom: 16px;">
+                    <table class="table table-hover cts-table">
+                        <thead>
+                            <tr>
+                                <th>{% trans "Excel Column Header" %}</th>
+                                <th>{% trans "Sample Value (Row 2)" %}</th>
+                                <th>{% trans "Populates CBS Modernization Field" %}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for col in preview_columns %}
+                            <tr>
+                                <td><strong>{{ col.raw_header }}</strong></td>
+                                <td><span class="cts-row-meta">{{ col.sample|default:"-" }}</span></td>
+                                <td style="min-width: 260px;">
+                                    <select name="map_col_{{ col.index }}" class="form-control input-sm">
+                                        {% for key, label in importable_fields %}
+                                            <option value="{{ key }}" {% if col.mapped_field == key %}selected{% endif %}>{{ label }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                {% if preview_rows %}
+                <h4 style="margin: 12px 0 8px;">{% trans "First Rows Preview" %}</h4>
+                <div class="table-responsive" style="margin-bottom: 16px;">
+                    <table class="table table-bordered cts-table">
+                        <thead>
+                            <tr>
+                                {% for hdr in preview_headers %}
+                                <th>{{ hdr }}</th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in preview_rows %}
+                            <tr>
+                                {% for val in row %}
+                                <td>{{ val|default:"-" }}</td>
+                                {% endfor %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% endif %}
+
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <span class="fa fa-check-circle"></span> {% trans "Confirm & Populate" %} {{ preview_row_count }} {% trans "Test Case(s)" %}
+                </button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+    <div id="cbe-inventory-import" class="panel panel-default cts-panel" style="margin-bottom: 20px; border-top: 4px solid #c59b27;">
+        <div class="panel-heading cts-panel-heading">
+            <strong>
+                <span class="fa fa-magic" style="color: #c59b27;"></span>
+                {% trans "Import Excel Type 1: CBE Test Case Inventory (Auto System Test Case No.)" %}
+            </strong>
+            <div class="cts-export-inline">
+                <a href="{% url 'inventory-template' %}?format=xlsx&style=cbe_inventory" class="btn btn-primary btn-xs">
+                    <span class="fa fa-download"></span> {% trans "CBE Inventory Template (.xlsx)" %}
+                </a>
+                <a href="{% url 'inventory-template' %}?format=csv&style=cbe_inventory" class="btn btn-default btn-xs">
+                    <span class="fa fa-file-text-o"></span> {% trans "CBE Inventory CSV" %}
+                </a>
+            </div>
+        </div>
+        <div class="panel-body">
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                <input type="hidden" name="import_type" value="cbe_inventory">
+                <div class="row" style="margin-bottom: 14px;">
+                    <div class="col-md-3 col-sm-12" style="margin-bottom: 10px;">
+                        <label>{% trans "1. CBE Department (Required)" %} <span style="color:#be123c;">*</span></label>
+                        <select name="default_department" class="form-control" required>
+                            <option value="">{% trans "-- Select Department First --" %}</option>
+                            {% for key, label in department_choices %}
+                                <option value="{{ key }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                        <p class="help-block" style="margin-bottom: 0;">{% trans "System generates unique CBE-RBB / CBE-FT / CBE-CR / CBE-IBD Test Case IDs automatically." %}</p>
+                    </div>
+                    <div class="col-md-3 col-sm-12" style="margin-bottom: 10px;">
+                        <label>{% trans "2. Test Plan (Required)" %} <span style="color:#be123c;">*</span></label>
+                        <select name="default_plan" class="form-control" required>
+                            <option value="">{% trans "-- Select Test Plan First --" %}</option>
+                            {% for tp in test_plans %}
+                                <option value="{{ tp.pk }}">{{ tp.plan_code|default:tp.pk }}: {{ tp.name }}</option>
+                            {% endfor %}
+                        </select>
+                        <p class="help-block" style="margin-bottom: 0;">{% trans "All imported cases are linked automatically to this Test Plan." %}</p>
+                    </div>
+                    <div class="col-md-2 col-sm-12" style="margin-bottom: 10px;">
+                        <label>{% trans "3. Responsible / Default Tester" %}</label>
+                        <select name="default_tester_id" class="form-control">
+                            <option value="">{% trans "-- Optional --" %}</option>
+                            {% for u in authors %}
+                                <option value="{{ u.pk }}">{{ u.username }}{% if u.get_full_name %} ({{ u.get_full_name }}){% endif %}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2 col-sm-12" style="margin-bottom: 10px;">
+                        <label>{% trans "4. Special Tag (Remark)" %}</label>
+                        <input type="text" name="default_remark" class="form-control" placeholder="e.g. UAT-Batch-01">
+                    </div>
+                    <div class="col-md-2 col-sm-12" style="margin-bottom: 10px;">
+                        <label>{% trans "5. Upload Excel (.xlsx / .csv)" %} <span style="color:#be123c;">*</span></label>
+                        <input type="file" name="import_file" accept=".xlsx,.xlsm,.csv" class="form-control" required>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                    <button type="submit" name="import_mode" value="direct" class="btn btn-primary btn-lg">
+                        <span class="fa fa-check-circle"></span> {% trans "Import & Register System IDs" %}
+                    </button>
+                    <button type="submit" name="import_mode" value="preview" class="btn btn-default btn-lg">
+                        <span class="fa fa-columns"></span> {% trans "Preview & Map Columns" %}
+                    </button>
+                    {% if perms.testcases.delete_testcase %}
+                    <button type="submit" name="import_mode" value="delete_from_excel" formnovalidate class="btn btn-danger btn-lg">
+                        <span class="fa fa-trash"></span> {% trans "Delete Cases in Excel" %}
+                    </button>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="cts-panels-grid" style="margin-bottom: 20px;">
+        <div class="panel panel-default cts-panel">
+            <div class="panel-heading cts-panel-heading">
+                <strong><span class="fa fa-upload"></span> {% trans "Import Excel Type 2: Full / CBE T24 Update (.xlsx / .csv)" %}</strong>
+                <div class="cts-export-inline">
+                    <a href="{% url 'inventory-template' %}?format=xlsx&style=cbe_t24" class="btn btn-primary btn-xs">
+                        <span class="fa fa-table"></span> {% trans "CBE T24 Format (.xlsx)" %}
+                    </a>
+                    <a href="{% url 'inventory-template' %}?format=xlsx" class="btn btn-default btn-xs">
+                        <span class="fa fa-file-excel-o"></span> {% trans "Full Template (.xlsx)" %}
+                    </a>
+                    <a href="{% url 'inventory-template' %}?format=csv" class="btn btn-default btn-xs">
+                        <span class="fa fa-file-text-o"></span> {% trans "CSV Template" %}
+                    </a>
+                </div>
+            </div>
+            <div class="panel-body">
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <input type="hidden" name="import_type" value="standard">
+                    <div class="form-group">
+                        <label>{% trans "Select Spreadsheet File (.xlsx or .csv)" %}</label>
+                        <input type="file" name="import_file" accept=".xlsx,.xlsm,.csv" class="form-control" required>
+                        <p class="help-block">
+                            {% trans "All 20 columns from the Excel Template & Exported Workbooks are automatically populated on import. Matching Test Case Code in the same Product updates existing records." %}
+                        </p>
+                    </div>
+                    <div class="form-group">
+                        <label>{% trans "Default Product (used if 'Product' column is blank)" %}</label>
+                        <select name="default_product" class="form-control">
+                            <option value="">{% trans "Auto-select or create 'CBE Core Inventory'" %}</option>
+                            {% for p in products %}
+                                <option value="{{ p.pk }}">{{ p.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>{% trans "Link Imported Cases to Test Plan (used if 'Test Plan' column is blank)" %}</label>
+                        <select name="default_plan" class="form-control">
+                            <option value="">{% trans "-- Do not link to a Test Plan --" %}</option>
+                            {% for tp in test_plans %}
+                                <option value="{{ tp.pk }}">{{ tp.plan_code|default:tp.pk }}: {{ tp.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                        <button type="submit" name="import_mode" value="direct" class="btn btn-primary btn-lg">
+                            <span class="fa fa-cloud-upload"></span> {% trans "Import & Populate Now" %}
+                        </button>
+                        <button type="submit" name="import_mode" value="preview" class="btn btn-default btn-lg">
+                            <span class="fa fa-columns"></span> {% trans "Preview & Map Columns" %}
+                        </button>
+                        {% if perms.testcases.delete_testcase %}
+                        <button type="submit" name="import_mode" value="delete_from_excel" formnovalidate class="btn btn-danger btn-lg">
+                            <span class="fa fa-trash"></span> {% trans "Delete Cases in Excel" %}
+                        </button>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="panel panel-default cts-panel">
+            <div class="panel-heading cts-panel-heading">
+                <strong><span class="fa fa-download"></span> {% trans "Export Test Case Inventory" %}</strong>
+                <span class="cts-badge-pill">{{ total_cases }}</span>
+            </div>
+            <div class="panel-body">
+                <form method="get" action="{% url 'inventory-export' %}">
+                    <div class="cts-filter-grid cts-filter-two">
+                        <div>
+                            <label>{% trans "Product" %}</label>
+                            <select name="product" class="form-control">
+                                <option value="">{% trans "All Products" %}</option>
+                                {% for p in products %}
+                                    <option value="{{ p.pk }}">{{ p.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label>{% trans "Channel" %}</label>
+                            <select name="channel" class="form-control">
+                                <option value="">{% trans "All Channels" %}</option>
+                                {% for key, label in channel_choices %}
+                                    <option value="{{ key }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label>{% trans "Risk Level" %}</label>
+                            <select name="risk_level" class="form-control">
+                                <option value="">{% trans "All Risks" %}</option>
+                                {% for key, label in risk_choices %}
+                                    <option value="{{ key }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label>{% trans "Approval Status" %}</label>
+                            <select name="approval_status" class="form-control">
+                                <option value="">{% trans "All Approvals" %}</option>
+                                {% for key, label in approval_choices %}
+                                    <option value="{{ key }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div style="margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap;">
+                        <button type="submit" name="format" value="pdf" class="btn btn-primary btn-lg">
+                            <span class="fa fa-file-pdf-o"></span> {% trans "Export CBE Official PDF (.pdf)" %}
+                        </button>
+                        <a href="{% url 'inventory-export' %}?format=xlsx&style=cbe_t24" class="btn btn-default btn-lg">
+                            <span class="fa fa-table"></span> {% trans "Export CBE T24 Format (.xlsx)" %}
+                        </a>
+                        <button type="submit" name="format" value="xlsx" class="btn btn-default btn-lg">
+                            <span class="fa fa-file-excel-o"></span> {% trans "Download Full Excel (.xlsx)" %}
+                        </button>
+                        <button type="submit" name="format" value="csv" class="btn btn-default btn-lg">
+                            <span class="fa fa-file-text-o"></span> {% trans "Download CSV" %}
+                        </button>
+                    </div>
+                </form>
+
+                <hr>
+                <h4>{% trans "Recent Import Activity" %}</h4>
+                {% if recent_imports %}
+                <ul class="cts-audit-mini">
+                    {% for log in recent_imports %}
+                    <li>
+                        <strong>{{ log.actor.username|default:"system" }}</strong>: {{ log.notes }}
+                        <span class="cts-row-meta">({{ log.created_at|date:"Y-m-d H:i" }})</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="cts-row-meta">{% trans "No bulk imports recorded yet." %}</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="panel panel-default cts-panel">
+        <div class="panel-heading cts-panel-heading">
+            <strong><span class="fa fa-table"></span> {% trans "Excel Template Columns & Populated Fields Specification" %}</strong>
+            <a href="{% url 'inventory-template' %}?format=xlsx" class="btn btn-primary btn-xs">
+                <span class="fa fa-download"></span> {% trans "Download Excel Template" %}
+            </a>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover cts-table">
+                <thead>
+                    <tr>
+                        <th>{% trans "Excel Column Header" %}</th>
+                        <th>{% trans "Target Field Populated" %}</th>
+                        <th>{% trans "Input Type" %}</th>
+                        <th>{% trans "Notes & Allowed Values" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for col_header, field_key, req_type, desc in column_guide %}
+                    <tr>
+                        <td><strong>{{ col_header }}</strong></td>
+                        <td><span class="cts-code-chip">{{ field_key }}</span></td>
+                        <td>
+                            <span class="cts-pill {% if req_type == 'Required' %}cts-risk-critical{% else %}cts-pill-soft{% endif %}">
+                                {{ req_type }}
+                            </span>
+                        </td>
+                        <td>{{ desc }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

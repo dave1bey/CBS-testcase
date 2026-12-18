@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% load static %}
+{% block title %}{% trans "Executive Analytics & QA Sign-Off" %}{% endblock %}
+
+{% block contents %}
+<div class="container-fluid container-cards-pf cts-inventory-page">
+    {% trans "Executive Inventory Analytics & QA Sign-Off" as title_txt %}
+    {% trans "Visual CBE statistics, bar & donut graphs across every dimension, and printable QA Sign-Off report." as sub_txt %}
+    {% include "inventory/_subnav.html" with active_inv="analytics" inv_title=title_txt inv_subtitle=sub_txt %}
+
+    <div class="cts-print-header only-print">
+        <img src="{% static 'images/cbe_logo.png' %}" alt="CBE Logo" style="height: 52px;">
+        <div>
+            <h2>የኢትዮጵያ ንግድ ባንክ • COMMERCIAL BANK OF ETHIOPIA — CBS MODERNIZATION TEST CASE SIGN-OFF REPORT</h2>
+            <p>Generated: {{ generated_at|date:"Y-m-d H:i" }} | Prepared by: {{ user.get_full_name|default:user.username }}</p>
+        </div>
+    </div>
+
+    <div class="panel panel-default no-print" style="margin-bottom: 18px;">
+        <div class="panel-heading cts-panel-heading">
+            <strong><span class="fa fa-sliders"></span> {% trans "Report Scope & Actions" %}</strong>
+            <div class="cts-export-inline">
+                <button type="button" onclick="window.print()" class="btn btn-primary btn-xs">
+                    <span class="fa fa-print"></span> {% trans "Print / Save PDF Sign-Off" %}
+                </button>
+                <a href="{% url 'inventory-export' %}?format=xlsx{% if query_string %}&{{ query_string }}{% endif %}" class="btn btn-default btn-xs">
+                    <span class="fa fa-file-excel-o"></span> {% trans "Export Excel Report" %}
+                </a>
+            </div>
+        </div>
+        <div class="panel-body">
+            <form method="get" class="cts-filter-grid">
+                <div>
+                    <label>{% trans "Product" %}</label>
+                    <select name="product" class="form-control">
+                        <option value="">{% trans "All Products" %}</option>
+                        {% for p in products %}
+                            <option value="{{ p.pk }}" {% if filters.product == p.pk|stringformat:"i" %}selected{% endif %}>{{ p.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label>{% trans "Channel" %}</label>
+                    <select name="channel" class="form-control">
+                        <option value="">{% trans "All Channels" %}</option>
+                        {% for key, label in channel_choices %}
+                            <option value="{{ key }}" {% if filters.channel == key %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label>{% trans "Approval Status" %}</label>
+                    <select name="approval_status" class="form-control">
+                        <option value="">{% trans "All Approvals" %}</option>
+                        {% for key, label in approval_choices %}
+                            <option value="{{ key }}" {% if filters.approval_status == key %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="cts-filter-actions">
+                    <button type="submit" class="btn btn-primary">{% trans "Update Report" %}</button>
+                    <a href="{% url 'inventory-analytics' %}" class="btn btn-default">{% trans "Reset" %}</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="cts-kpi-grid">
+        <div class="cts-kpi-card">
+            <div class="cts-kpi-icon"><span class="fa fa-list-alt"></span></div>
+            <div>
+                <div class="cts-kpi-value">{{ total_cases }}</div>
+                <div class="cts-kpi-label">{% trans "Total Inventory Cases" %}</div>
+            </div>
+        </div>
+        <div class="cts-kpi-card">
+            <div class="cts-kpi-icon cts-kpi-icon-gold"><span class="fa fa-check-circle"></span></div>
+            <div>
+                <div class="cts-kpi-value">{{ approved_pct }}%</div>
+                <div class="cts-kpi-label">{% trans "Approved" %} ({{ approved_cases }})</div>
+            </div>
+        </div>
+        <div class="cts-kpi-card">
+            <div class="cts-kpi-icon"><span class="fa fa-shield"></span></div>
+            <div>
+                <div class="cts-kpi-value">{{ regulatory_cases }}</div>
+                <div class="cts-kpi-label">{% trans "Regulatory / NBE" %} ({{ regulatory_pct }}%)</div>
+            </div>
+        </div>
+        <div class="cts-kpi-card">
+            <div class="cts-kpi-icon cts-kpi-icon-gold"><span class="fa fa-line-chart"></span></div>
+            <div>
+                <div class="cts-kpi-value">{{ pass_rate }}%</div>
+                <div class="cts-kpi-label">{% trans "Execution Pass Rate" %} ({{ total_execs }})</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="cts-panels-grid" style="margin-bottom: 20px;">
+        {% trans "Approval Readiness Graph" as t1 %}
+        {% trans "Cases" as c1 %}
+        {% include "inventory/_donut_card.html" with title=t1 chart=approval_donut center_label=c1 icon="fa-check-circle" %}
+
+        {% trans "Test Execution Status Graph" as t2 %}
+        {% trans "Executions" as c2 %}
+        {% include "inventory/_donut_card.html" with title=t2 chart=exec_donut center_label=c2 icon="fa-play-circle" %}
+    </div>
+
+    <div class="cts-panels-grid" style="margin-bottom: 20px;">
+        {% trans "Inventory by Product / System (Bar Graph)" as t3 %}
+        {% include "inventory/_vbar_card.html" with title=t3 items=product_bars icon="fa-cubes" %}
+
+        {% trans "Risk Level Distribution (Bar Graph)" as t4 %}
+        {% include "inventory/_vbar_card.html" with title=t4 items=risk_bars icon="fa-exclamation-triangle" %}
+    </div>
+
+    <div class="cts-panels-grid" style="margin-bottom: 20px;">
+        {% trans "CBE Departments Coverage (Bar Graph)" as t_dept %}
+        {% include "inventory/_vbar_card.html" with title=t_dept items=department_bars icon="fa-building" %}
+
+        {% trans "Banking Modules Breakdown" as t5 %}
+        {% include "inventory/_hbar_card.html" with title=t5 items=module_bars icon="fa-university" %}
+    </div>
+
+    <div class="cts-panels-grid" style="margin-bottom: 20px;">
+        {% trans "Channel Coverage Breakdown" as t6 %}
+        {% include "inventory/_hbar_card.html" with title=t6 items=channel_bars icon="fa-exchange" %}
+
+        {% trans "Priority Distribution (Bar Graph)" as t7 %}
+        {% include "inventory/_vbar_card.html" with title=t7 items=priority_bars icon="fa-flag" %}
+    </div>
+
+    <div class="cts-panels-grid" style="margin-bottom: 20px;">
+        {% trans "Test Case Status Breakdown" as t8 %}
+        {% include "inventory/_hbar_card.html" with title=t8 items=case_status_bars icon="fa-tasks" %}
+    </div>
+
+    <div class="cts-panels-grid" style="margin-bottom: 20px;">
+        {% trans "Regulatory & Compliance Mix" as t9 %}
+        {% trans "Cases" as c9 %}
+        {% include "inventory/_donut_card.html" with title=t9 chart=compliance_donut center_label=c9 icon="fa-shield" %}
+
+        {% trans "Automation vs Manual Coverage" as t10 %}
+        {% trans "Cases" as c10 %}
+        {% include "inventory/_donut_card.html" with title=t10 chart=automation_donut center_label=c10 icon="fa-cogs" %}
+    </div>
+
+    <div style="margin-bottom: 20px;">
+        {% trans "14-Day Test Case Inventory Growth Trend" as t11 %}
+        {% trans "New cases added per day" as sub11 %}
+        {% include "inventory/_trend_card.html" with title=t11 subtitle=sub11 chart=trend_chart icon="fa-line-chart" %}
+    </div>
+
+    <div class="cts-signoff-box only-print">
+        <div><strong>Prepared By (QA Analyst):</strong> _______________________ &nbsp;&nbsp; Date: _____________</div>
+        <div><strong>Reviewed By (QA Lead):</strong> _______________________ &nbsp;&nbsp; Date: _____________</div>
+        <div><strong>Approved By (CBE Release / Business Owner):</strong> _______________________ &nbsp;&nbsp; Date: _____________</div>
+    </div>
+</div>
+{% endblock %}

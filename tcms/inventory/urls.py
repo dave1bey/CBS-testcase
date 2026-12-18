@@ -1,0 +1,77 @@
+from django.urls import re_path
+
+from tcms.inventory import views
+
+urlpatterns = [
+    re_path(r"^$", views.InventoryExplorerView.as_view(), name="inventory-explorer"),
+    re_path(
+        r"^import-export/$",
+        views.InventoryImportExportView.as_view(),
+        name="inventory-import-export",
+    ),
+    re_path(
+        r"^export/$",
+        views.InventoryExportDownloadView.as_view(),
+        name="inventory-export",
+    ),
+    re_path(
+        r"^template/$",
+        views.InventoryTemplateDownloadView.as_view(),
+        name="inventory-template",
+    ),
+    re_path(
+        r"^workflow/$",
+        views.InventoryWorkflowView.as_view(),
+        name="inventory-workflow",
+    ),
+    re_path(
+        r"^analytics/$",
+        views.InventoryAnalyticsView.as_view(),
+        name="inventory-analytics",
+    ),
+    re_path(
+        r"^director/$",
+        views.DirectorReportView.as_view(),
+        name="director-report",
+    ),
+    re_path(
+        r"^director/export/$",
+        views.DirectorReportPdfExportView.as_view(),
+        name="director-report-pdf",
+    ),
+    re_path(
+        r"^catalog/$",
+        views.InventoryCatalogView.as_view(),
+        name="inventory-catalog",
+    ),
+    re_path(
+        r"^traceability/$",
+        views.InventoryTraceabilityView.as_view(),
+        name="inventory-traceability",
+    ),
+    re_path(
+        r"^releases/$",
+        views.InventoryReleasesView.as_view(),
+        name="inventory-releases",
+    ),
+    re_path(
+        r"^execute/$",
+        views.InventoryExecuteView.as_view(),
+        name="inventory-execute",
+    ),
+    re_path(
+        r"^audit/$",
+        views.InventoryAuditView.as_view(),
+        name="inventory-audit",
+    ),
+    re_path(
+        r"^coverage-gaps/$",
+        views.InventoryCoverageGapsView.as_view(),
+        name="inventory-gaps",
+    ),
+    re_path(
+        r"^admin-tabs/$",
+        views.AdminUserTabAccessView.as_view(),
+        name="admin-tab-access",
+    ),
+]

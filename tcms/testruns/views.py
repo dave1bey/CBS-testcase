@@ -1,10 +1,13 @@
 # -*- coding: utf-8 -*-
 
+from django.contrib import messages
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import permission_required
 from django.core.exceptions import ObjectDoesNotExist
-from django.http import HttpResponseRedirect
+from django.http import HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
 from django.views.generic import DetailView
@@ -14,8 +17,9 @@ from guardian.decorators import permission_required as object_permission_require
 
 from tcms.core.contrib.linkreference.forms import LinkReferenceForm
 from tcms.core.forms import SimpleCommentForm
-from tcms.testcases.models import BugSystem, TestCase, TestCasePlan, TestCaseStatus
-from tcms.testplans.models import TestPlan
+from tcms.management.models import Build
+from tcms.testcases.models import BugSystem, Category, TestCase, TestCasePlan, TestCaseStatus
+from tcms.testplans.models import RegisteredTestType, TestPlan
 from tcms.testruns.forms import NewRunForm, SearchRunForm
 from tcms.testruns.models import (
     Environment,
@@ -23,6 +27,65 @@ from tcms.testruns.models import (
     TestExecutionStatus,
     TestRun,
 )
+
+User = get_user_model()
+
+
+def _resolve_default_build_for_plan(test_plan):
+    if not test_plan or not test_plan.product_version_id:
+        return None
+    build = (
+        Build.objects.filter(
+            version_id=test_plan.product_version_id,
+            is_active=True,
+        )
+        .order_by("-pk")
+        .first()
+    )
+    if build is None:
+        build, _ = Build.objects.get_or_create(
+            name="unspecified",
+            version_id=test_plan.product_version_id,
+            defaults={"is_active": True},
+        )
+    return build
+
+
+def _run_form_extra_context():
+    plans = list(
+        TestPlan.objects.filter(is_active=True)
+        .select_related("product", "product_version", "author")
+        .order_by("-pk")
+    )
+    plan_options = []
+    for p in plans:
+        default_build = (
+            Build.objects.filter(version_id=p.product_version_id, is_active=True)
+            .order_by("-pk")
+            .first()
+        )
+        plan_options.append(
+            {
+                "id": p.pk,
+                "plan_code": p.plan_code or f"TP-{p.pk}",
+                "name": p.name,
+                "test_type": p.test_type or "functional",
+                "department": p.department or "retail_banking",
+                "product_id": p.product_id,
+                "default_build_id": default_build.pk if default_build else "",
+                "default_build_name": default_build.name if default_build else "Auto-create",
+                "author_email": p.author.email if p.author_id else "",
+            }
+        )
+    return {
+        "next_run_code": TestRun.generate_next_run_code(),
+        "available_plans": plan_options,
+        "registered_test_types": RegisteredTestType.get_dropdown_pairs(),
+        "functional_phases": TestRun.FUNCTIONAL_PHASE_CHOICES,
+        "technical_phases": TestRun.TECHNICAL_PHASE_CHOICES,
+        "execution_phases": TestRun.EXECUTION_PHASE_CHOICES,
+        "active_users": User.objects.filter(is_active=True).order_by("username"),
+    }
 
 
 @method_decorator(permission_required("testruns.add_testrun"), name="dispatch")
@@ -43,19 +106,33 @@ class NewTestRunView(View):
         )
 
         test_plan = TestPlan.objects.filter(pk=plan_id).first()
+        plan_type = getattr(test_plan, "test_type", None) or "functional"
+        default_phase = TestRun.normalize_execution_phase("", plan_type)
         if not form_initial:
             form_initial = {
+                "run_code": TestRun.generate_next_run_code(),
                 "summary": f"Test run for {test_plan.name}" if test_plan else "",
-                "manager": test_plan.author.email if test_plan else "",
+                "manager": test_plan.author.email if test_plan else request.user.email,
                 "default_tester": request.user.email,
                 "notes": "",
                 "plan": plan_id,
+                "test_type": plan_type,
+                "execution_phase": default_phase,
             }
+        else:
+            form_initial = dict(form_initial)
+            form_initial.setdefault("run_code", TestRun.generate_next_run_code())
+            form_initial.setdefault("test_type", plan_type)
+            form_initial.setdefault(
+                "execution_phase",
+                TestRun.normalize_execution_phase("", form_initial["test_type"]),
+            )
 
         form = NewRunForm(initial=form_initial, request=request)
         form.populate(plan_id)
 
         context_data = {
+            **_run_form_extra_context(),
             "plan_id": plan_id,  # used for UI conditionals
             "test_cases": test_cases,
             "form": form,
@@ -65,8 +142,30 @@ class NewTestRunView(View):
         return render(request, self.template_name, context_data)
 
     def post(self, request):
-        form = NewRunForm(data=request.POST, request=request)
-        form.populate(request.POST.get("plan"))
+        post_data = request.POST.copy()
+        plan_val = post_data.get("plan")
+        test_plan = TestPlan.objects.filter(pk=plan_val).first() if plan_val and str(plan_val).isdigit() else None
+        if test_plan and not post_data.get("build"):
+            default_build = _resolve_default_build_for_plan(test_plan)
+            if default_build:
+                post_data["build"] = str(default_build.pk)
+        if test_plan and not (post_data.get("test_type") or "").strip():
+            post_data["test_type"] = test_plan.test_type or "functional"
+        if not (post_data.get("summary") or "").strip() and (
+            request.FILES.get("run_excel_file") or test_plan
+        ):
+            phase_lbl = TestRun.normalize_execution_phase(
+                post_data.get("execution_phase"),
+                post_data.get("test_type") or "functional",
+            )
+            post_data["summary"] = (
+                f"{phase_lbl} - {test_plan.name}"
+                if test_plan
+                else f"CBE {phase_lbl} Test Run"
+            )
+
+        form = NewRunForm(data=post_data, request=request)
+        form.populate(post_data.get("plan"))
 
         if form.is_valid():
             test_run = form.save()
@@ -96,6 +195,29 @@ class NewTestRunView(View):
                 )
                 loop += 1
 
+            excel_file = request.FILES.get("run_excel_file")
+            if excel_file:
+                from tcms.inventory.utils import import_executions_for_run_from_file
+
+                created_execs, updated_execs, import_errors = (
+                    import_executions_for_run_from_file(
+                        excel_file, test_run, request.user
+                    )
+                )
+                messages.success(
+                    request,
+                    _(
+                        f"Imported {created_execs} new and {updated_execs} updated execution(s) from Excel into {test_run.run_code}."
+                    ),
+                )
+                for err in import_errors[:3]:
+                    messages.warning(request, err)
+
+            if request.POST.get("next_action") == "execute":
+                return HttpResponseRedirect(
+                    f"{reverse('inventory-execute')}?run_id={test_run.pk}"
+                )
+
             return HttpResponseRedirect(
                 reverse(
                     "testruns-get",
@@ -106,13 +228,14 @@ class NewTestRunView(View):
             )
 
         test_cases = (
-            TestCase.objects.filter(pk__in=request.POST.getlist("case"))
+            TestCase.objects.filter(pk__in=post_data.getlist("case"))
             .select_related("author", "case_status", "category", "priority")
             .order_by("pk")
         )
 
         context_data = {
-            "plan_id": request.POST.get("plan"),
+            **_run_form_extra_context(),
+            "plan_id": post_data.get("plan"),
             "test_cases": test_cases,
             "form": form,
             "disabled_cases": get_disabled_test_cases_count(test_cases),
@@ -160,6 +283,16 @@ class SearchTestRunView(TemplateView):
 
         return {
             "form": form,
+            "available_plans": TestPlan.objects.filter(is_active=True)
+            .select_related("product")
+            .order_by("-pk"),
+            "registered_test_types": RegisteredTestType.get_dropdown_pairs(),
+            "execution_phases": TestRun.EXECUTION_PHASE_CHOICES,
+            "categories": Category.objects.select_related("product")
+            .exclude(name="--default--")
+            .order_by("name"),
+            "department_choices": TestCase.DEPARTMENT_CHOICES,
+            "active_users": User.objects.filter(is_active=True).order_by("username"),
         }
 
 
@@ -249,14 +382,104 @@ class EditTestRunView(UpdateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        context.update(_run_form_extra_context())
         context["plan_id"] = self.object.plan
         return context
 
     def get_initial(self):
         return {
+            "run_code": self.object.run_code or TestRun.generate_next_run_code(),
+            "test_type": self.object.test_type or "functional",
+            "execution_phase": self.object.execution_phase or "UAT 1",
             "manager": self.object.manager,
             "default_tester": self.object.default_tester,
+            "approved_by": self.object.approved_by,
         }
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        excel_file = self.request.FILES.get("run_excel_file")
+        if excel_file:
+            from tcms.inventory.utils import import_executions_for_run_from_file
+
+            created_execs, updated_execs, import_errors = (
+                import_executions_for_run_from_file(
+                    excel_file, self.object, self.request.user
+                )
+            )
+            messages.success(
+                self.request,
+                _(
+                    f"Imported {created_execs} new and {updated_execs} updated execution(s) from Excel into {self.object.run_code}."
+                ),
+            )
+            for err in import_errors[:3]:
+                messages.warning(self.request, err)
+        if self.request.POST.get("next_action") == "execute":
+            return HttpResponseRedirect(
+                f"{reverse('inventory-execute')}?run_id={self.object.pk}"
+            )
+        return response
+
+
+@method_decorator(permission_required("testruns.view_testrun"), name="dispatch")
+class NextRunCodeView(View):
+    def get(self, request):
+        return JsonResponse({"run_code": TestRun.generate_next_run_code()})
+
+
+@method_decorator(permission_required("testruns.change_testrun"), name="dispatch")
+class ApproveTestRunView(View):
+    http_method_names = ["post"]
+
+    def post(self, request, pk):
+        test_run = get_object_or_404(TestRun, pk=pk)
+        approver_val = (request.POST.get("approved_by") or "").strip()
+        approver = None
+        if approver_val.isdigit():
+            approver = User.objects.filter(pk=int(approver_val), is_active=True).first()
+        elif approver_val:
+            approver = User.objects.filter(
+                username__iexact=approver_val, is_active=True
+            ).first()
+        test_run.approved_by = approver or request.user
+        test_run.approved_at = timezone.now()
+        test_run.save()
+        messages.success(
+            request,
+            _(
+                f"{test_run.run_code or f'TR-{test_run.pk}'} approved by {test_run.approved_by.username}."
+            ),
+        )
+        return HttpResponseRedirect(reverse("testruns-get", args=[test_run.pk]))
+
+
+@method_decorator(permission_required("testruns.change_testexecution"), name="dispatch")
+class ImportTestRunExcelView(View):
+    http_method_names = ["post"]
+
+    def post(self, request, pk):
+        test_run = get_object_or_404(TestRun, pk=pk)
+        excel_file = request.FILES.get("run_excel_file")
+        if not excel_file:
+            messages.error(request, _("Please attach an Excel or CSV file to import."))
+        else:
+            from tcms.inventory.utils import import_executions_for_run_from_file
+
+            created_execs, updated_execs, import_errors = (
+                import_executions_for_run_from_file(
+                    excel_file, test_run, request.user
+                )
+            )
+            messages.success(
+                request,
+                _(
+                    f"Imported {created_execs} new and {updated_execs} updated execution(s) into {test_run.run_code}."
+                ),
+            )
+            for err in import_errors[:3]:
+                messages.warning(request, err)
+        return HttpResponseRedirect(reverse("testruns-get", args=[test_run.pk]))
 
 
 @method_decorator(permission_required("testruns.add_testrun"), name="dispatch")

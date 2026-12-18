@@ -18,121 +18,126 @@
     data-trans-x-records-found="{% trans 'Found _TOTAL_ records' %}"
     data-trans-no-testplans-selected="{% trans 'No rows selected! Please select at least one!'%}"
 >
-    <form class="form-horizontal" method="get">
-        {% csrf_token %}
+    <div class="cbe-detail-hero">
+        <div style="flex: 1; min-width: 260px;">
+            <div class="cbe-detail-eyebrow">{% trans "የኢትዮጵያ ንግድ ባንክ • COMMERCIAL BANK OF ETHIOPIA — CBS MODERNIZATION TEST PLAN" %}</div>
+            <h1 class="cbe-detail-title"><span class="fa fa-sitemap" style="color: #f3d27a;"></span> {% trans "Test Plans Directory & Search" %}</h1>
+            <p class="cbe-hero-sub">{% trans "Filter Test Plans strictly by ID, Name, Author, Amount of Test Cases, Supposed Finish Date, and Attached status." %}</p>
+        </div>
+        <div class="cbe-detail-hero-actions no-print">
+            <a href="{% url 'plans-export' %}?format=pdf" class="btn btn-default">
+                <span class="fa fa-file-pdf-o"></span> {% trans "Export CBE PDF" %}
+            </a>
+            <a href="{% url 'plans-export' %}?format=xlsx" class="btn btn-default">
+                <span class="fa fa-file-excel-o"></span> {% trans "Export CBE Excel" %}
+            </a>
+            {% if perms.testplans.add_testplan %}
+            <a href="{% url 'plans-new' %}" class="btn btn-primary">
+                <span class="fa fa-plus-circle"></span> {% trans "New Test Plan" %}
+            </a>
+            {% endif %}
+        </div>
+    </div>
 
-        <div class="form-group">
-            <label class="col-md-1 col-lg-1" for="id_name">{% trans "Name" %}</label>
-            <div class="col-md-3 col-lg-3">
-                <input id="id_name" type="text" class="form-control" placeholder="{% trans 'Test plan name' %}"
-                    value="{{ form.name.value|default:'' }}">
-            </div>
+    <div class="cbe-card">
+        <div class="cbe-card-head">
+            <h2 class="cbe-card-title">
+                <span class="fa fa-filter"></span>
+                {% trans "Filter Test Plans" %}
+            </h2>
+            <span class="cbe-card-tag">{% trans "ID • Name • Author • Case Count • Finish Date • Attached" %}</span>
+        </div>
+        <div class="cbe-card-body">
+            <form method="get" id="plan-search-form">
+                {% csrf_token %}
 
-            <label class="col-md-1 col-lg-1">{% trans "Created" %}</label>
-            <div class="col-md-3 col-lg-3">
-                <div class="input-group date-time-picker-pf">
-                    <span class="input-group-addon">{% trans "Before" %}</span>
-                    <input type="text" class="form-control" id="id_before">
-                    <span class="input-group-addon">
-                        <span class="fa fa-calendar"></span>
-                    </span>
+                <div class="row" style="margin-bottom: 14px;">
+                    <div class="col-md-4 col-sm-12" style="margin-bottom: 10px;">
+                        <label class="cbe-field-label" for="id_plan_code">{% trans "Test Plan ID" %}</label>
+                        <input id="id_plan_code" type="text" class="form-control cbe-input" placeholder="{% trans 'e.g. TP-RBB-001, TP-FT-001, or ID...' %}"
+                            value="{{ request.GET.plan_code|default:'' }}">
+                    </div>
 
-                    <span class="input-group-addon">{% trans "After" %}</span>
-                    <input type="text" class="form-control" id="id_after">
-                    <span class="input-group-addon">
-                        <span class="fa fa-calendar"></span>
-                    </span>
+                    <div class="col-md-4 col-sm-12" style="margin-bottom: 10px;">
+                        <label class="cbe-field-label" for="id_name">{% trans "Test Plan Name" %}</label>
+                        <input id="id_name" type="text" class="form-control cbe-input" placeholder="{% trans 'Search by test plan name...' %}"
+                            value="{{ form.name.value|default:'' }}">
+                    </div>
+
+                    <div class="col-md-4 col-sm-12" style="margin-bottom: 10px;">
+                        <label class="cbe-field-label" for="id_author">{% trans "Author" %}</label>
+                        <input id="id_author" type="text" list="cbe-plan-author-suggestions" class="form-control cbe-input" placeholder="{% trans 'Type or select author username...' %}"
+                            value="{{ form.author.value|default:'' }}">
+                        <datalist id="cbe-plan-author-suggestions">
+                        {% for u in author_users %}
+                            <option value="{{ u.username }}">{% if u.get_full_name %}{{ u.get_full_name }} ({{ u.username }}){% else %}{{ u.username }}{% endif %}</option>
+                        {% endfor %}
+                        </datalist>
+                    </div>
                 </div>
-            </div>
 
-            <label class="col-md-1 col-lg-1" for="id_active">{% trans "Active" %}</label>
-            <div class="col-md-3 col-lg-3">
-                <input class="bootstrap-switch" id="id_active" type="checkbox"
-                    checked data-on-text="{% trans 'Yes' %}" data-off-text="{% trans 'No' %}"
-                    value="{{ form.is_active.value }}">
-            </div>
+                <div class="row" style="margin-bottom: 16px;">
+                    <div class="col-md-4 col-sm-12" style="margin-bottom: 10px;">
+                        <label class="cbe-field-label">{% trans "Amount of Test Cases" %}</label>
+                        <div class="input-group">
+                            <span class="input-group-addon">{% trans "Min" %}</span>
+                            <input id="id_min_cases" type="number" min="0" step="1" class="form-control cbe-input" placeholder="0">
+                            <span class="input-group-addon">{% trans "Max" %}</span>
+                            <input id="id_max_cases" type="number" min="0" step="1" class="form-control cbe-input" placeholder="Any">
+                        </div>
+                    </div>
+
+                    <div class="col-md-5 col-sm-12" style="margin-bottom: 10px;">
+                        <label class="cbe-field-label">{% trans "Supposed Finish Date" %}</label>
+                        <div class="input-group">
+                            <span class="input-group-addon">{% trans "From" %}</span>
+                            <input id="id_finish_after" type="date" class="form-control cbe-input">
+                            <span class="input-group-addon">{% trans "To" %}</span>
+                            <input id="id_finish_before" type="date" class="form-control cbe-input">
+                        </div>
+                    </div>
+
+                    <div class="col-md-3 col-sm-12" style="margin-bottom: 10px;">
+                        <label class="cbe-field-label" for="id_has_attachments">{% trans "Attached Files" %}</label>
+                        <select id="id_has_attachments" class="form-control cbe-input">
+                            <option value="">{% trans "All (With or Without Attached)" %}</option>
+                            <option value="yes">{% trans "With Attached Files Only" %}</option>
+                            <option value="no">{% trans "Without Attached Files" %}</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                    <button id="btn_search" type="submit" class="btn btn-primary btn-lg cbe-btn-save">
+                        <span class="fa fa-search"></span> {% trans "Search" %}
+                    </button>
+                    <button id="btn_reset_plan_search" type="button" class="btn btn-default cbe-btn-cancel">
+                        <span class="fa fa-refresh"></span> {% trans "Clear Filters" %}
+                    </button>
+                </div>
+            </form>
         </div>
-
-        <div class="form-group">
-            <label class="col-md-1 col-lg-1" for="id_product">{% trans "Product" %}</label>
-            <div class="col-md-3 col-lg-3">
-                <select class="form-control selectpicker" id="id_product">
-                    <option value="">----------</option>
-                {% for option in form.product.field.queryset %}
-                    <option value="{{ option.pk }}" {% if form.product.value|add:'0' == option.pk %}selected{% endif %}>{{ option.name }}</option>
-                {% endfor %}
-                </select>
-            </div>
-
-            <label class="col-md-1 col-lg-1" for="id_version">{% trans "Version" %}</label>
-            <div class="col-md-3 col-lg-3">
-                <select class="form-control selectpicker" id="id_version">
-                    <option value="">----------</option>
-                {% for option in form.product_version.field.queryset %}
-                    <option value="{{ option.pk }}" {% if form.product_version.value|add:'0' == option.pk %}selected{% endif %}>{{ option.value }}</option>
-                {% endfor %}
-                </select>
-            </div>
-
-            <label class="col-md-1 col-lg-1" for="id_type">{% trans "Type" %}</label>
-            <div class="col-md-3 col-lg-3">
-                <select class="form-control selectpicker" id="id_type">
-                    <option value="">----------</option>
-                {% for option in form.type.field.queryset %}
-                    <option value="{{ option.pk }}" {% if form.type.value|add:'0' == option.pk %}selected{% endif %}>{{ option.name }}</option>
-                {% endfor %}
-                </select>
-            </div>
-        </div>
-
-        <div class="form-group">
-            <label class="col-md-1 col-lg-1" for="id_author">{% trans "Author" %}</label>
-            <div class="col-md-3 col-lg-3">
-                <input id="id_author" type="text" class="form-control" placeholder="{% trans 'Username' %}"
-                    value="{{ form.author.value|default:'' }}">
-            </div>
-
-            <label class="col-md-1 col-lg-1" for="id_default_tester">{% trans "Default tester" %}</label>
-            <div class="col-md-3 col-lg-3">
-                <input id="id_default_tester" type="text" class="form-control" placeholder="{% trans 'Username' %}"
-                    value="{{ form.default_tester.value|default:'' }}">
-            </div>
-
-            <label class="col-md-1 col-lg-1" for="id_tag">{% trans "Tag" %}</label>
-            <div class="col-md-3 col-lg-3">
-                <input id="id_tag" type="text" class="form-control" value="{{ form.tag.value.0|default:'' }}">
-                <p class="help-block">{% trans "Separate multiple values with comma (,)" %}</p>
-            </div>
-        </div>
-
-        <div class="form-group">
-            <div class="col-md-1 col-lg-1">
-                <button id="btn_search" type="submit" class="btn btn-default btn-lg">{% trans "Search" %}</button>
-            </div>
-        </div>
-    </form>
+    </div>
 
     <div class="panel panel-default">
-        <!-- Table HTML -->
         <table class="table table-striped table-bordered table-hover" id="resultsTable">
             <thead>
                 <tr>
                     <th class="noVis">
                         <input type="checkbox" class="js-toolbar-select-all">
                     </th>
-                    <th></th>
+                    <th class="noVis"></th>
                     <th>{% trans "ID" %}</th>
-                    <th>{% trans "Test plan" %}</th>
-                    <th>{% trans "Created on" %}</th>
-                    <th>{% trans "Product" %}</th>
-                    <th>{% trans "Version" %}</th>
-                    <th>{% trans "Type" %}</th>
+                    <th>{% trans "Test Plan Name" %}</th>
+                    <th>{% trans "Test Type" %}</th>
+                    <th>{% trans "Amount of Test Cases" %}</th>
+                    <th>{% trans "Supposed Finish Date" %}</th>
+                    <th>{% trans "Attached" %}</th>
                     <th>{% trans "Author" %}</th>
-                    <th>{% trans "Tags" %}</th>
+                    <th>{% trans "Created on" %}</th>
                 </tr>
             </thead>
         </table>
-
     </div>
-</div><!-- /container -->
+</div>
 {% endblock %}

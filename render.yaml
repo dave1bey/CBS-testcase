@@ -1,0 +1,37 @@
+databases:
+  - name: cbs-qa-db
+    databaseName: cbs_modernization_qa
+    user: cbs_qa_user
+    plan: free
+
+services:
+  - type: web
+    name: cbs-modernization-qa
+    runtime: python
+    plan: free
+    buildCommand: bash render_build.sh
+    startCommand: gunicorn tcms.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 120
+    healthCheckPath: /accounts/login/
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: DJANGO_SETTINGS_MODULE
+        value: tcms.settings.render
+      - key: DATABASE_URL
+        fromDatabase:
+          name: cbs-qa-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_PASSWORD
+        generateValue: true
+      - key: ADMIN_EMAIL
+        value: admin@cbe.com.et
+      - key: DIRECTOR_USERNAME
+        value: director
+      - key: DIRECTOR_PASSWORD
+        generateValue: true
+      - key: SEED_CBE_MOCK_DATA
+        value: "false"
