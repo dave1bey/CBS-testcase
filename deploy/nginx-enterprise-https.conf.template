@@ -1,0 +1,65 @@
+# Replace deploy/nginx-enterprise.conf with this file once your CBE SSL cert
+# (deploy/ssl/cbe.crt & deploy/ssl/cbe.key) is installed on the server.
+# Also set SECURE_SSL_REDIRECT=True and COOKIE_SECURE=True in .env.enterprise.
+
+limit_req_zone $binary_remote_addr zone=cbe_auth_limit:10m rate=10r/s;
+
+upstream cbe_qa_app {
+    server web:8000;
+    keepalive 32;
+}
+
+server {
+    listen 80;
+    server_name _;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name _;
+
+    ssl_certificate     /etc/nginx/ssl/cbe.crt;
+    ssl_certificate_key /etc/nginx/ssl/cbe.key;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    ssl_ciphers         HIGH:!aNULL:!MD5;
+    ssl_prefer_server_ciphers on;
+
+    client_max_body_size 25m;
+    large_client_header_buffers 4 16k;
+
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header Referrer-Policy "same-origin" always;
+
+    location /static/ {
+        alias /app/staticfiles/;
+        expires 7d;
+        add_header Cache-Control "public";
+    }
+
+    location /uploads/ {
+        alias /app/uploads/;
+        add_header X-Content-Type-Options "nosniff" always;
+    }
+
+    location ^~ /accounts/ {
+        limit_req zone=cbe_auth_limit burst=20 nodelay;
+        proxy_pass http://cbe_qa_app;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_read_timeout 120s;
+    }
+
+    location / {
+        proxy_pass http://cbe_qa_app;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_read_timeout 180s;
+    }
+}

@@ -1,0 +1,50 @@
+# Multi-stage Enterprise Docker image for CBE CBS Modernization Test Case Platform
+
+FROM node:20-slim AS frontend-builder
+WORKDIR /build/tcms
+COPY tcms/package.json tcms/package-lock.json* /build/tcms/
+RUN npm install --include=dev --no-audit --no-fund
+COPY tcms/ /build/tcms/
+RUN ./node_modules/.bin/webpack --mode production
+
+
+FROM python:3.12-slim AS runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    DJANGO_SETTINGS_MODULE=tcms.settings.render \
+    PIP_NO_CACHE_DIR=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libpq5 \
+    libjpeg62-turbo \
+    zlib1g \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY requirements/base.txt requirements/render.txt /app/requirements/
+RUN pip install --upgrade pip && \
+    pip install -r /app/requirements/render.txt
+
+COPY . /app/
+COPY --from=frontend-builder /build/tcms/static/js/bundle.js /app/tcms/static/js/bundle.js
+
+RUN sed -i 's/\r$//' /app/docker_enterprise_entrypoint.sh && \
+    chmod +x /app/docker_enterprise_entrypoint.sh && \
+    mkdir -p /app/staticfiles /app/uploads && \
+    SECRET_KEY=build-only-placeholder python manage.py collectstatic --noinput --settings=tcms.settings.render
+
+RUN groupadd --gid 1001 cbeqa && \
+    useradd --uid 1001 --gid 1001 --create-home --shell /bin/bash cbeqa && \
+    chown -R cbeqa:cbeqa /app
+
+USER 1001
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
+    CMD curl --fail --silent http://127.0.0.1:8000/accounts/login/ > /dev/null || exit 1
+
+ENTRYPOINT ["/app/docker_enterprise_entrypoint.sh"]
