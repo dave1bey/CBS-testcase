@@ -21,62 +21,24 @@ def assign_default_group_permissions(
     admin_permissions_filter=None,
     tester_permissions_filter=None,
 ):
-    """
-    Adds the default permissions for Administrator and Tester
-    groups!
-    """
-    # arguments default to None due to security issues
-    # with having an empty dict as the default value
-    if admin_permissions_filter is None:
-        admin_permissions_filter = {}
+    """Ensure all 5 strict CBE Role groups (Administrator, QA Lead, Approver, Tester, Director) exist with scoped perms."""
+    from tcms.inventory.rbac import sync_cbe_role_groups
 
-    if tester_permissions_filter is None:
-        tester_permissions_filter = {}
-
-    admin = group_model.objects.get(name="Administrator")
-    if admin.permissions.count() == 0 or refresh_all:
-        perms_to_add = Permission.objects.exclude(
-            pk__in=admin.permissions.all()
-        ).filter(**admin_permissions_filter)
-        admin.permissions.add(*perms_to_add)
-        generate_output(output, perms_to_add, admin)
-
-    tester = group_model.objects.get(name="Tester")
-    tester_perms = tester.permissions.all()
-    if tester_perms.count() == 0 or refresh_all:
-        # apply all permissions for test case & product management
-        for app_name in [
-            "attachments",
-            "bugs",
-            "django_comments",
-            "linkreference",
-            "management",
-            "testcases",
-            "testplans",
-            "testruns",
-        ]:
-            app_perms = Permission.objects.filter(
-                content_type__app_label=app_name
-            ).filter(**tester_permissions_filter)
-            app_perms = app_perms.exclude(pk__in=tester_perms).exclude(
-                content_type__app_label="attachments",
-                codename="delete_foreign_attachments",
-            )
-            tester.permissions.add(*app_perms)
-            generate_output(output, app_perms, tester)
+    synced = sync_cbe_role_groups(group_model=group_model)
+    if output:
+        for name, grp in synced.items():
+            output.write(f"Synced strict role '{name}' ({grp.permissions.count()} perms)")
 
 
 def initiate_user_with_default_setups(user):
     """
-    Add default groups, permissions, status to a newly
-    created user.
+    Add default groups and sync strict CBE role permissions without granting Django admin staff access.
     """
-    # create default permissions if not already set
     assign_default_group_permissions()
 
     default_groups = Group.objects.filter(name__in=settings.DEFAULT_GROUPS)
     for grp in default_groups:
         user.groups.add(grp)
 
-    user.is_staff = True  # so they can add Products, Builds, etc via the ADMIN menu
+    user.is_staff = user.groups.filter(name="Administrator").exists()
     user.save()

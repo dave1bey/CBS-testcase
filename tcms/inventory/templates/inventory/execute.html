@@ -17,9 +17,11 @@
                     <span class="fa fa-external-link"></span> {% trans "Open" %} {% if selected_run.run_code %}{{ selected_run.run_code }}{% else %}TR-{{ selected_run.pk }}{% endif %}
                 </a>
                 {% endif %}
+                {% if CBE_ROLE_CAPS.can_manage_runs %}
                 <a href="{% url 'testruns-new' %}" class="btn btn-primary btn-xs">
                     <span class="fa fa-plus"></span> {% trans "New Test Run" %}
                 </a>
+                {% endif %}
             </div>
         </div>
         <div class="panel-body">
@@ -37,7 +39,7 @@
                 <button type="submit" class="btn btn-primary">{% trans "Load Run" %}</button>
             </form>
 
-            {% if selected_run and perms.testruns.change_testexecution %}
+            {% if selected_run and CBE_ROLE_CAPS.can_manage_runs %}
             <div style="margin-top:12px;padding-top:12px;border-top:1px solid #eee;display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
                 <form method="post" enctype="multipart/form-data" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0;">
                     {% csrf_token %}
@@ -161,7 +163,7 @@
                             {% if ex.stop_date %}<div class="cts-row-meta">{{ ex.stop_date|date:"Y-m-d H:i" }}</div>{% endif %}
                         </td>
                         <td>
-                            {% if perms.testruns.change_testexecution %}
+                            {% if CBE_ROLE_CAPS.can_execute_tests and perms.testruns.change_testexecution %}
                             <form method="post" class="cts-exec-controls">
                                 {% csrf_token %}
                                 <input type="hidden" name="execution_id" value="{{ ex.pk }}">
@@ -179,7 +181,7 @@
                         </td>
                     </tr>
                     {% empty %}
-                    <tr><td colspan="6" class="cts-empty-cell">{% trans "No test executions in this run yet. Load cases from the Test Plan or import a Run Excel above." %}</td></tr>
+                    <tr><td colspan="6" class="cts-empty-cell">{% trans "No test executions in this run yet. Load cases from the Project Name or import a Run Excel above." %}</td></tr>
                     {% endfor %}
                 </tbody>
             </table>

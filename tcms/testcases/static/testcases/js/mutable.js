@@ -201,7 +201,7 @@ function initCbeCaseEntryControls () {
                         planText.textContent = `${data.plan.code} — ${data.plan.name} • Existing Cases: ${data.plan.case_count}`
                     } else if (planId) {
                         planBanner.style.display = 'flex'
-                        planText.textContent = `No Test Plan found for ID '${planId}'. Please verify ID or select from dropdown.`
+                        planText.textContent = `No Project Name found for ID '${planId}'. Please verify ID or select from dropdown.`
                     } else {
                         planBanner.style.display = 'none'
                     }
@@ -216,7 +216,7 @@ function initCbeCaseEntryControls () {
         if (!typedPlan && !chosenPlan) {
             e.preventDefault()
             if (planAlert) {
-                planAlert.textContent = 'Test Plan is required. Please enter a Test Plan ID or select a Test Plan from the dropdown.'
+                planAlert.textContent = 'Project Name is required. Please enter a Project ID or select a Project Name from the dropdown.'
                 planAlert.style.display = 'block'
             }
             if (planSelect) {

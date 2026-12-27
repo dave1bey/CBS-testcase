@@ -28,6 +28,11 @@ class TestDashboard(LoggedInTestCase):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
+        from django.contrib.auth.models import Group
+        from tcms.inventory.rbac import sync_cbe_role_groups
+
+        sync_cbe_role_groups()
+        cls.tester.groups.add(Group.objects.get(name="Tester"))
         # used to reproduce Sentry #KIWI-TCMS-38 where rendering fails
         # with that particular value
         cls.chinese_tp = TestPlanFactory(name="缺货反馈测试需求", author=cls.tester)
@@ -59,7 +64,7 @@ class TestDashboard(LoggedInTestCase):
 
         self.assertContains(response, _("Test executions"))
         self.assertContains(response, _("Dashboard"))
-        self.assertContains(response, _("Your Test plans"))
+        self.assertContains(response, _("Your Project Names"))
 
     def test_dashboard_shows_testruns_for_manager(self):
         test_run = TestRunFactory(manager=self.tester)

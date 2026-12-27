@@ -52,16 +52,20 @@
             </div>
         </div>
         <div class="cbe-detail-hero-actions no-print">
+            {% if CBE_ROLE_CAPS.can_execute_tests and "execution_workbench" in CBE_ALLOWED_TABS %}
             <a href="{% url 'inventory-execute' %}?run_id={{ object.pk }}" class="btn btn-primary">
                 <span class="fa fa-play-circle"></span> {% trans "Go to Test Execution" %}
             </a>
-            {% if perms.testruns.change_testrun %}
+            {% endif %}
+            {% if CBE_ROLE_CAPS.can_approve_cases %}
             <form action="{% url 'testruns-approve' object.pk %}" method="post" style="display:inline;margin:0;">
                 {% csrf_token %}
                 <button type="submit" class="btn btn-default">
                     <span class="fa fa-check-circle"></span> {% if object.approved_by %}{% trans "Re-Approve Run" %}{% else %}{% trans "Approve Run" %}{% endif %}
                 </button>
             </form>
+            {% endif %}
+            {% if CBE_ROLE_CAPS.can_manage_runs and perms.testruns.change_testrun %}
             <a href="{% url 'testruns-edit' object.pk %}" class="btn btn-default">
                 <span class="fa fa-edit"></span> {% trans "Edit Run" %}
             </a>
@@ -69,7 +73,7 @@
         </div>
     </div>
 
-    {% if perms.testruns.change_testexecution %}
+    {% if CBE_ROLE_CAPS.can_manage_runs and perms.testruns.change_testexecution %}
     <div class="cbe-card no-print" style="margin-bottom:18px;">
         <div class="cbe-card-head">
             <h2 class="cbe-card-title">
@@ -109,7 +113,7 @@
                             <div class="cbe-detail-kv-val">{{ object.get_test_type_display }} &bull; {{ object.execution_phase|default:"UAT 1" }}</div>
                         </div>
                         <div class="cbe-detail-kv-item" style="grid-column: span 2;">
-                            <div class="cbe-detail-kv-label">{% trans "Test Plan" %}</div>
+                            <div class="cbe-detail-kv-label">{% trans "Project Name" %}</div>
                             <div class="cbe-detail-kv-val">
                                 <a href="{% url 'test_plan_url' object.plan.pk %}">{% if object.plan.plan_code %}{{ object.plan.plan_code }}{% else %}TP-{{ object.plan.pk }}{% endif %}: {{ object.plan.name }}</a>
                             </div>
@@ -257,7 +261,7 @@
                                             <li class="divider"></li>
                                         {% endif %}
 
-                                        {% if perms.testruns.change_testexecution %}
+                                        {% if CBE_ROLE_CAPS.can_execute_tests and perms.testruns.change_testexecution %}
                                             <li>
                                                 <a href="#" class="update-case-text-bulk">
                                                     <span class="fa fa-refresh"></span>
@@ -425,7 +429,7 @@
                                         <div class="list-view-pf-body">
                                             <div class="list-view-pf-description" style="flex: 1 0 30%;">
                                                 <div class="list-group-item-text">
-                                                    <span class="fa fa-bolt js-tc-not-in-tp hidden" title="{% trans 'Test case is not part of parent test plan' %}"></span>
+                                                    <span class="fa fa-bolt js-tc-not-in-tp hidden" title="{% trans 'Test case is not part of parent project name' %}"></span>
                                                     <span class="test-execution-info"></span>
                                                     <a class="test-execution-info-link"></a>
 

@@ -48,9 +48,12 @@ class DashboardView(TemplateView):  # pylint: disable=missing-permission-require
     template_name = "dashboard.html"
 
     def dispatch(self, request, *args, **kwargs):
-        from tcms.inventory.models import is_user_tab_restricted
+        from tcms.inventory.models import get_request_tab_state
 
-        if is_director_user(request.user) and not is_user_tab_restricted(request.user):
+        tab_state = get_request_tab_state(request.user, request=request)
+        if "dashboard" not in tab_state["allowed_tabs"] and tab_state.get("first_url") and tab_state["first_url"] != "/":
+            return HttpResponseRedirect(tab_state["first_url"])
+        if is_director_user(request.user) and not tab_state["is_restricted"]:
             return HttpResponseRedirect(reverse("director-report"))
         return super().dispatch(request, *args, **kwargs)
 

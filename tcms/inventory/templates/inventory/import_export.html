@@ -125,14 +125,14 @@
                         <p class="help-block" style="margin-bottom: 0;">{% trans "System generates unique CBE-RBB / CBE-FT / CBE-CR / CBE-IBD Test Case IDs automatically." %}</p>
                     </div>
                     <div class="col-md-3 col-sm-12" style="margin-bottom: 10px;">
-                        <label>{% trans "2. Test Plan (Required)" %} <span style="color:#be123c;">*</span></label>
+                        <label>{% trans "2. Project Name (Required)" %} <span style="color:#be123c;">*</span></label>
                         <select name="default_plan" class="form-control" required>
-                            <option value="">{% trans "-- Select Test Plan First --" %}</option>
+                            <option value="">{% trans "-- Select Project Name First --" %}</option>
                             {% for tp in test_plans %}
                                 <option value="{{ tp.pk }}">{{ tp.plan_code|default:tp.pk }}: {{ tp.name }}</option>
                             {% endfor %}
                         </select>
-                        <p class="help-block" style="margin-bottom: 0;">{% trans "All imported cases are linked automatically to this Test Plan." %}</p>
+                        <p class="help-block" style="margin-bottom: 0;">{% trans "All imported cases are linked automatically to this Project Name." %}</p>
                     </div>
                     <div class="col-md-2 col-sm-12" style="margin-bottom: 10px;">
                         <label>{% trans "3. Responsible / Default Tester" %}</label>
@@ -206,9 +206,9 @@
                         </select>
                     </div>
                     <div class="form-group">
-                        <label>{% trans "Link Imported Cases to Test Plan (used if 'Test Plan' column is blank)" %}</label>
+                        <label>{% trans "Link Imported Cases to Project Name (used if 'Project Name' column is blank)" %}</label>
                         <select name="default_plan" class="form-control">
-                            <option value="">{% trans "-- Do not link to a Test Plan --" %}</option>
+                            <option value="">{% trans "-- Do not link to a Project Name --" %}</option>
                             {% for tp in test_plans %}
                                 <option value="{{ tp.pk }}">{{ tp.plan_code|default:tp.pk }}: {{ tp.name }}</option>
                             {% endfor %}

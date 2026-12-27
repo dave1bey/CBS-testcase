@@ -356,11 +356,11 @@
                     {% endif %}
                 </h1>
                 <p class="cbe-hero-sub">
-                    {% trans "Select Test Plan, auto-fetch the next available CBE department ID, enter ROLE, Short Description, T24 Script, and Severity Level." %}
+                    {% trans "Select Project Name, auto-fetch the next available CBE department ID, enter ROLE, Short Description, T24 Script, and Severity Level." %}
                 </p>
             </div>
             <div class="cbe-step-pills">
-                <span class="cbe-step-pill"><span class="cbe-step-num">1</span> {% trans "Test Plan & Auto ID" %}</span>
+                <span class="cbe-step-pill"><span class="cbe-step-num">1</span> {% trans "Project Name & Auto ID" %}</span>
                 <span class="cbe-step-pill"><span class="cbe-step-num">2</span> {% trans "Department & ROLE" %}</span>
                 <span class="cbe-step-pill"><span class="cbe-step-num">3</span> {% trans "T24 Script & Severity" %}</span>
                 <button type="button" id="cbe-open-import-btn" class="btn btn-default" data-toggle="modal" data-target="#cbeImportTestCaseModal" style="background: linear-gradient(135deg, #c59b27 0%, #e5be53 100%); color: #240528; border: none; border-radius: 999px; font-weight: 800; padding: 7px 16px;">
@@ -384,33 +384,33 @@
                 <div class="alert alert-danger">{{ form.non_field_errors }}</div>
             {% endif %}
 
-            <!-- Step 1: Test Plan & System Auto-Assigned Case ID -->
+            <!-- Step 1: Project Name & System Auto-Assigned Case ID -->
             <div class="cbe-card">
                 <div class="cbe-card-head">
                     <h2 class="cbe-card-title">
                         <span class="fa fa-sitemap"></span>
-                        {% trans "1. Test Plan Selection & Auto-Assigned Case ID" %}
+                        {% trans "1. Project Name Selection & Auto-Assigned Case ID" %}
                     </h2>
                     <span class="cbe-card-tag">{% trans "Required • Live System ID Sync" %}</span>
                 </div>
                 <div class="cbe-card-body">
                     <div class="row" style="display: flex; flex-wrap: wrap; align-items: stretch;">
                         <div class="col-md-3 col-sm-12" style="margin-bottom: 12px;">
-                            <label class="cbe-field-label" for="id_test_plan_id">{% trans "Test Plan ID" %} <span style="color:#be123c;">*</span></label>
+                            <label class="cbe-field-label" for="id_test_plan_id">{% trans "Project ID" %} <span style="color:#be123c;">*</span></label>
                             <input
                                 type="text"
                                 id="id_test_plan_id"
                                 name="test_plan_id"
                                 value="{{ entered_plan_id|default:'' }}"
                                 class="form-control cbe-input"
-                                placeholder="e.g. 1 or TP-1"
+                                placeholder="e.g. 1 or CBE-TP-01"
                             >
                         </div>
 
                         <div class="col-md-5 col-sm-12" style="margin-bottom: 12px;">
-                            <label class="cbe-field-label" for="id_from_plan">{% trans "Test Plan" %} <span style="color:#be123c;">*</span></label>
+                            <label class="cbe-field-label" for="id_from_plan">{% trans "Project Name" %} <span style="color:#be123c;">*</span></label>
                             <select id="id_from_plan" name="from_plan" class="form-control cbe-input">
-                                <option value="">{% trans "-- Select Test Plan from Dropdown (Required) --" %}</option>
+                                <option value="">{% trans "-- Select Project Name from Dropdown (Required) --" %}</option>
                                 {% for tp in available_plans %}
                                     <option
                                         value="{{ tp.pk }}"
@@ -447,7 +447,7 @@
                     <div class="alert alert-danger" id="cbe-plan-required-alert" style="display:none; margin-top: 12px; margin-bottom: 0;"></div>
                     <div class="cbe-plan-strip" id="cbe-plan-fetch-banner" {% if not test_plan %}style="display:none;"{% endif %}>
                         <span class="fa fa-check-circle" style="color: #531459; font-size: 16px;"></span>
-                        <strong>{% trans "Fetched Test Plan:" %}</strong>
+                        <strong>{% trans "Fetched Project Name:" %}</strong>
                         <span id="cbe-fetched-plan-text">
                             {% if test_plan %}
                                 TP-{{ test_plan.pk }} — {{ test_plan.name }} &bull; Product: {{ test_plan.product.name }}

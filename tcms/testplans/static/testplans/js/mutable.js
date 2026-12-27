@@ -26,7 +26,7 @@ export function pageTestplansMutableReadyHandler () {
                     codeInput.value = data.next_plan_code
                 }
                 if (codeHint && data && data.prefix) {
-                    codeHint.textContent = `Prefix ${data.prefix} — Auto-generated unique CBE Test Plan ID.`
+                    codeHint.textContent = `Prefix ${data.prefix} — Auto-generated unique CBE Project ID.`
                 }
             })
             .catch(function () {})

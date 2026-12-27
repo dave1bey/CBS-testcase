@@ -13,9 +13,13 @@
 >
     {% trans "Search Test Runs" as page_t %}
     {% trans "Track active and completed test execution runs across builds and products." as page_s %}
-    {% url 'testruns-new' as new_run_url %}
-    {% trans "New Test Run" as new_run_lbl %}
-    {% include "include/page_banner.html" with title=page_t subtitle=page_s action_url=new_run_url action_label=new_run_lbl %}
+    {% if CBE_ROLE_CAPS.can_manage_runs %}
+        {% url 'testruns-new' as new_run_url %}
+        {% trans "New Test Run" as new_run_lbl %}
+        {% include "include/page_banner.html" with title=page_t subtitle=page_s action_url=new_run_url action_label=new_run_lbl %}
+    {% else %}
+        {% include "include/page_banner.html" with title=page_t subtitle=page_s %}
+    {% endif %}
 
     <div class="cbe-card">
         <div class="cbe-card-head">
@@ -23,7 +27,7 @@
                 <span class="fa fa-filter"></span>
                 {% trans "Filter Test Runs" %}
             </h2>
-            <span class="cbe-card-tag">{% trans "Run ID • UAT / SIT • Test Plan • Category • Tester • Approver" %}</span>
+            <span class="cbe-card-tag">{% trans "Run ID • UAT / SIT • Project Name • Category • Tester • Approver" %}</span>
         </div>
         <div class="cbe-card-body">
     <form class="form-horizontal cbe-filter-grid-form" method="get">
@@ -56,9 +60,9 @@
             </div>
 
             <div class="col-md-4 col-sm-6 form-group" style="margin-left:0;margin-right:0;">
-                <label for="id_plan">{% trans "Test Plan" %}</label>
+                <label for="id_plan">{% trans "Project Name" %}</label>
                 <input id="id_plan" type="text" list="cbe-search-plan-options" class="form-control"
-                    placeholder="{% trans 'CBE-TP-01, plan name, or ID' %}"
+                    placeholder="{% trans 'CBE-TP-01, project name, or ID' %}"
                     value="{{ form.plan.value|default:'' }}">
             </div>
 
@@ -207,7 +211,7 @@
                             <th>{% trans "Summary" %}</th>
                             <th>{% trans "Test Type" %}</th>
                             <th>{% trans "UAT / SIT" %}</th>
-                            <th>{% trans "Test plan" %}</th>
+                            <th>{% trans "Project Name" %}</th>
                             <th>{% trans "Categories" %}</th>
                             <th>{% trans "Product" %}</th>
                             <th>{% trans "Tester" %}</th>

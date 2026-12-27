@@ -97,7 +97,7 @@ class TestNewTestPlanView(LoggedInTestCase):
 
         response = self.client.post(self.location, data)
 
-        self.assertContains(response, _("Create new TestPlan"))
+        self.assertContains(response, _("Create new Project Name"))
         self.assertContains(
             response,
             '<input class="bootstrap-switch" name="email_settings-0-auto_to_plan_author" '
@@ -139,7 +139,7 @@ class TestNewTestPlanView(LoggedInTestCase):
 
         response = self.client.post(self.location, data=new_data, follow=True)
 
-        self.assertContains(response, _("Create new TestPlan"))
+        self.assertContains(response, _("Create new Project Name"))
         self.assertContains(
             response,
             _(
@@ -200,7 +200,7 @@ class TestNewTestPlanViewPermissions(
         response = self.client.get(self.url)
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, _("Create new TestPlan"))
+        self.assertContains(response, _("Create new Project Name"))
 
     def verify_post_with_permission(self):
         response = self.client.post(self.url, self.post_data, follow=True)

@@ -14,55 +14,81 @@
                 <div class="cts-dash-eyebrow">{% trans "የኢትዮጵያ ንግድ ባንክ • COMMERCIAL BANK OF ETHIOPIA" %}</div>
                 <h1 class="cts-dash-title">{% trans "CBS Modernization — Test Case Inventory" %}</h1>
                 <p class="cts-dash-subtitle">
-                    {% blocktrans with username=user.get_full_name|default:user.username %}Welcome back, {{ username }}. Manage CBS Modernization test plans, test cases, and execution runs in one place.{% endblocktrans %}
+                    {% blocktrans with username=user.get_full_name|default:user.username %}Welcome back, {{ username }}. Manage CBS Modernization project names, test cases, and execution runs in one place.{% endblocktrans %}
                 </p>
             </div>
         </div>
         <div class="cts-dash-actions">
+            {% if "inventory_explorer" in CBE_ALLOWED_TABS %}
             <a href="{% url 'inventory-explorer' %}" class="btn btn-primary">
                 <span class="fa fa-th-list"></span> {% trans "Inventory Explorer" %}
             </a>
+            {% endif %}
+            {% if CBE_ROLE_CAPS.can_manage_projects and "test_plans" in CBE_ALLOWED_TABS %}
             <a href="{% url 'plans-new' %}" class="btn btn-default">
-                <span class="fa fa-plus"></span> {% trans "New Test Plan" %}
+                <span class="fa fa-plus"></span> {% trans "New Project Name" %}
             </a>
+            {% endif %}
+            {% if CBE_ROLE_CAPS.can_create_cases and "test_cases" in CBE_ALLOWED_TABS %}
             <a href="{% url 'testcases-new' %}" class="btn btn-default">
                 <span class="fa fa-check-square-o"></span> {% trans "New Test Case" %}
             </a>
+            {% endif %}
+            {% if CBE_ROLE_CAPS.can_manage_runs and "test_runs" in CBE_ALLOWED_TABS %}
             <a href="{% url 'testruns-new' %}" class="btn btn-default">
                 <span class="fa fa-play-circle-o"></span> {% trans "New Test Run" %}
             </a>
+            {% endif %}
         </div>
     </div>
 
     <div class="cts-quick-bar">
+        {% if CBE_ROLE_CAPS.can_import_cases %}
         <a href="{% url 'inventory-import-export' %}" class="cts-quick-chip">
             <span class="fa fa-file-excel-o"></span> {% trans "Import / Export Excel" %}
         </a>
+        {% endif %}
+        {% if CBE_ROLE_CAPS.can_approve_cases and "approval_queue" in CBE_ALLOWED_TABS %}
         <a href="{% url 'inventory-workflow' %}" class="cts-quick-chip">
             <span class="fa fa-check-circle"></span> {% trans "Approval Queue" %}
             <span class="cts-badge-pill">{{ inventory_review_count }}</span>
         </a>
+        {% endif %}
+        {% if CBE_ROLE_CAPS.can_view_director_report and "inventory_analytics" in CBE_ALLOWED_TABS %}
         <a href="{% url 'inventory-analytics' %}" class="cts-quick-chip">
             <span class="fa fa-bar-chart"></span> {% trans "Analytics & Sign-Off" %}
         </a>
+        {% endif %}
+        {% if CBE_ROLE_CAPS.can_manage_catalog and "catalog_manager" in CBE_ALLOWED_TABS %}
         <a href="{% url 'inventory-catalog' %}" class="cts-quick-chip">
             <span class="fa fa-cubes"></span> {% trans "Catalog Manager" %}
         </a>
+        {% endif %}
+        {% if "traceability" in CBE_ALLOWED_TABS %}
         <a href="{% url 'inventory-traceability' %}" class="cts-quick-chip">
             <span class="fa fa-sitemap"></span> {% trans "Traceability" %}
         </a>
+        {% endif %}
+        {% if "release_readiness" in CBE_ALLOWED_TABS %}
         <a href="{% url 'inventory-releases' %}" class="cts-quick-chip">
             <span class="fa fa-shield"></span> {% trans "Release Gates" %}
         </a>
+        {% endif %}
+        {% if CBE_ROLE_CAPS.can_execute_tests and "execution_workbench" in CBE_ALLOWED_TABS %}
         <a href="{% url 'inventory-execute' %}" class="cts-quick-chip">
             <span class="fa fa-play-circle"></span> {% trans "Execution Workbench" %}
         </a>
+        {% endif %}
+        {% if "coverage_gaps" in CBE_ALLOWED_TABS %}
         <a href="{% url 'inventory-gaps' %}" class="cts-quick-chip">
             <span class="fa fa-search-plus"></span> {% trans "Coverage Gaps" %}
         </a>
+        {% endif %}
+        {% if "audit_log" in CBE_ALLOWED_TABS %}
         <a href="{% url 'inventory-audit' %}" class="cts-quick-chip">
             <span class="fa fa-history"></span> {% trans "Audit Log" %}
         </a>
+        {% endif %}
         <span class="cts-quick-stat">
             <strong>{{ inventory_approved_count }}</strong> {% trans "Approved" %} &bull;
             <strong>{{ inventory_regulatory_count }}</strong> {% trans "Regulatory" %}
@@ -81,7 +107,7 @@
             <div class="cts-kpi-icon"><span class="fa fa-folder-open-o"></span></div>
             <div class="cts-kpi-body">
                 <div class="cts-kpi-value">{{ inventory_plans_count }}</div>
-                <div class="cts-kpi-label">{% trans "Total Test Plans" %}</div>
+                <div class="cts-kpi-label">{% trans "Total Project Names" %}</div>
             </div>
         </a>
         <a href="{% url 'testruns-search' %}" class="cts-kpi-card">
@@ -172,7 +198,7 @@ Here are the latest {{ count }}.{% endblocktrans %}
 
         <div class="panel panel-default cts-panel">
             <div class="panel-heading cts-panel-heading">
-                <strong><span class="fa fa-sitemap"></span> {% trans "Your Test plans" %}</strong>
+                <strong><span class="fa fa-sitemap"></span> {% trans "Your Project Names" %}</strong>
                 <span class="cts-badge-pill">{{ test_plans_count }}</span>
             </div>
 
@@ -180,7 +206,7 @@ Here are the latest {{ count }}.{% endblocktrans %}
             <table class="table table-striped cts-table">
                 <thead>
                     <tr>
-                        <th>{% trans "TestPlan" %}</th>
+                        <th>{% trans "Project Name" %}</th>
                         <th>{% trans "Product" %}</th>
                         <th>{% trans "Type" %}</th>
                         <th>{% trans "Executions" %}</th>
@@ -204,21 +230,21 @@ Here are the latest {{ count }}.{% endblocktrans %}
             {% else %}
             <div class="cts-empty-state">
                 <span class="fa fa-folder-open-o cts-empty-icon"></span>
-                <div class="cts-empty-title">{% trans "No test plans created yet" %}</div>
-                <div class="cts-empty-sub">{% trans "Start organizing your CBE test case inventory by creating a Test Plan." %}</div>
+                <div class="cts-empty-title">{% trans "No project names created yet" %}</div>
+                <div class="cts-empty-sub">{% trans "Start organizing your CBE test case inventory by creating a Project Name." %}</div>
             </div>
             {% endif %}
 
             <div class="panel-footer">
                 {% if test_plans_count %}
-{% blocktrans with total_count=test_plans_count disabled_count=test_plans_disable_count count=last_15_test_plans|length %}You manage {{ total_count }} TestPlan(s), {{ disabled_count }} are disabled.
+{% blocktrans with total_count=test_plans_count disabled_count=test_plans_disable_count count=last_15_test_plans|length %}You manage {{ total_count }} Project Name(s), {{ disabled_count }} are disabled.
 Here are the latest {{ count }}.{% endblocktrans %}
 
                     <a href="{% url "plans-search" %}?author={{ user.username }}" class="cts-see-all">
                         {% trans "SEE ALL" %} &rarr;
                     </a>
                 {% else %}
-                    {% trans "There are no TestPlan(s) that belong to you" %}
+                    {% trans "There are no Project Name(s) that belong to you" %}
                 {% endif %}
             </div>
         </div> <!-- /panel -->

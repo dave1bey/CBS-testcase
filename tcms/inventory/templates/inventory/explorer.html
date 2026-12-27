@@ -55,9 +55,11 @@
                 <a href="{% url 'inventory-export' %}?format=csv{% if query_string %}&{{ query_string }}{% endif %}" class="btn btn-default btn-xs">
                     <span class="fa fa-download"></span> {% trans "Export CSV" %}
                 </a>
+                {% if CBE_ROLE_CAPS.can_create_cases %}
                 <a href="{% url 'testcases-new' %}" class="btn btn-default btn-xs">
                     <span class="fa fa-plus"></span> {% trans "New Test Case" %}
                 </a>
+                {% endif %}
             </div>
         </div>
         <div class="panel-body">
@@ -163,12 +165,15 @@
                 </label>
                 <select name="bulk_action" class="form-control input-sm" style="width: auto; display: inline-block;">
                     <option value="">{% trans "-- Bulk Action --" %}</option>
+                    {% if CBE_ROLE_CAPS.can_approve_cases %}
                     <optgroup label="{% trans 'Approval Workflow' %}">
                         <option value="approval:in_review">{% trans "Submit for Review" %}</option>
                         <option value="approval:approved">{% trans "Approve Selected" %}</option>
                         <option value="approval:rejected">{% trans "Request Changes" %}</option>
                         <option value="approval:deprecated">{% trans "Deprecate Selected" %}</option>
                     </optgroup>
+                    {% endif %}
+                    {% if CBE_ROLE_CAPS.can_bulk_modify_cases %}
                     <optgroup label="{% trans 'Set Severity Level' %}">
                         {% for key, label in risk_choices %}
                             <option value="risk:{{ key }}">{% trans "Severity:" %} {{ label }}</option>
@@ -195,13 +200,14 @@
                         {% endfor %}
                         <option value="tester:">{% trans "Clear Default Tester" %}</option>
                     </optgroup>
+                    {% endif %}
                     <optgroup label="{% trans 'Export Selected' %}">
                         <option value="export_pdf">{% trans "Export Selected to CBE PDF (.pdf)" %}</option>
                         <option value="export_cbe_t24">{% trans "Export CBE T24 Format (.xlsx)" %}</option>
                         <option value="export_xlsx">{% trans "Export Full Excel (.xlsx)" %}</option>
                         <option value="export_csv">{% trans "Export Selected to CSV" %}</option>
                     </optgroup>
-                    {% if perms.testcases.delete_testcase %}
+                    {% if CBE_ROLE_CAPS.can_delete_cases and perms.testcases.delete_testcase %}
                     <optgroup label="{% trans 'Remove / Delete' %}">
                         <option value="delete_selected">{% trans "Delete / Remove Selected Test Cases" %}</option>
                     </optgroup>

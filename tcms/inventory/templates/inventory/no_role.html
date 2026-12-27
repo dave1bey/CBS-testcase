@@ -1,0 +1,40 @@
+{% load i18n %}
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% trans "Access Pending Role Assignment" %} — CBS Modernization</title>
+    <link rel="stylesheet" href="{% static 'patternfly/dist/css/patternfly.min.css' %}">
+    <link rel="stylesheet" href="{% static 'style/patternfly_override.css' %}?v=cts35">
+</head>
+<body class="cbe-login-page" style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;">
+    <div style="max-width:560px;width:100%;background:rgba(255,255,255,0.97);border-radius:20px;padding:36px 32px;border:2px solid #c59b27;box-shadow:0 24px 64px rgba(15,2,20,0.5);text-align:center;">
+        <div style="width:74px;height:74px;margin:0 auto 18px;border-radius:50%;background:linear-gradient(135deg,#240528,#531459);display:flex;align-items:center;justify-content:center;border:3px solid #c59b27;">
+            <span class="fa fa-lock" style="font-size:30px;color:#f3d27a;"></span>
+        </div>
+        <div style="font-size:11px;font-weight:800;letter-spacing:1.2px;color:#7a2e82;text-transform:uppercase;margin-bottom:6px;">
+            {% trans "የኢትዮጵያ ንግድ ባንክ • COMMERCIAL BANK OF ETHIOPIA" %}
+        </div>
+        <h1 style="margin:0 0 10px;font-size:24px;font-weight:800;color:#240528;">
+            {% trans "Role Assignment Required" %}
+        </h1>
+        <p style="color:#4b5563;font-size:14px;line-height:1.6;margin-bottom:20px;">
+            {% blocktrans with uname=request.user.username %}Your account (<strong>{{ uname }}</strong>) is active, but an Administrator has not assigned a CBE Quality Assurance Role (Administrator, QA Lead, Approver, Tester, or Director) yet.{% endblocktrans %}
+        </p>
+        <div style="background:#faf6fd;border:1px solid #e6d8ed;border-radius:12px;padding:14px 16px;text-align:left;font-size:13px;color:#3b0b40;margin-bottom:22px;">
+            <strong>{% trans "Strict Role-Based Security Policy" %}</strong>
+            <div style="margin-top:4px;color:#6b7280;">
+                {% trans "All modules, exports, and API endpoints remain locked until an Administrator assigns your Role and Department scope in User Role & Tab Governance." %}
+            </div>
+        </div>
+        <form action="{% url 'tcms-logout' %}" method="post">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary btn-lg" style="background:linear-gradient(135deg,#240528,#531459);border:none;border-radius:10px;padding:10px 26px;font-weight:700;">
+                <span class="fa fa-sign-out"></span> {% trans "Sign Out" %}
+            </button>
+        </form>
+    </div>
+</body>
+</html>

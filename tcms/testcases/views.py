@@ -113,26 +113,32 @@ def _infer_department_from_plan(plan):
     return None
 
 
-@method_decorator(login_required, name="dispatch")
+@method_decorator(permission_required("testcases.view_testcase"), name="dispatch")
 class NextCaseCodeView(View):
-    """Return Test Plan metadata + next unused CBE department case ID."""
+    """Return Project Name metadata + next unused CBE department case ID."""
 
     def get(self, request):
+        from tcms.inventory.models import get_user_department_scope
+
         plan_raw = (request.GET.get("plan_id") or "").strip()
         plan = _resolve_plan_by_identifier(plan_raw)
 
+        dept_scope = get_user_department_scope(request.user, request=request)
         requested_dept = (request.GET.get("department") or "").strip()
         auto_dept = request.GET.get("auto_dept") == "1"
         inferred = _infer_department_from_plan(plan) if (plan and auto_dept) else None
-        department = (
-            inferred
-            if inferred in TestCase.DEPARTMENT_CODE_PREFIX
-            else (
-                requested_dept
-                if requested_dept in TestCase.DEPARTMENT_CODE_PREFIX
-                else "retail_banking"
+        if dept_scope and dept_scope in TestCase.DEPARTMENT_CODE_PREFIX:
+            department = dept_scope
+        else:
+            department = (
+                inferred
+                if inferred in TestCase.DEPARTMENT_CODE_PREFIX
+                else (
+                    requested_dept
+                    if requested_dept in TestCase.DEPARTMENT_CODE_PREFIX
+                    else "retail_banking"
+                )
             )
-        )
         dept_labels = dict(TestCase.DEPARTMENT_CHOICES)
         next_code = TestCase.generate_next_case_code(department)
         prefix = TestCase.DEPARTMENT_CODE_PREFIX[department]
@@ -272,9 +278,9 @@ class NewCaseView(CreateView):
         test_plan = plan_from_request_or_none(self.request)
         if not test_plan:
             err_msg = (
-                _(f"Test Plan '{raw_plan}' was not found. Enter a valid Test Plan ID or choose from the dropdown.")
+                _(f"Project Name '{raw_plan}' was not found. Enter a valid Project ID or choose from the dropdown.")
                 if raw_plan
-                else _("Test Plan is required. Please enter a Test Plan ID or select a Test Plan from the dropdown.")
+                else _("Project Name is required. Please enter a Project ID or select a Project Name from the dropdown.")
             )
             form.add_error(None, err_msg)
             messages.error(self.request, err_msg)
@@ -282,7 +288,13 @@ class NewCaseView(CreateView):
 
         notify_formset = CaseNotifyFormSet(self.request.POST)
         if notify_formset.is_valid():
+            from tcms.inventory.models import get_user_department_scope
+
             test_case = form.save(commit=False)
+            dept_scope = get_user_department_scope(self.request.user, request=self.request)
+            if dept_scope and test_case.department != dept_scope:
+                test_case.department = dept_scope
+                test_case.case_code = TestCase.generate_next_case_code(dept_scope)
             if (
                 test_plan
                 and not self.request.POST.get("product")
@@ -356,23 +368,32 @@ class TestCaseGetView(DetailView):
     template_name = "testcases/get.html"
     http_method_names = ["get"]
 
+    def get_object(self, queryset=None):
+        from django.core.exceptions import PermissionDenied
+        from tcms.inventory.models import get_user_department_scope
+
+        obj = super().get_object(queryset=queryset)
+        dept_scope = get_user_department_scope(self.request.user, request=self.request)
+        if dept_scope and obj.department != dept_scope:
+            raise PermissionDenied("Your account is restricted to a different CBE Department.")
+        return obj
+
     def get_context_data(self, **kwargs):
+        from tcms.inventory.models import get_user_action_caps
+
         context = super().get_context_data(**kwargs)
         context["executions"] = self.object.executions.select_related(
             "run", "tested_by", "assignee", "case", "status"
         ).order_by("run__plan", "run")
-        context["OBJECT_MENU_ITEMS"] = [
-            (
-                "...",
+        caps = get_user_action_caps(self.request.user, request=self.request)
+        obj_menu = []
+        if caps.get("can_edit_cases"):
+            obj_menu.append((_("Edit"), reverse("testcases-edit", args=[self.object.pk])))
+        if caps.get("can_create_cases"):
+            obj_menu.append((_("Clone"), reverse("testcases-clone") + f"?c={self.object.pk}"))
+        if caps.get("can_manage_rbac"):
+            obj_menu.extend(
                 [
-                    (
-                        _("Edit"),
-                        reverse("testcases-edit", args=[self.object.pk]),
-                    ),
-                    (
-                        _("Clone"),
-                        reverse("testcases-clone") + f"?c={self.object.pk}",
-                    ),
                     (
                         _("History"),
                         reverse(
@@ -396,9 +417,9 @@ class TestCaseGetView(DetailView):
                             args=[self.object.pk],
                         ),
                     ),
-                ],
+                ]
             )
-        ]
+        context["OBJECT_MENU_ITEMS"] = [("...", obj_menu)] if obj_menu else []
 
         context["department_choices"] = TestCase.DEPARTMENT_CHOICES
         return context
@@ -420,9 +441,9 @@ class EditTestCaseView(UpdateView):
         test_plan = plan_from_request_or_none(self.request)
         if not test_plan:
             err_msg = (
-                _(f"Test Plan '{raw_plan}' was not found. Enter a valid Test Plan ID or choose from the dropdown.")
+                _(f"Project Name '{raw_plan}' was not found. Enter a valid Project ID or choose from the dropdown.")
                 if raw_plan
-                else _("Test Plan is required. Please enter a Test Plan ID or select a Test Plan from the dropdown.")
+                else _("Project Name is required. Please enter a Project ID or select a Project Name from the dropdown.")
             )
             form.add_error(None, err_msg)
             messages.error(self.request, err_msg)
@@ -430,8 +451,17 @@ class EditTestCaseView(UpdateView):
 
         notify_formset = CaseNotifyFormSet(self.request.POST, instance=self.object)
         if notify_formset.is_valid():
+            from django.core.exceptions import PermissionDenied
+            from tcms.inventory.models import get_user_department_scope
+
+            dept_scope = get_user_department_scope(self.request.user, request=self.request)
+            if dept_scope and self.object.department != dept_scope:
+                raise PermissionDenied("Your account is restricted to a different CBE Department.")
             notify_formset.save()
             response = super().form_valid(form)
+            if dept_scope and self.object.department != dept_scope:
+                self.object.department = dept_scope
+                self.object.save()
             _sync_case_remark_tags(self.object)
             if test_plan and not test_plan.cases.filter(pk=self.object.pk).exists():
                 test_plan.add_case(self.object)

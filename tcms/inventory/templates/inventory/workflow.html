@@ -72,13 +72,20 @@
                             <span class="cts-pill cts-approval-{{ tc.approval_status }}">{{ tc.get_approval_status_display }}</span>
                         </td>
                         <td>
+                            {% if tc.author_id == request.user.pk and not CBE_ROLE_CAPS.can_self_approve %}
+                            <div class="text-muted" style="font-size:11px;margin-bottom:4px;">
+                                <span class="fa fa-lock"></span> {% trans "Maker-Checker: authored by you (peer Approver required to Approve/Reject)" %}
+                            </div>
+                            {% endif %}
                             <form method="post" class="cts-wf-action-form">
                                 {% csrf_token %}
                                 <input type="hidden" name="case_id" value="{{ tc.pk }}">
                                 <input type="text" name="notes" class="form-control input-sm" placeholder="{% trans 'Review note...' %}">
+                                {% if tc.author_id != request.user.pk or CBE_ROLE_CAPS.can_self_approve %}
                                 <button type="submit" name="new_status" value="approved" class="btn btn-primary btn-xs">{% trans "Approve" %}</button>
-                                <button type="submit" name="new_status" value="in_review" class="btn btn-default btn-xs">{% trans "Submit" %}</button>
                                 <button type="submit" name="new_status" value="rejected" class="btn btn-default btn-xs">{% trans "Changes" %}</button>
+                                {% endif %}
+                                <button type="submit" name="new_status" value="in_review" class="btn btn-default btn-xs">{% trans "Submit" %}</button>
                                 <button type="submit" name="new_status" value="deprecated" class="btn btn-default btn-xs">{% trans "Deprecate" %}</button>
                             </form>
                         </td>

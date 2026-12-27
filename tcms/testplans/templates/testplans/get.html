@@ -13,7 +13,7 @@
     <!-- Hero Banner -->
     <div class="cbe-detail-hero">
         <div style="flex: 1; min-width: 280px;">
-            <div class="cbe-detail-eyebrow">{% trans "የኢትዮጵያ ንግድ ባንክ • COMMERCIAL BANK OF ETHIOPIA — CBS MODERNIZATION TEST PLAN" %}</div>
+            <div class="cbe-detail-eyebrow">{% trans "የኢትዮጵያ ንግድ ባንክ • COMMERCIAL BANK OF ETHIOPIA — CBS MODERNIZATION PROJECT" %}</div>
             <h1 class="cbe-detail-title">
                 {% if not object.is_active %}<s>{% endif %}
                 <span id="test_plan_pk"
@@ -38,7 +38,7 @@
                 <span class="cts-pill cts-pill-soft">TP-{{ object.pk }}</span>
                 <span class="cts-pill cts-pill-soft">{{ object.get_test_type_display|default:"Functional" }}</span>
                 {% if object.is_active %}
-                    <span class="cts-pill cts-approval-approved">{% trans "Active Plan" %}</span>
+                    <span class="cts-pill cts-approval-approved">{% trans "Active Project" %}</span>
                 {% else %}
                     <span class="cts-pill cts-approval-rejected">{% trans "Disabled" %}</span>
                 {% endif %}
@@ -56,7 +56,7 @@
             </a>
             {% if perms.testplans.change_testplan %}
             <a href="{% url 'plan-edit' object.pk %}" class="btn btn-default">
-                <span class="fa fa-edit"></span> {% trans "Edit Plan" %}
+                <span class="fa fa-edit"></span> {% trans "Edit Project" %}
             </a>
             {% endif %}
             {% if perms.testcases.add_testcase %}
@@ -77,7 +77,7 @@
             <div class="card-pf card-pf-accented">
                 <h2 class="card-pf-title">
                     <span class="fa fa-file-text-o"></span>
-                    {% trans "Test Plan Scope & Documentation" %}
+                    {% trans "Project Scope & Documentation" %}
                 </h2>
                 <div class="card-pf-body">
                     <div class="cbe-script-surface markdown-text" id="testplan-text">
@@ -97,12 +97,12 @@
             <div class="card-pf card-pf-accented">
                 <h2 class="card-pf-title">
                     <span class="fa fa-id-card-o"></span>
-                    {% trans "Test Plan Specification" %}
+                    {% trans "Project Specification" %}
                 </h2>
                 <div class="card-pf-body">
                     <div class="cbe-detail-kv-list" style="margin-bottom: 12px;">
                         <div class="cbe-detail-kv-item">
-                            <div class="cbe-detail-kv-label">{% trans "Plan Code" %}</div>
+                            <div class="cbe-detail-kv-label">{% trans "Project Code" %}</div>
                             <div class="cbe-detail-kv-val">{{ object.plan_code|default:"-" }}</div>
                         </div>
                         <div class="cbe-detail-kv-item">

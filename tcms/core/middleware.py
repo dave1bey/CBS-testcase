@@ -39,21 +39,25 @@ class ExtraHeadersMiddleware(MiddlewareMixin):
 
 
 class UserTabAccessMiddleware(MiddlewareMixin):
-    """Enforce administrator-configured per-user portal tab restrictions."""
+    """Enforce strict CBE role, unassigned account lockout, and per-user portal tab restrictions."""
 
-    EXEMPT_PREFIXES = (
+    AUTH_ONLY_PREFIXES = (
         "/accounts/",
-        "/admin/",
-        "/grappelli/",
+        "/admin/logout/",
+        "/admin/password_change/",
         "/static/",
         "/uploads/",
         "/jsi18n/",
-        "/json-rpc/",
-        "/xml-rpc/",
         "/init-db/",
-        "/inventory/template/",
-        "/inventory/admin-tabs/",
         "/set-language/",
+    )
+
+    ADMIN_GOV_PREFIXES = (
+        "/inventory/admin-tabs/",
+        "/admin/",
+        "/admin-users/",
+        "/admin-groups/",
+        "/grappelli/",
     )
 
     def process_request(self, request):
@@ -64,10 +68,15 @@ class UserTabAccessMiddleware(MiddlewareMixin):
             return None
 
         path = request.path or "/"
-        for prefix in self.EXEMPT_PREFIXES:
+        for prefix in self.AUTH_ONLY_PREFIXES:
             if path.startswith(prefix):
                 return None
 
+        from django.contrib import messages
+        from django.http import HttpResponseForbidden, HttpResponseRedirect, JsonResponse
+        from django.shortcuts import render
+        from django.urls import reverse
+        from django.utils.translation import gettext as _
         from tcms.inventory.models import (
             PORTAL_TABS,
             get_request_tab_state,
@@ -75,7 +84,43 @@ class UserTabAccessMiddleware(MiddlewareMixin):
         )
 
         tab_state = get_request_tab_state(user, request=request)
-        if not tab_state["is_restricted"]:
+        is_ajax = (
+            request.headers.get("x-requested-with") == "XMLHttpRequest"
+            or path.startswith(("/json-rpc/", "/xml-rpc/"))
+        )
+
+        if tab_state.get("is_unassigned_locked"):
+            if is_ajax:
+                return JsonResponse(
+                    {
+                        "error": _(
+                            "Access denied: no CBE role is assigned to your account. Contact your Administrator."
+                        )
+                    },
+                    status=403,
+                )
+            return render(request, "inventory/no_role.html", {"tab_state": tab_state}, status=403)
+
+        # Restrict governance & Django admin routes exclusively to Administrator / superuser
+        for admin_prefix in self.ADMIN_GOV_PREFIXES:
+            if path.startswith(admin_prefix):
+                if not tab_state.get("can_manage"):
+                    if is_ajax:
+                        return JsonResponse(
+                            {"error": _("Administrator role is required.")},
+                            status=403,
+                        )
+                    messages.error(
+                        request,
+                        _("Access denied: only Administrators can access governance and user management."),
+                    )
+                    target = tab_state.get("first_url") or "/"
+                    if target != path:
+                        return HttpResponseRedirect(target)
+                    return HttpResponseForbidden(_("Administrator role is required."))
+                return None
+
+        if path.startswith(("/json-rpc/", "/xml-rpc/", "/inventory/template/", "/inventory/export/", "/plan/export/", "/plans/export/")):
             return None
 
         tab_key = match_tab_key_for_path(path)
@@ -86,30 +131,30 @@ class UserTabAccessMiddleware(MiddlewareMixin):
         if tab_key in allowed_tabs:
             return None
 
-        from django.contrib import messages
-        from django.http import HttpResponseForbidden, HttpResponseRedirect, JsonResponse
-        from django.urls import reverse
-        from django.utils.translation import gettext as _
-
-        if request.headers.get("x-requested-with") == "XMLHttpRequest":
+        if is_ajax:
             return JsonResponse(
-                {"error": _("This module tab is not enabled for your account.")},
+                {"error": _("This module tab is not permitted for your role or policy.")},
                 status=403,
             )
 
-        target_url = None
-        for tab in PORTAL_TABS:
-            if tab["key"] in allowed_tabs:
-                try:
-                    target_url = reverse(tab["url_name"])
-                    break
-                except Exception:
-                    continue
+        target_url = tab_state.get("first_url")
+        if not target_url or target_url == path:
+            target_url = None
+            for tab in PORTAL_TABS:
+                if tab["key"] in allowed_tabs:
+                    try:
+                        candidate = reverse(tab["url_name"])
+                        if candidate != path:
+                            target_url = candidate
+                            break
+                    except Exception:
+                        continue
 
         if target_url and target_url != path:
             messages.warning(
                 request,
-                _("That tab is not enabled for your account. Redirected to your allowed workspace."),
+                _("Access restricted for your role (%(role)s). Redirected to your authorized workspace.")
+                % {"role": tab_state.get("role_label", "Restricted")},
             )
             return HttpResponseRedirect(target_url)
 

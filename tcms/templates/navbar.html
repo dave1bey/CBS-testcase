@@ -44,11 +44,11 @@
             </a>
             <a href="{% url 'plans-export' %}?format=pdf" target="_parent" class="cts-nav-item">
                 <span class="fa fa-sitemap"></span>
-                <span>{% trans "Export Test Plans PDF" %}</span>
+                <span>{% trans "Export Project Names PDF" %}</span>
             </a>
             <a href="{% url 'plans-export' %}?format=xlsx" target="_parent" class="cts-nav-item">
-                <span class="fa fa-table"></span>
-                <span>{% trans "Export Test Plans Excel" %}</span>
+                <span class="fa fa-sitemap"></span>
+                <span>{% trans "Export Project Names Excel" %}</span>
             </a>
         </div>
         {% else %}
@@ -136,7 +136,7 @@
             {% if "test_plans" in CBE_ALLOWED_TABS %}
             <a href="{% url 'plans-search' %}" target="_parent" class="cts-nav-item {% if '/plan/' in request.path %}active{% endif %}">
                 <span class="fa fa-sitemap"></span>
-                <span>{% trans "Test Plans" %}</span>
+                <span>{% trans "Project Names" %}</span>
             </a>
             {% endif %}
             {% if "test_cases" in CBE_ALLOWED_TABS %}
@@ -186,21 +186,19 @@
         </div>
         {% endif %}
 
-        {% if CBE_CAN_MANAGE_TABS or not CBE_HAS_TAB_RESTRICTION %}
+        {% if CBE_CAN_MANAGE_TABS %}
         <div class="cts-nav-section">
             <div class="cts-nav-label">{% trans "Administration" %}</div>
-            {% if CBE_CAN_MANAGE_TABS %}
             <a href="{% url 'admin-tab-access' %}" target="_parent" class="cts-nav-item {% if '/inventory/admin-tabs/' in request.path %}active{% endif %}">
-                <span class="fa fa-toggle-on"></span>
-                <span>{% trans "User Tab Access" %}</span>
+                <span class="fa fa-shield"></span>
+                <span>{% trans "Role & Tab Governance" %}</span>
             </a>
-            {% endif %}
             <a href="{% url 'admin-users-router' %}" target="_parent" class="cts-nav-item {% if '/admin-users/' in request.path or '/admin/auth/user/' in request.path %}active{% endif %}">
                 <span class="fa fa-users"></span>
                 <span>{% trans "Users" %}</span>
             </a>
             <a href="{% url 'admin-groups-router' %}" target="_parent" class="cts-nav-item {% if '/admin-groups/' in request.path or '/admin/auth/group/' in request.path %}active{% endif %}">
-                <span class="fa fa-shield"></span>
+                <span class="fa fa-sitemap"></span>
                 <span>{% trans "Groups & Roles" %}</span>
             </a>
             <a href="{% url 'admin:index' %}" target="_parent" class="cts-nav-item {% if request.path == '/admin/' %}active{% endif %}">
@@ -253,7 +251,7 @@
                     {% include "include/menu_items.html" with menu_items=OBJECT_MENU_ITEMS %}
                 {% endif %}
 
-                {% if "test_cases" in CBE_ALLOWED_TABS or "test_plans" in CBE_ALLOWED_TABS or "test_runs" in CBE_ALLOWED_TABS or "bugs" in CBE_ALLOWED_TABS %}
+                {% if CBE_ROLE_CAPS.can_create_cases or CBE_ROLE_CAPS.can_manage_projects or CBE_ROLE_CAPS.can_manage_runs or CBE_ROLE_CAPS.can_log_bugs %}
                 <li class="dropdown">
                     <a href="#" class="dropdown-toggle cts-btn-create" data-toggle="dropdown">
                         <span class="fa fa-plus"></span>
@@ -261,19 +259,19 @@
                         <b class="caret"></b>
                     </a>
                     <ul class="dropdown-menu dropdown-menu-right">
-                        {% if "test_cases" in CBE_ALLOWED_TABS %}
+                        {% if CBE_ROLE_CAPS.can_create_cases and "test_cases" in CBE_ALLOWED_TABS %}
                         <li><a href="{% url 'testcases-new' %}" target="_parent"><span class="fa fa-check-square-o"></span> {% trans "New Test Case" %}</a></li>
                         {% endif %}
-                        {% if "test_plans" in CBE_ALLOWED_TABS %}
-                        <li><a href="{% url 'plans-new' %}" target="_parent"><span class="fa fa-sitemap"></span> {% trans "New Test Plan" %}</a></li>
+                        {% if CBE_ROLE_CAPS.can_manage_projects and "test_plans" in CBE_ALLOWED_TABS %}
+                        <li><a href="{% url 'plans-new' %}" target="_parent"><span class="fa fa-sitemap"></span> {% trans "New Project Name" %}</a></li>
                         {% endif %}
-                        {% if "test_runs" in CBE_ALLOWED_TABS %}
+                        {% if CBE_ROLE_CAPS.can_manage_runs and "test_runs" in CBE_ALLOWED_TABS %}
                         <li><a href="{% url 'testruns-new' %}" target="_parent"><span class="fa fa-play-circle-o"></span> {% trans "New Test Run" %}</a></li>
                         {% endif %}
-                        {% if "bugs" in CBE_ALLOWED_TABS and "tcms.bugs.apps.AppConfig" in SETTINGS.INSTALLED_APPS %}
+                        {% if CBE_ROLE_CAPS.can_log_bugs and "bugs" in CBE_ALLOWED_TABS and "tcms.bugs.apps.AppConfig" in SETTINGS.INSTALLED_APPS %}
                         <li><a href="{% url 'bugs-new' %}" target="_parent"><span class="fa fa-bug"></span> {% trans "New Bug" %}</a></li>
                         {% endif %}
-                        {% if "test_cases" in CBE_ALLOWED_TABS %}
+                        {% if CBE_ROLE_CAPS.can_import_cases and "test_cases" in CBE_ALLOWED_TABS %}
                         <li class="divider"></li>
                         <li><a href="{% url 'testcases-new' %}?open_import=1" target="_parent"><span class="fa fa-upload"></span> {% trans "Import Test Case" %}</a></li>
                         {% endif %}
@@ -281,7 +279,7 @@
                 </li>
                 {% endif %}
 
-                {% if "execution_workbench" in CBE_ALLOWED_TABS or "test_cases" in CBE_ALLOWED_TABS or "test_runs" in CBE_ALLOWED_TABS %}
+                {% if CBE_ROLE_CAPS.can_execute_tests and "execution_workbench" in CBE_ALLOWED_TABS %}
                 <li class="dropdown cbe-notif-item">
                     <a href="#" class="dropdown-toggle cbe-notif-trigger" id="cbe-pending-bell-btn" data-toggle="dropdown" title="{% trans 'Remaining Assigned Tests to Finish' %}">
                         <span class="fa fa-bell"></span>
@@ -338,6 +336,9 @@
                         {% if user.is_authenticated %}{{ user.username|slice:":1"|upper }}{% else %}G{% endif %}
                     </span>
                     <span class="hidden-xs">{% if user.is_authenticated %}{{ user }}{% else %}{% trans "Guest" %}{% endif %}</span>
+                    {% if user.is_authenticated and CBE_ROLE_LABEL %}
+                    <span class="cts-role-chip is-{{ CBE_ROLE_BADGE|default:'tester' }}">{{ CBE_ROLE_LABEL }}{% if CBE_DEPT_SCOPE %} &bull; {{ CBE_DEPT_LABEL }}{% endif %}</span>
+                    {% endif %}
                     <b class="caret"></b>
                 </a>
                 <ul class="dropdown-menu dropdown-menu-right">
@@ -355,7 +356,7 @@
                     {% endif %}
                     {% if "test_plans" in CBE_ALLOWED_TABS %}
                     <li>
-                        <a href="{% url "plans-search" %}?author={{ user.username }}" target="_parent">{% trans "My Test Plans" %}</a>
+                        <a href="{% url "plans-search" %}?author={{ user.username }}" target="_parent">{% trans "My Project Names" %}</a>
                     </li>
                     {% endif %}
                     <li class="divider"></li>

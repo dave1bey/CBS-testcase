@@ -347,8 +347,8 @@ class TestInventoryFeatures(DjangoTestCase):
         new_get = self.client.get(reverse("testcases-new"))
         self.assertEqual(new_get.status_code, 200)
         for label in (
-            "Test Plan ID",
-            "Test Plan",
+            "Project ID",
+            "Project Name",
             "Department",
             "Retail Banking",
             "Finance and Treasury",
@@ -439,7 +439,7 @@ class TestInventoryFeatures(DjangoTestCase):
             follow=True,
         )
         self.assertEqual(no_plan_resp.status_code, 200)
-        self.assertContains(no_plan_resp, "Test Plan is required")
+        self.assertContains(no_plan_resp, "Project Name is required")
         self.assertFalse(TestCase.objects.filter(summary="Should Not Save Without Plan").exists())
 
         new_resp = self.client.post(
@@ -632,7 +632,7 @@ class TestInventoryFeatures(DjangoTestCase):
         # Search TestPlans page renders CBE hero + filter card
         plan_search = self.client.get(reverse("plans-search"))
         self.assertEqual(plan_search.status_code, 200)
-        self.assertContains(plan_search, "Test Plans Directory & Search")
+        self.assertContains(plan_search, "Project Names Directory & Search")
 
         # 7. Verify CBE Official PDF Export (?format=pdf), bulk export_pdf, and Excel CBE Official Summary tab
         pdf_resp = self.client.get(reverse("inventory-export") + "?format=pdf")
@@ -674,7 +674,7 @@ class TestInventoryFeatures(DjangoTestCase):
         plans_dir_xlsx = self.client.get(reverse("plans-export") + "?format=xlsx")
         self.assertEqual(plans_dir_xlsx.status_code, 200)
         plans_dir_wb = load_workbook(BytesIO(plans_dir_xlsx.content))
-        self.assertIn("Test Plans", plans_dir_wb.sheetnames)
+        self.assertIn("Project Names", plans_dir_wb.sheetnames)
         self.assertIn("CBE Official Summary", plans_dir_wb.sheetnames)
         self.assertGreaterEqual(len(plans_dir_wb["CBE Official Summary"]._images), 1)
 
@@ -829,7 +829,7 @@ class TestInventoryFeatures(DjangoTestCase):
             "14-Day Test Case Authoring Velocity",
             "Top T24 Banking Roles Coverage",
             "CBE Department Readiness Health Matrix",
-            "Active Master Test Plans Readiness",
+            "Active Project Names Readiness",
             "OFFICIAL CBE EXECUTIVE SIGN-OFF",
             "cts-exec-kpi-grid",
             "cts-spotlight-grid",
@@ -1198,7 +1198,7 @@ class TestInventoryFeatures(DjangoTestCase):
             follow=True,
         )
         self.assertEqual(no_plan_resp.status_code, 200)
-        self.assertContains(no_plan_resp, "Please select a Test Plan first")
+        self.assertContains(no_plan_resp, "Please select a Project Name first")
         self.assertFalse(TestCase.objects.filter(summary="Verify Corporate Loan Disbursement").exists())
 
         # 5. Valid Dept + Test Plan + Special Tag from /cases/new/ imports CBE-CR-001 & CBE-CR-002, redirects back to /cases/new/, links to TestPlan, and filters by Remark
@@ -1892,7 +1892,7 @@ class TestInventoryFeatures(DjangoTestCase):
 
         tab_mgr_get = self.client.get(f"{reverse('admin-tab-access')}?user={qa_user.pk}")
         self.assertEqual(tab_mgr_get.status_code, 200)
-        self.assertContains(tab_mgr_get, "User Tab & Module Access Control")
+        self.assertContains(tab_mgr_get, "User Role, Department & Tab Access Control")
         self.assertContains(tab_mgr_get, qa_user.username)
         self.assertContains(tab_mgr_get, "admin_tabs.js")
         self.assertNotContains(tab_mgr_get, "AnonymousUser")
@@ -1927,7 +1927,7 @@ class TestInventoryFeatures(DjangoTestCase):
         plans_html = plans_resp.content.decode("utf-8")
         self.assertIn(reverse("plans-search"), plans_html)
         self.assertIn(reverse("testcases-search"), plans_html)
-        self.assertIn("New Test Plan", plans_html)
+        self.assertIn("New Project Name", plans_html)
         self.assertIn("New Test Case", plans_html)
         self.assertNotIn(reverse("testruns-search"), plans_html)
         self.assertNotIn(reverse("inventory-execute"), plans_html)
@@ -2006,6 +2006,201 @@ class TestInventoryFeatures(DjangoTestCase):
         self.client.force_login(qa_user)
         self.assertEqual(self.client.get(reverse("core-views-index")).status_code, 200)
         self.assertEqual(self.client.get(reverse("director-report")).status_code, 200)
+
+    def test_strict_five_role_rbac_department_scope_maker_checker_and_unassigned_lockout(self):
+        import json
+        from django.contrib.auth import get_user_model
+        from tcms.inventory.rbac import assign_user_cbe_role, sync_cbe_role_groups
+        from tcms.testplans.models import PlanType, TestPlan
+        from tcms.testruns.models import TestExecution, TestExecutionStatus, TestRun
+        from tcms.management.models import Build, Version
+
+        sync_cbe_role_groups()
+        UserModel = get_user_model()
+        plan_type, _ = PlanType.objects.get_or_create(name="Functional")
+        version, _ = Version.objects.get_or_create(product=self.product, value="1.0")
+        build, _ = Build.objects.get_or_create(version=version, name="B1")
+        exec_idle, _ = TestExecutionStatus.objects.get_or_create(name="IDLE", defaults={"weight": 0, "icon": "", "color": ""})
+        exec_pass, _ = TestExecutionStatus.objects.get_or_create(name="PASSED", defaults={"weight": 100, "icon": "", "color": ""})
+
+        # Create users across all 5 roles + 1 Unassigned account
+        unassigned_u = UserModel.objects.create_user(username="rbac_unassigned", email="u@cbe.et", password="pw")
+        tester_u = UserModel.objects.create_user(username="rbac_tester", email="t@cbe.et", password="pw")
+        approver_u = UserModel.objects.create_user(username="rbac_approver", email="a@cbe.et", password="pw")
+        lead_u = UserModel.objects.create_user(username="rbac_lead", email="l@cbe.et", password="pw")
+        admin_u = UserModel.objects.create_user(username="rbac_admin", email="ad@cbe.et", password="pw")
+        director_u = UserModel.objects.create_user(username="rbac_director", email="d@cbe.et", password="pw")
+
+        # Assign roles via Admin Governance UI (/inventory/admin-tabs/)
+        self.client.force_login(self.user)
+        for usr, role in (
+            (tester_u, "Tester"),
+            (approver_u, "Approver"),
+            (lead_u, "QA Lead"),
+            (admin_u, "Administrator"),
+            (director_u, "Director"),
+        ):
+            r = self.client.post(
+                reverse("admin-tab-access"),
+                {
+                    "target_user_id": str(usr.pk),
+                    "action": "assign_role",
+                    "role_key": role,
+                    "assigned_department": "",
+                },
+                follow=True,
+            )
+            self.assertEqual(r.status_code, 200)
+
+        # Create seed Project, Cases (one by QA Lead, one by Approver), Run & Execution
+        tp = TestPlan.objects.create(
+            name="RBAC Core Project",
+            product=self.product,
+            product_version=version,
+            type=plan_type,
+            author=lead_u,
+            is_active=True,
+        )
+        rbb_case = TestCase.objects.create(
+            summary="Retail Transfer Verification",
+            category=self.category,
+            priority=self.priority,
+            case_status=self.case_status,
+            author=lead_u,
+            department="retail_banking",
+            case_code="CBE-RBB-701",
+            approval_status="in_review",
+        )
+        cr_case = TestCase.objects.create(
+            summary="Credit Disbursement Check",
+            category=self.category,
+            priority=self.priority,
+            case_status=self.case_status,
+            author=approver_u,
+            department="credit",
+            case_code="CBE-CR-701",
+            approval_status="in_review",
+        )
+        tp.add_case(rbb_case)
+        tp.add_case(cr_case)
+        tr = TestRun.objects.create(
+            summary="RBAC UAT 1 Run",
+            plan=tp,
+            build=build,
+            manager=lead_u,
+            default_tester=tester_u,
+            execution_phase="UAT 1",
+        )
+        te = tr.create_execution(case=rbb_case, assignee=tester_u)[0]
+
+        # 1. Unassigned user is strictly locked out (web 403 + JSON-RPC 403)
+        self.client.force_login(unassigned_u)
+        lock_resp = self.client.get(reverse("core-views-index"))
+        self.assertEqual(lock_resp.status_code, 403)
+        self.assertContains(lock_resp, "Role Assignment Required", status_code=403)
+        rpc_lock = self.client.post(
+            "/json-rpc/",
+            data=json.dumps({"jsonrpc": "2.0", "method": "TestCase.filter", "params": [{}], "id": 1}),
+            content_type="application/json",
+        )
+        self.assertEqual(rpc_lock.status_code, 403)
+
+        # 2. Tester: execute + bugs allowed; create/delete/approve/director/catalog/admin blocked
+        self.client.force_login(tester_u)
+        self.assertEqual(self.client.get(reverse("inventory-execute")).status_code, 200)
+        exec_post = self.client.post(
+            reverse("inventory-execute"),
+            {"execution_id": te.pk, "status_id": exec_pass.pk, "run_id": tr.pk},
+            follow=False,
+        )
+        self.assertEqual(exec_post.status_code, 302)
+        te.refresh_from_db()
+        self.assertEqual(te.status_id, exec_pass.pk)
+
+        dash_html = self.client.get(reverse("core-views-index")).content.decode("utf-8")
+        self.assertNotIn("Role &amp; Tab Governance", dash_html)
+        self.assertNotIn(reverse("plans-new"), dash_html)
+        self.assertNotIn(reverse("testcases-new"), dash_html)
+
+        for denied_url in (
+            reverse("plans-new"),
+            reverse("testcases-new"),
+            reverse("testruns-new"),
+            reverse("inventory-import-export"),
+            reverse("inventory-workflow"),
+            reverse("inventory-catalog"),
+            reverse("director-report"),
+            reverse("admin-tab-access"),
+        ):
+            res = self.client.get(denied_url)
+            self.assertIn(res.status_code, (302, 403), f"Tester accessed {denied_url} ({res.status_code})")
+
+        # Tester JSON-RPC TestPlan.create / TestCase.remove blocked
+        rpc_denied = self.client.post(
+            "/json-rpc/",
+            data=json.dumps({"jsonrpc": "2.0", "method": "TestPlan.create", "params": [{"name": "Hack", "product": self.product.pk, "product_version": version.pk, "type": plan_type.pk}], "id": 2}),
+            content_type="application/json",
+        )
+        self.assertIn("error", rpc_denied.json())
+
+        # 3. Approver: maker-checker prevents self-approval of cr_case, allows peer approval of rbb_case; blocks create/execute/catalog
+        self.client.force_login(approver_u)
+        self.assertEqual(self.client.get(reverse("inventory-workflow")).status_code, 200)
+        self.assertEqual(self.client.get(reverse("director-report")).status_code, 200)
+        self_app = self.client.post(
+            reverse("inventory-workflow"),
+            {"case_id": cr_case.pk, "new_status": "approved", "notes": "Self"},
+            follow=True,
+        )
+        cr_case.refresh_from_db()
+        self.assertEqual(cr_case.approval_status, "in_review")
+        self.assertContains(self_app, "Maker-Checker policy")
+
+        peer_app = self.client.post(
+            reverse("inventory-workflow"),
+            {"case_id": rbb_case.pk, "new_status": "approved", "notes": "Peer OK"},
+            follow=True,
+        )
+        self.assertEqual(peer_app.status_code, 200)
+        rbb_case.refresh_from_db()
+        self.assertEqual(rbb_case.approval_status, "approved")
+
+        self.assertIn(self.client.get(reverse("testcases-new")).status_code, (302, 403))
+        self.assertIn(self.client.get(reverse("inventory-execute")).status_code, (302, 403))
+
+        # 4. Director: read-only Director Report & Analytics only
+        self.client.force_login(director_u)
+        self.assertEqual(self.client.get(reverse("director-report")).status_code, 200)
+        self.assertEqual(self.client.get(reverse("inventory-analytics")).status_code, 200)
+        for blocked_dir in (
+            reverse("inventory-workflow"),
+            reverse("inventory-execute"),
+            reverse("testcases-new"),
+            reverse("plans-new"),
+            reverse("bugs-search"),
+            reverse("admin-tab-access"),
+        ):
+            self.assertIn(self.client.get(blocked_dir).status_code, (302, 403))
+
+        # 5. QA Lead: can manage Projects/Cases/Catalog/Import, blocked from Admin Role Governance & Maker-Checker on own case
+        self.client.force_login(lead_u)
+        self.assertEqual(self.client.get(reverse("plans-new")).status_code, 200)
+        self.assertEqual(self.client.get(reverse("testcases-new")).status_code, 200)
+        self.assertEqual(self.client.get(reverse("inventory-catalog")).status_code, 200)
+        self.assertIn(self.client.get(reverse("admin-tab-access")).status_code, (302, 403))
+
+        # 6. Non-superuser Administrator can open /inventory/admin-tabs/
+        self.client.force_login(admin_u)
+        self.assertEqual(self.client.get(reverse("admin-tab-access")).status_code, 200)
+
+        # 7. Department Isolation: scope Approver strictly to retail_banking -> credit case returns 403
+        assign_user_cbe_role(approver_u, "Approver", department="retail_banking")
+        self.client.force_login(approver_u)
+        self.assertEqual(self.client.get(reverse("testcases-get", args=[rbb_case.pk])).status_code, 200)
+        self.assertEqual(self.client.get(reverse("testcases-get", args=[cr_case.pk])).status_code, 403)
+        exp_html = self.client.get(reverse("inventory-explorer")).content.decode("utf-8")
+        self.assertIn("CBE-RBB-701", exp_html)
+        self.assertNotIn("CBE-CR-701", exp_html)
 
 
 

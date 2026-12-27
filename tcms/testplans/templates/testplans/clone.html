@@ -2,13 +2,13 @@
 {% load i18n %}
 {% load static %}
 
-{% block title %}{% trans "Clone TestPlan" %}{% endblock %}
+{% block title %}{% trans "Clone Project Name" %}{% endblock %}
 {% block page_id %}page-testplans-clone{% endblock %}
 
 {% block contents %}
 <div class="container-fluid container-cards-pf" id="main-element" data-is-tree="{% if is_tree %}1{% else %}0{% endif %}">
-    {% trans "Clone Test Plan" as banner_title %}
-    {% trans "Copy selected test plans, assign target product versions, and choose case linking behavior." as banner_subtitle %}
+    {% trans "Clone Project Name" as banner_title %}
+    {% trans "Copy selected project names, assign target product versions, and choose case linking behavior." as banner_subtitle %}
     {% include "include/page_banner.html" with title=banner_title subtitle=banner_subtitle %}
     <div class="panel panel-default cts-panel" style="padding: 20px;">
     <form class="form-horizontal">

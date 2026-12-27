@@ -25,7 +25,7 @@ from tcms.testplans.models import RegisteredTestType, TestPlan
 from tcms.testruns.models import TestRun
 
 
-@method_decorator(login_required, name="dispatch")
+@method_decorator(permission_required("testplans.view_testplan"), name="dispatch")
 class NextPlanCodeView(View):
     """Return next unused sequential TestPlan ID (CBE-TP-01, CBE-TP-02, ...)."""
 
@@ -95,11 +95,16 @@ class TestPlanExportView(View):
     """Export a single TestPlan and its linked cases as CBE-branded PDF or Excel."""
 
     def get(self, request, pk):
+        from django.core.exceptions import PermissionDenied
+        from tcms.inventory.models import get_user_action_caps
         from tcms.inventory.utils import (
             export_cases_cbe_t24_xlsx_response,
             export_cases_pdf_response,
             export_cases_xlsx_response,
         )
+
+        if not get_user_action_caps(request.user, request=request).get("can_export_reports"):
+            raise PermissionDenied("Your role is not permitted to export reports.")
 
         plan = get_object_or_404(
             TestPlan.objects.select_related("product", "product_version", "type", "author"),
@@ -129,13 +134,18 @@ class TestPlanListExportView(View):
     """Export the TestPlans directory as CBE-branded PDF or Excel."""
 
     def get(self, request):
+        from django.core.exceptions import PermissionDenied
+        from tcms.inventory.models import get_user_action_caps
         from tcms.inventory.utils import export_plans_pdf_response, export_plans_xlsx_response
+
+        if not get_user_action_caps(request.user, request=request).get("can_export_reports"):
+            raise PermissionDenied("Your role is not permitted to export reports.")
 
         qs = TestPlan.objects.all()
         fmt = (request.GET.get("format") or "pdf").lower()
         if fmt == "xlsx":
-            return export_plans_xlsx_response(qs, filename="CBE_Test_Plans_Directory.xlsx")
-        return export_plans_pdf_response(qs, filename="CBE_Test_Plans_Directory.pdf")
+            return export_plans_xlsx_response(qs, filename="CBE_Projects_Directory.xlsx")
+        return export_plans_pdf_response(qs, filename="CBE_Projects_Directory.pdf")
 
 
 @method_decorator(permission_required("testplans.add_testplan"), name="dispatch")

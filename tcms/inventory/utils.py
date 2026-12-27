@@ -45,7 +45,7 @@ TEMPLATE_COLUMNS = [
     ("text", "Steps / Expected Result"),
     ("notes", "Notes"),
     ("department", "Department"),
-    ("test_plan", "Test Plan"),
+    ("test_plan", "Project Name"),
     ("default_tester", "Default Tester"),
     ("extra_link", "Reference Link"),
     ("script", "Script"),
@@ -73,7 +73,7 @@ EXPORT_COLUMNS = [
     ("text", "Steps / Expected Result"),
     ("notes", "Notes"),
     ("department", "Department"),
-    ("test_plan", "Test Plan"),
+    ("test_plan", "Project Name"),
     ("default_tester", "Default Tester"),
     ("extra_link", "Reference Link"),
     ("script", "Script"),
@@ -136,7 +136,7 @@ IMPORTABLE_FIELDS = [
     ("notes", "Remark / Notes (notes)"),
     ("department", "CBE Department (department)"),
     ("test_type", "Test Type (Functional / Technical / Custom)"),
-    ("test_plan", "Linked Test Plan (test_plan)"),
+    ("test_plan", "Linked Project Name (test_plan)"),
     ("default_tester", "Default Tester Username (default_tester)"),
     ("extra_link", "Reference Link URL (extra_link)"),
     ("script", "Automation Script (script)"),
@@ -256,6 +256,9 @@ HEADER_ALIASES = {
     "test_plan": "test_plan",
     "plan": "test_plan",
     "plan_name": "test_plan",
+    "project": "test_plan",
+    "project_name": "test_plan",
+    "project_id": "test_plan",
     "default_tester": "default_tester",
     "default_tester_user": "default_tester",
     "responsible": "default_tester",
@@ -297,7 +300,7 @@ COLUMN_GUIDE = [
     ("Steps / Expected Result", "text", "Markdown", "Test preconditions, execution steps, and expected ledger outcome. (Separate Preconditions / Test Steps / Expected Result columns also accepted.)"),
     ("Notes", "notes", "Text", "Additional reviewer or environment notes."),
     ("Department", "department", "Dropdown", "Retail Banking, Finance and Treasury, Credit, or International Banking."),
-    ("Test Plan", "test_plan", "Dropdown / Text", "Optional TP-<id> or exact Test Plan name to auto-link the test case."),
+    ("Project Name", "test_plan", "Dropdown / Text", "Optional CBE-TP-01 / TP-<id> or exact Project Name to auto-link the test case."),
     ("Default Tester", "default_tester", "Text", "Username of assigned QA tester (e.g. dawit)."),
     ("Reference Link", "extra_link", "URL", "Optional URL to specification, Jira ticket, or design document."),
     ("Script", "script", "Text", "Optional automated test script path or identifier."),
@@ -568,7 +571,7 @@ def export_cases_xlsx_response(
     ws.auto_filter.ref = f"A1:{get_column_letter(len(headers))}{max(ws.max_row, 1)}"
 
     title_str = (
-        f"Test Plan {plan.plan_code or f'TP-{plan.pk}'}: {plan.name}"
+        f"Project {plan.plan_code or f'TP-{plan.pk}'}: {plan.name}"
         if plan
         else "CBS Modernization Full Inventory Export"
     )
@@ -629,7 +632,7 @@ def _attach_cbe_cover_sheet(wb, report_title, cases_list, plan=None):
     cover["B2"] = report_title
     cover["B2"].font = Font(color="FFFFFF", bold=True, size=16)
     cover["B3"] = (
-        f"Plan ID: {plan.plan_code or f'TP-{plan.pk}'} | Product: {plan.product.name if plan.product_id else '-'} | Exported: {timezone.now().strftime('%Y-%m-%d %H:%M UTC')}"
+        f"Project ID: {plan.plan_code or f'TP-{plan.pk}'} | Product: {plan.product.name if plan.product_id else '-'} | Exported: {timezone.now().strftime('%Y-%m-%d %H:%M UTC')}"
         if plan
         else f"CBS Modernization Test Case QA Report | Exported: {timezone.now().strftime('%Y-%m-%d %H:%M UTC')}"
     )
@@ -775,7 +778,7 @@ def export_cases_pdf_response(queryset, filename="cbe_cbs_modernization_report.p
     ]
 
     report_title = (
-        f"Test Plan {plan.plan_code or f'TP-{plan.pk}'}: {plan.name}"
+        f"Project {plan.plan_code or f'TP-{plan.pk}'}: {plan.name}"
         if plan
         else "CBS Modernization Test Case — Official QA Report"
     )
@@ -1291,7 +1294,7 @@ def export_director_report_pdf_response(cases_qs, filters=None, filename="cbe_di
     if plan_val.isdigit():
         tp_obj = TestPlan.objects.filter(pk=int(plan_val)).values_list("plan_code", "name").first()
         if tp_obj:
-            scope_parts.append(f"Plan: {tp_obj[0] or plan_val}")
+            scope_parts.append(f"Project: {tp_obj[0] or plan_val}")
     res_val = (filters.get("test_result") or "").strip()
     if res_val:
         scope_parts.append(f"Result: {res_val.title()}")
@@ -1301,9 +1304,9 @@ def export_director_report_pdf_response(cases_qs, filters=None, filename="cbe_di
     auth_val = (filters.get("author") or "").strip()
     if auth_val:
         scope_parts.append(f"Entered By: {auth_val}")
-    scope_label = "  |  ".join(scope_parts) if scope_parts else "Scope: All CBE Departments, Applications & Master Test Plans"
+    scope_label = "  |  ".join(scope_parts) if scope_parts else "Scope: All CBE Departments, Applications & Projects"
 
-    meta_txt = f"Cases: {chart_ctx['total_cases']}   |   Plans: {chart_ctx['total_plans']}   |   {timestamp}"
+    meta_txt = f"Cases: {chart_ctx['total_cases']}   |   Projects: {chart_ctx['total_plans']}   |   {timestamp}"
     report_title = "Director Executive Quality & Readiness Report"
 
     def new_page():
@@ -1329,7 +1332,7 @@ def export_director_report_pdf_response(cases_qs, filters=None, filename="cbe_di
             ("QA APPROVAL READINESS", f"{chart_ctx['approved_pct']}%", f"{chart_ctx['approved_cases']} Approved", "#A16207"),
         ],
         [
-            ("MASTER TEST PLANS", str(chart_ctx["total_plans"]), f"{chart_ctx['total_runs']} Test Runs", "#3B0B40"),
+            ("PROJECT NAMES", str(chart_ctx["total_plans"]), f"{chart_ctx['total_runs']} Test Runs", "#3B0B40"),
             ("REGULATORY / NBE", f"{chart_ctx['regulatory_pct']}%", f"{chart_ctx['regulatory_cases']} Cases", "#A16207"),
             ("CRITICAL & HIGH (S1/S2)", str(chart_ctx["critical_high_cases"]), "High-Risk Focus", "#991B1B"),
             ("OPEN DEFECTS / BUGS", str(chart_ctx["open_defects_count"]), f"{chart_ctx['total_defects_count']} Total Logged", "#B45309"),
@@ -1408,7 +1411,7 @@ def export_director_report_pdf_response(cases_qs, filters=None, filename="cbe_di
     _pdf_draw_grouped_bar_card(
         draw,
         (margin_x, y2, page_w - margin_x, y_bot),
-        "Test Plan Readiness Across UAT 1, UAT 2, UAT 3 & SIT",
+        "Project Name Readiness Across UAT 1, UAT 2, UAT 3 & SIT",
         [
             {
                 "label": tp["plan_code"],
@@ -1456,7 +1459,7 @@ def export_director_report_pdf_response(cases_qs, filters=None, filename="cbe_di
     dept_cols = [
         ("CBE Department", 260),
         ("Prefix", 125),
-        ("Plans", 95),
+        ("Projects", 95),
         ("Total", 105),
         ("Pass", 105),
         ("Fail", 105),
@@ -1509,13 +1512,13 @@ def export_director_report_pdf_response(cases_qs, filters=None, filename="cbe_di
         y += row_h
 
     y += 26
-    draw.text((margin_x, y), "ACTIVE MASTER TEST PLANS EXECUTIVE READINESS", fill="#3B0B40", font=fonts["th"])
+    draw.text((margin_x, y), "ACTIVE PROJECTS EXECUTIVE READINESS", fill="#3B0B40", font=fonts["th"])
     y += 30
 
     plan_cols = [
-        ("Plan ID", 130),
+        ("Project ID", 130),
         ("Department", 190),
-        ("Master Test Plan Title", 380),
+        ("Project Name", 380),
         ("Cases", 85),
         ("UAT 1 (P/F/I)", 145),
         ("UAT 2 (P/F/I)", 145),
@@ -1537,7 +1540,7 @@ def export_director_report_pdf_response(cases_qs, filters=None, filename="cbe_di
     plans_list = chart_ctx["top_plans_readiness"]
     if not plans_list:
         draw.rectangle([margin_x, y, page_w - margin_x, y + 46], fill="#FAF6FD", outline="#E8DAF0")
-        draw.text((margin_x + 16, y + 13), "No active Test Plans match the selected filter scope.", fill="#6B7280", font=fonts["meta"])
+        draw.text((margin_x + 16, y + 13), "No active Projects match the selected filter scope.", fill="#6B7280", font=fonts["meta"])
         y += 46
     else:
         for idx, tp in enumerate(plans_list):
@@ -1605,7 +1608,7 @@ def export_plans_xlsx_response(plans_qs, filename="cbe_test_plans.xlsx"):
     )
     wb = Workbook()
     ws = wb.active
-    ws.title = "Test Plans"
+    ws.title = "Project Names"
 
     purple_fill = PatternFill(start_color="531459", end_color="531459", fill_type="solid")
     soft_fill = PatternFill(start_color="FAF6FD", end_color="FAF6FD", fill_type="solid")
@@ -1613,9 +1616,9 @@ def export_plans_xlsx_response(plans_qs, filename="cbe_test_plans.xlsx"):
     gold_border = Border(bottom=Side(style="medium", color="C59B27"))
 
     headers = [
-        "Plan ID",
+        "Project ID",
         "System Ref",
-        "Test Plan Name",
+        "Project Name",
         "Test Type",
         "Linked Cases",
         "Supposed Finish Date",
@@ -1679,9 +1682,9 @@ def export_plans_xlsx_response(plans_qs, filename="cbe_test_plans.xlsx"):
     cover.merge_cells("B3:F3")
     cover["B1"] = "የኢትዮጵያ ንግድ ባንክ • COMMERCIAL BANK OF ETHIOPIA"
     cover["B1"].font = Font(color="F3D27A", bold=True, size=12)
-    cover["B2"] = "CBS Modernization Test Plans Directory"
+    cover["B2"] = "CBS Modernization Projects Directory"
     cover["B2"].font = Font(color="FFFFFF", bold=True, size=16)
-    cover["B3"] = f"Total Plans: {len(plans)} | Exported: {timezone.now().strftime('%Y-%m-%d %H:%M UTC')}"
+    cover["B3"] = f"Total Projects: {len(plans)} | Exported: {timezone.now().strftime('%Y-%m-%d %H:%M UTC')}"
     cover["B3"].font = Font(color="EBD9F2", size=10)
     cover.column_dimensions["A"].width = 16
     cover.column_dimensions["B"].width = 30
@@ -1720,8 +1723,8 @@ def export_plans_pdf_response(plans_qs, filename="cbe_test_plans_report.pdf"):
             logo_img = None
 
     cols = [
-        ("Plan ID", 190),
-        ("Test Plan Name", 590),
+        ("Project ID", 190),
+        ("Project Name", 590),
         ("Test Type", 170),
         ("Cases", 120),
         ("Finish Date", 210),
@@ -1739,8 +1742,8 @@ def export_plans_pdf_response(plans_qs, filename="cbe_test_plans_report.pdf"):
             page.paste(logo_img, (margin_x, 16), logo_img)
         text_x = margin_x + (118 if logo_img is not None else 0)
         draw.text((text_x, 22), "የኢትዮጵያ ንግድ ባንክ  |  COMMERCIAL BANK OF ETHIOPIA", fill="#F3D27A", font=fonts["eyebrow"])
-        draw.text((text_x, 54), "CBS Modernization Test Plans — Official Directory", fill="#FFFFFF", font=fonts["title"])
-        meta_txt = f"Total Plans: {len(plans)}   |   Exported: {timestamp}"
+        draw.text((text_x, 54), "CBS Modernization Project Names — Official Directory", fill="#FFFFFF", font=fonts["title"])
+        meta_txt = f"Total Projects: {len(plans)}   |   Exported: {timestamp}"
         meta_w = draw.textlength(meta_txt, font=fonts["meta"])
         draw.text((page_w - margin_x - meta_w, 56), meta_txt, fill="#F3D27A", font=fonts["meta"])
         return page, draw
@@ -1942,7 +1945,7 @@ def export_cases_cbe_t24_xlsx_response(
         )
     wb = _build_cbe_t24_workbook(rows_spec, include_validation=True)
     title_str = (
-        f"Test Plan {plan.plan_code or f'TP-{plan.pk}'}: {plan.name}"
+        f"Project {plan.plan_code or f'TP-{plan.pk}'}: {plan.name}"
         if plan
         else "CBE T24 Main Bank Test Cases"
     )
@@ -2312,7 +2315,7 @@ def build_import_template_response(fmt="xlsx"):
         ("Priorities", priorities),
         ("Case Statuses", statuses),
         ("Approval Statuses", approvals),
-        ("Active Test Plans", plans),
+        ("Active Projects", plans),
         ("CBE Departments", departments),
         ("Test Results", test_results),
     ]

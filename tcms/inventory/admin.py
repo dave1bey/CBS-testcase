@@ -13,8 +13,8 @@ class InventoryAuditLogAdmin(admin.ModelAdmin):
 
 @admin.register(UserTabAccess)
 class UserTabAccessAdmin(admin.ModelAdmin):
-    list_display = ("user", "is_restricted", "allowed_tabs", "updated_by", "updated_at")
-    list_filter = ("is_restricted",)
+    list_display = ("user", "assigned_role", "assigned_department", "is_restricted", "allowed_tabs", "updated_by", "updated_at")
+    list_filter = ("assigned_role", "assigned_department", "is_restricted")
     search_fields = ("user__username", "user__email", "notes")
     readonly_fields = ("updated_by", "updated_at")
 

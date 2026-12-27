@@ -47,7 +47,7 @@ class EditPlanViewTest(LoggedInTestCase):
 
     def test_show_testplan_edit_page(self):
         response = self.client.get(self.testplan_edit_url)
-        self.assertContains(response, _("Edit TestPlan"))
+        self.assertContains(response, _("Edit Project Name"))
         self.assert_notify_form(response)
         self.assertContains(
             response,
@@ -77,7 +77,7 @@ class EditPlanViewTest(LoggedInTestCase):
 
         response = self.client.post(self.testplan_edit_url, data=edit_data, follow=True)
 
-        self.assertContains(response, _("Edit TestPlan"))
+        self.assertContains(response, _("Edit Project Name"))
         self.assertContains(
             response,
             '<input class="bootstrap-switch" name="email_settings-0-auto_to_plan_author" '
@@ -92,7 +92,7 @@ class EditPlanViewTest(LoggedInTestCase):
 
         response = self.client.post(self.testplan_edit_url, data=edit_data, follow=True)
 
-        self.assertContains(response, _("Edit TestPlan"))
+        self.assertContains(response, _("Edit Project Name"))
         self.assertContains(
             response,
             _(
@@ -113,7 +113,7 @@ class EditPlanViewTest(LoggedInTestCase):
 
         response = self.client.post(self.testplan_edit_url, data=edit_data, follow=True)
 
-        self.assertContains(response, _("Edit TestPlan"))
+        self.assertContains(response, _("Edit Project Name"))
         self.assertContains(
             response,
             _(

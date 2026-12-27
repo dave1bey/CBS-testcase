@@ -4,6 +4,7 @@ from urllib.parse import quote
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required, permission_required, user_passes_test
+from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
 from django.http import HttpResponse, HttpResponseRedirect
@@ -25,8 +26,18 @@ from tcms.inventory.models import (
     TAB_ACCESS_PRESETS,
     InventoryAuditLog,
     UserTabAccess,
+    get_request_tab_state,
+    get_user_action_caps,
+    get_user_department_scope,
     is_director_role_user,
     is_tab_admin_user,
+)
+from tcms.inventory.rbac import (
+    CBE_ROLE_DEFINITIONS,
+    CBE_ROLE_KEYS,
+    assign_user_cbe_role,
+    detect_user_role_key,
+    normalize_role_key,
 )
 from tcms.inventory.utils import (
     COLUMN_GUIDE,
@@ -86,12 +97,20 @@ def _filter_context():
     }
 
 
+def _scope_cases_by_dept(request, qs):
+    """Restrict TestCase queryset to user's assigned CBE department when scoped."""
+    dept = get_user_department_scope(request.user, request=request)
+    if dept and dept in VALID_DEPARTMENTS:
+        return qs.filter(department=dept)
+    return qs
+
+
 @method_decorator(permission_required("testcases.view_testcase"), name="dispatch")
 class InventoryExplorerView(View):
     template_name = "inventory/explorer.html"
 
     def get(self, request):
-        qs = filter_inventory_cases(request.GET)
+        qs = _scope_cases_by_dept(request, filter_inventory_cases(request.GET))
         paginator = Paginator(qs, 25)
         page_obj = paginator.get_page(request.GET.get("page"))
 
@@ -110,13 +129,22 @@ class InventoryExplorerView(View):
     def post(self, request):
         selected_ids = request.POST.getlist("case_ids")
         action = (request.POST.get("bulk_action") or "").strip()
+        caps = get_user_action_caps(request.user, request=request)
+        dept_scope = get_user_department_scope(request.user, request=request)
 
-        if action == "delete_selected":
-            if not request.user.has_perm("testcases.delete_testcase"):
-                messages.error(request, _("You do not have permission to delete test cases."))
+        if action.startswith("export_"):
+            if not caps.get("can_export_reports"):
+                raise PermissionDenied("Your role is not permitted to export reports.")
+        elif action == "delete_selected":
+            if not (caps.get("can_delete_cases") and request.user.has_perm("testcases.delete_testcase")):
+                messages.error(request, _("Access denied: only Administrator or QA Lead can delete test cases."))
                 return HttpResponseRedirect(reverse("inventory-explorer"))
-        elif not request.user.has_perm("testcases.change_testcase"):
-            messages.error(request, _("You do not have permission to update test cases."))
+        elif action.startswith("approval:"):
+            if not caps.get("can_approve_cases"):
+                messages.error(request, _("Access denied: your role cannot approve or change approval status."))
+                return HttpResponseRedirect(reverse("inventory-explorer"))
+        elif not caps.get("can_bulk_modify_cases"):
+            messages.error(request, _("Access denied: your role cannot bulk-modify test cases."))
             return HttpResponseRedirect(reverse("inventory-explorer"))
 
         if not selected_ids:
@@ -124,6 +152,8 @@ class InventoryExplorerView(View):
             return HttpResponseRedirect(reverse("inventory-explorer"))
 
         cases = TestCase.objects.filter(pk__in=selected_ids)
+        if dept_scope and dept_scope in VALID_DEPARTMENTS:
+            cases = cases.filter(department=dept_scope)
         if action == "delete_selected":
             codes = [code or f"TC-{pk}" for pk, code in cases.values_list("pk", "case_code")]
             deleted_cnt = len(codes)
@@ -147,13 +177,29 @@ class InventoryExplorerView(View):
             if target_status in VALID_APPROVALS:
                 notes = (request.POST.get("bulk_notes") or "").strip()
                 count = 0
+                skipped_self = 0
                 for tc in cases:
+                    if (
+                        target_status in ("approved", "rejected")
+                        and tc.author_id == request.user.pk
+                        and not caps.get("can_self_approve")
+                    ):
+                        skipped_self += 1
+                        continue
                     transition_case_approval(tc, target_status, request.user, notes=notes)
                     count += 1
-                messages.success(
-                    request,
-                    _(f"Updated approval status to '{target_status}' for {count} test case(s)."),
-                )
+                if count:
+                    messages.success(
+                        request,
+                        _(f"Updated approval status to '{target_status}' for {count} test case(s)."),
+                    )
+                if skipped_self:
+                    messages.warning(
+                        request,
+                        _(
+                            f"Maker-Checker policy: skipped {skipped_self} test case(s) authored by you."
+                        ),
+                    )
         elif action.startswith("risk:"):
             target_risk = action.split(":", 1)[1]
             if target_risk in VALID_RISKS:
@@ -251,7 +297,10 @@ class InventoryExplorerView(View):
 @method_decorator(permission_required("testcases.view_testcase"), name="dispatch")
 class InventoryExportDownloadView(View):
     def get(self, request):
-        qs = filter_inventory_cases(request.GET)
+        caps = get_user_action_caps(request.user, request=request)
+        if not caps.get("can_export_reports"):
+            raise PermissionDenied("Your role is not permitted to export reports.")
+        qs = _scope_cases_by_dept(request, filter_inventory_cases(request.GET))
         fmt = (request.GET.get("format") or "xlsx").lower()
         style = (request.GET.get("style") or "").lower()
         if fmt == "pdf":
@@ -266,20 +315,32 @@ class InventoryExportDownloadView(View):
 @method_decorator(login_required, name="dispatch")
 class InventoryTemplateDownloadView(View):
     def get(self, request):
+        caps = get_user_action_caps(request.user, request=request)
         fmt = (request.GET.get("format") or "xlsx").lower()
         style = (request.GET.get("style") or "").lower()
+        if style == "cbe_run":
+            if not (caps.get("can_manage_runs") or caps.get("can_execute_tests")):
+                raise PermissionDenied("Your role cannot download Test Run execution templates.")
+            return build_cbe_testrun_template_response(fmt)
+        if not caps.get("can_import_cases"):
+            raise PermissionDenied("Only QA Lead or Administrator can download inventory import templates.")
         if style == "cbe_inventory":
             return build_cbe_inventory_template_response(fmt)
         if style == "cbe_t24":
             return build_cbe_t24_template_response(fmt)
-        if style == "cbe_run":
-            return build_cbe_testrun_template_response(fmt)
         return build_import_template_response(fmt)
 
 
 @method_decorator(permission_required("testcases.view_testcase"), name="dispatch")
 class InventoryImportExportView(View):
     template_name = "inventory/import_export.html"
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated:
+            caps = get_user_action_caps(request.user, request=request)
+            if not caps.get("can_import_cases"):
+                raise PermissionDenied("Only QA Lead or Administrator can import Test Cases.")
+        return super().dispatch(request, *args, **kwargs)
 
     def _base_context(self):
         return {
@@ -349,6 +410,13 @@ class InventoryImportExportView(View):
             return HttpResponseRedirect(return_url)
 
         def _validate_cbe_inventory_prereqs(dept_val, plan_val):
+            dept_scope = get_user_department_scope(request.user, request=request)
+            if dept_scope and dept_val and dept_val != dept_scope:
+                messages.error(
+                    request,
+                    _("Access denied: your account can only import into your assigned CBE Department."),
+                )
+                return False
             if dept_val not in VALID_DEPARTMENTS:
                 messages.error(
                     request,
@@ -359,7 +427,7 @@ class InventoryImportExportView(View):
             if not plan_ok:
                 messages.error(
                     request,
-                    _("Please select a Test Plan first before importing into the Test Case Inventory."),
+                    _("Please select a Project Name first before importing into the Test Case Inventory."),
                 )
                 return False
             return True
@@ -545,11 +613,21 @@ class InventoryImportExportView(View):
 class InventoryWorkflowView(View):
     template_name = "inventory/workflow.html"
 
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated:
+            caps = get_user_action_caps(request.user, request=request)
+            if not caps.get("can_approve_cases"):
+                raise PermissionDenied("Only Approver, QA Lead, or Administrator can access Approval Queue.")
+        return super().dispatch(request, *args, **kwargs)
+
     def get(self, request):
         active_tab = (request.GET.get("status") or "in_review").strip()
-        base_qs = TestCase.objects.select_related(
-            "category", "category__product", "priority", "author", "approved_by"
-        ).order_by("-pk")
+        base_qs = _scope_cases_by_dept(
+            request,
+            TestCase.objects.select_related(
+                "category", "category__product", "priority", "author", "approved_by"
+            ).order_by("-pk"),
+        )
 
         counts = {
             "all": base_qs.count(),
@@ -580,8 +658,9 @@ class InventoryWorkflowView(View):
         )
 
     def post(self, request):
-        if not request.user.has_perm("testcases.change_testcase"):
-            messages.error(request, _("You do not have permission to change approval status."))
+        caps = get_user_action_caps(request.user, request=request)
+        if not caps.get("can_approve_cases"):
+            messages.error(request, _("Access denied: only Approver, QA Lead, or Administrator can change approval status."))
             return HttpResponseRedirect(reverse("inventory-workflow"))
 
         case_id = request.POST.get("case_id")
@@ -589,6 +668,21 @@ class InventoryWorkflowView(View):
         notes = (request.POST.get("notes") or "").strip()
 
         tc = get_object_or_404(TestCase, pk=case_id)
+        dept_scope = get_user_department_scope(request.user, request=request)
+        if dept_scope and tc.department != dept_scope:
+            raise PermissionDenied("This test case belongs to a different CBE Department.")
+
+        if (
+            new_status in ("approved", "rejected")
+            and tc.author_id == request.user.pk
+            and not caps.get("can_self_approve")
+        ):
+            messages.error(
+                request,
+                _("Maker-Checker policy: you cannot approve or reject a test case you authored."),
+            )
+            return HttpResponseRedirect(reverse("inventory-workflow") + f"?status={tc.approval_status}")
+
         if new_status in VALID_APPROVALS:
             transition_case_approval(tc, new_status, request.user, notes=notes)
             messages.success(
@@ -606,8 +700,15 @@ class InventoryWorkflowView(View):
 class InventoryAnalyticsView(View):
     template_name = "inventory/analytics.html"
 
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated:
+            caps = get_user_action_caps(request.user, request=request)
+            if not caps.get("can_view_director_report"):
+                raise PermissionDenied("Analytics & Sign-Off is restricted to Director, Approver, QA Lead, or Administrator.")
+        return super().dispatch(request, *args, **kwargs)
+
     def get(self, request):
-        cases_qs = filter_inventory_cases(request.GET)
+        cases_qs = _scope_cases_by_dept(request, filter_inventory_cases(request.GET))
         chart_ctx = build_inventory_chart_context(cases_qs)
 
         context = {
@@ -626,8 +727,15 @@ class DirectorReportView(View):
 
     template_name = "inventory/director_report.html"
 
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated:
+            caps = get_user_action_caps(request.user, request=request)
+            if not caps.get("can_view_director_report"):
+                raise PermissionDenied("Director Executive Report is restricted to Director, Approver, QA Lead, or Administrator.")
+        return super().dispatch(request, *args, **kwargs)
+
     def get(self, request):
-        cases_qs = filter_inventory_cases(request.GET)
+        cases_qs = _scope_cases_by_dept(request, filter_inventory_cases(request.GET))
         chart_ctx = build_inventory_chart_context(cases_qs)
 
         context = {
@@ -646,13 +754,23 @@ class DirectorReportPdfExportView(View):
     """Export the Director Executive Report with all KPIs, vector graphs, tables, and sign-off to CBE PDF."""
 
     def get(self, request):
-        cases_qs = filter_inventory_cases(request.GET)
+        caps = get_user_action_caps(request.user, request=request)
+        if not caps.get("can_view_director_report") or not caps.get("can_export_reports"):
+            raise PermissionDenied("Executive report export is not permitted for your role.")
+        cases_qs = _scope_cases_by_dept(request, filter_inventory_cases(request.GET))
         return export_director_report_pdf_response(cases_qs, filters=request.GET)
 
 
 @method_decorator(login_required, name="dispatch")
 class InventoryCatalogView(View):
     template_name = "inventory/catalog.html"
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated:
+            caps = get_user_action_caps(request.user, request=request)
+            if not caps.get("can_manage_catalog"):
+                raise PermissionDenied("Catalog Manager is restricted to QA Lead and Administrator.")
+        return super().dispatch(request, *args, **kwargs)
 
     def get(self, request):
         context = {
@@ -822,12 +940,13 @@ class InventoryTraceabilityView(View):
         return rows
 
     def get(self, request):
-        qs = (
+        qs = _scope_cases_by_dept(
+            request,
             TestCase.objects.select_related(
                 "category__product", "case_status", "priority", "author"
             )
             .all()
-            .order_by("-pk")
+            .order_by("-pk"),
         )
         q = (request.GET.get("q") or "").strip()
         product_id = (request.GET.get("product") or "").strip()
@@ -993,7 +1112,11 @@ class InventoryReleasesView(View):
         return render(request, self.template_name, context)
 
     def post(self, request):
-        if not request.user.has_perm("testruns.add_environment"):
+        caps = get_user_action_caps(request.user, request=request)
+        if not (
+            (caps.get("can_manage_catalog") or caps.get("can_manage_runs"))
+            and request.user.has_perm("testruns.add_environment")
+        ):
             messages.error(request, _("Permission denied."))
             return HttpResponseRedirect(reverse("inventory-releases"))
         name = (request.POST.get("env_name") or "").strip()
@@ -1019,11 +1142,16 @@ class InventoryExecuteView(View):
     template_name = "inventory/execute.html"
 
     def get(self, request):
+        dept_scope = get_user_department_scope(request.user, request=request)
         runs = (
             TestRun.objects.select_related("build__version__product", "plan", "manager")
             .all()
             .order_by("-pk")
         )
+        if dept_scope and dept_scope in VALID_DEPARTMENTS:
+            runs = runs.filter(
+                Q(plan__cases__department=dept_scope) | Q(executions__case__department=dept_scope)
+            ).distinct()
         run_id = (request.GET.get("run_id") or "").strip()
         selected_run = None
         if run_id.isdigit():
@@ -1035,12 +1163,15 @@ class InventoryExecuteView(View):
         status_counts = {"passed": 0, "failed": 0, "pending": 0, "total": 0}
         missing_plan_cases_count = 0
         if selected_run:
-            executions = list(
+            exec_qs = (
                 TestExecution.objects.filter(run=selected_run)
                 .select_related("case", "case__priority", "status", "tested_by", "assignee")
                 .prefetch_related("bugs")
                 .order_by("sortkey", "pk")
             )
+            if dept_scope and dept_scope in VALID_DEPARTMENTS:
+                exec_qs = exec_qs.filter(case__department=dept_scope)
+            executions = list(exec_qs)
             exec_case_ids = {ex.case_id for ex in executions}
             if selected_run.plan_id:
                 missing_plan_cases_count = (
@@ -1080,14 +1211,18 @@ class InventoryExecuteView(View):
         return render(request, self.template_name, context)
 
     def post(self, request):
-        if not request.user.has_perm("testruns.change_testexecution"):
-            messages.error(request, _("Permission denied."))
+        caps = get_user_action_caps(request.user, request=request)
+        if not (caps.get("can_execute_tests") and request.user.has_perm("testruns.change_testexecution")):
+            messages.error(request, _("Access denied: your role cannot execute tests."))
             return HttpResponseRedirect(reverse("inventory-execute"))
 
         run_id = request.POST.get("run_id")
         action = (request.POST.get("action") or "").strip()
 
         if action == "import_excel" and run_id:
+            if not caps.get("can_manage_runs"):
+                messages.error(request, _("Only QA Lead or Administrator can import Run Excel suites."))
+                return HttpResponseRedirect(f"{reverse('inventory-execute')}?run_id={run_id}")
             selected_run = get_object_or_404(TestRun, pk=run_id)
             excel_file = request.FILES.get("run_excel_file")
             if not excel_file:
@@ -1109,6 +1244,9 @@ class InventoryExecuteView(View):
             return HttpResponseRedirect(f"{reverse('inventory-execute')}?run_id={selected_run.pk}")
 
         if action == "sync_plan" and run_id:
+            if not caps.get("can_manage_runs"):
+                messages.error(request, _("Only QA Lead or Administrator can sync Project Name cases into runs."))
+                return HttpResponseRedirect(f"{reverse('inventory-execute')}?run_id={run_id}")
             selected_run = get_object_or_404(TestRun, pk=run_id)
             if selected_run.plan_id:
                 existing_case_ids = set(
@@ -1137,13 +1275,16 @@ class InventoryExecuteView(View):
                     added += 1
                 messages.success(
                     request,
-                    _(f"Added {added} missing Test Case(s) from Test Plan to {selected_run.run_code or f'TR-{selected_run.pk}' }."),
+                    _(f"Added {added} missing Test Case(s) from Project Name to {selected_run.run_code or f'TR-{selected_run.pk}' }."),
                 )
             return HttpResponseRedirect(f"{reverse('inventory-execute')}?run_id={selected_run.pk}")
 
         exec_id = request.POST.get("execution_id")
         status_id = request.POST.get("status_id")
         execution = get_object_or_404(TestExecution, pk=exec_id)
+        dept_scope = get_user_department_scope(request.user, request=request)
+        if dept_scope and execution.case.department != dept_scope:
+            raise PermissionDenied("This test execution belongs to a different CBE Department.")
         new_status = get_object_or_404(TestExecutionStatus, pk=status_id)
 
         old_name = execution.status.name
@@ -1209,12 +1350,22 @@ class InventoryAuditView(View):
 
     template_name = "inventory/audit.html"
 
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated:
+            caps = get_user_action_caps(request.user, request=request)
+            if not (caps.get("can_view_director_report") or caps.get("can_approve_cases") or caps.get("can_manage_projects")):
+                raise PermissionDenied("Audit Log is restricted to Approver, QA Lead, or Administrator.")
+        return super().dispatch(request, *args, **kwargs)
+
     def get(self, request):
+        dept_scope = get_user_department_scope(request.user, request=request)
         logs = (
             InventoryAuditLog.objects.select_related("case", "actor")
             .all()
             .order_by("-created_at", "-pk")
         )
+        if dept_scope and dept_scope in VALID_DEPARTMENTS:
+            logs = logs.filter(Q(case__department=dept_scope) | Q(case__isnull=True))
         q = (request.GET.get("q") or "").strip()
         action = (request.GET.get("action") or "").strip()
         if q:
@@ -1283,9 +1434,12 @@ class InventoryCoverageGapsView(View):
     template_name = "inventory/coverage_gaps.html"
 
     def get(self, request):
-        all_cases = TestCase.objects.select_related(
-            "category__product", "priority"
-        ).prefetch_related("plan")
+        all_cases = _scope_cases_by_dept(
+            request,
+            TestCase.objects.select_related(
+                "category__product", "priority"
+            ).prefetch_related("plan"),
+        )
 
         missing_req = all_cases.filter(requirement="").order_by("-pk")[:30]
         critical_manual = all_cases.filter(
@@ -1335,7 +1489,7 @@ class InventoryCoverageGapsView(View):
 @method_decorator(login_required, name="dispatch")
 @method_decorator(user_passes_test(is_tab_admin_user), name="dispatch")
 class AdminUserTabAccessView(View):
-    """Administrator page to configure per-user sidebar and URL tab permissions."""
+    """Administrator page to manage strict CBE Roles, Department Scope & Tab Access Control."""
 
     template_name = "inventory/admin_tab_access.html"
 
@@ -1343,10 +1497,11 @@ class AdminUserTabAccessView(View):
     def _build_context(request, selected_user):
         User = get_user_model()
         search_q = (request.GET.get("q") or "").strip()
+        dept_labels = dict(TestCase.DEPARTMENT_CHOICES)
         users_qs = (
             User.objects.exclude(username="AnonymousUser")
             .select_related("tab_access")
-            .prefetch_related("groups")
+            .prefetch_related("groups", "user_permissions")
             .order_by("-is_superuser", "username")
         )
         all_users_list = list(users_qs)
@@ -1365,67 +1520,74 @@ class AdminUserTabAccessView(View):
 
         user_rows = []
         restricted_count = 0
+        unassigned_count = 0
+        role_counts = {k: 0 for k in CBE_ROLE_KEYS}
         for u in all_users_list:
             access = getattr(u, "tab_access", None)
-            if access and access.is_restricted:
+            u_state = get_request_tab_state(u)
+            if u_state["is_restricted"]:
                 restricted_count += 1
+            if u_state["is_unassigned_locked"]:
+                unassigned_count += 1
+            elif u_state["role_key"] in role_counts:
+                role_counts[u_state["role_key"]] += 1
 
         for u in filtered_users:
             access = getattr(u, "tab_access", None)
             groups = [g.name for g in u.groups.all()]
+            u_state = get_request_tab_state(u)
             if u.is_superuser:
-                mode_label = "Superuser (All Tabs)"
+                mode_label = "Superuser"
                 mode_badge = "superuser"
-                tab_count = len(PORTAL_TABS)
-            elif access and access.is_restricted:
-                valid_tabs = [t for t in (access.allowed_tabs or []) if t in PORTAL_TAB_MAP]
-                mode_label = f"Custom ({len(valid_tabs)} tabs)"
+            elif u_state["is_unassigned_locked"]:
+                mode_label = "Locked (No Role)"
+                mode_badge = "unassigned"
+            elif u_state["is_restricted"]:
+                mode_label = f"{u_state['role_label']} • {len(u_state['allowed_tabs'])} tabs"
                 mode_badge = "restricted"
-                tab_count = len(valid_tabs)
-            elif is_director_role_user(u):
-                mode_label = "Director Default (Report)"
-                mode_badge = "director"
-                tab_count = 1
             else:
-                mode_label = "All Tabs Allowed"
-                mode_badge = "full"
-                tab_count = len(PORTAL_TABS)
+                mode_label = u_state["role_label"]
+                mode_badge = u_state["role_badge"]
 
+            dept_slug = u_state["assigned_department"]
             user_rows.append(
                 {
                     "obj": u,
                     "groups": groups,
+                    "role_key": u_state["role_key"],
+                    "role_label": u_state["role_label"],
+                    "dept_slug": dept_slug,
+                    "dept_label": dept_labels.get(dept_slug, "") if dept_slug else "",
                     "mode_label": mode_label,
                     "mode_badge": mode_badge,
-                    "tab_count": tab_count,
+                    "tab_count": len(u_state["allowed_tabs"]),
                     "is_selected": selected_user is not None and u.pk == selected_user.pk,
                 }
             )
 
         selected_access = None
+        selected_state = get_request_tab_state(selected_user) if selected_user else None
         selected_is_restricted = False
-        selected_allowed = set(PORTAL_TAB_KEYS)
+        selected_allowed = set()
+        selected_role_max_tabs = set(PORTAL_TAB_KEYS)
+        selected_role_key = "unassigned"
+        selected_role_label = "Unassigned (Locked)"
+        selected_dept = ""
         selected_notes = ""
-        if selected_user:
+        if selected_user and selected_state:
             selected_access = UserTabAccess.objects.filter(user_id=selected_user.pk).first()
-            if selected_access and selected_access.is_restricted:
-                selected_is_restricted = True
-                selected_allowed = {
-                    k for k in (selected_access.allowed_tabs or []) if k in PORTAL_TAB_MAP
-                }
-                selected_notes = selected_access.notes or ""
-            else:
-                selected_is_restricted = False
-                if is_director_role_user(selected_user):
-                    selected_allowed = {"director_report"}
-                else:
-                    selected_allowed = set(PORTAL_TAB_KEYS)
-                selected_notes = selected_access.notes if selected_access else ""
+            selected_is_restricted = selected_state["is_restricted"]
+            selected_allowed = set(selected_state["allowed_tabs"])
+            selected_role_max_tabs = set(selected_state.get("role_max_tabs") or PORTAL_TAB_KEYS)
+            selected_role_key = selected_state["role_key"]
+            selected_role_label = selected_state["role_label"]
+            selected_dept = selected_state["assigned_department"]
+            selected_notes = selected_access.notes if selected_access else ""
 
         group_order = [
             ("Workspace", "Core Dashboards & Executive Analytics"),
             ("CBE Inventory & QA", "CBE Quality Governance & Execution"),
-            ("Test Management", "Plans, Cases, Test Runs & Defects"),
+            ("Test Management", "Projects, Cases, Test Runs & Defects"),
             ("Telemetry", "Execution Telemetry & Metrics"),
         ]
         grouped_tabs = []
@@ -1437,6 +1599,7 @@ class AdminUserTabAccessView(View):
                         {
                             **tab,
                             "is_checked": tab["key"] in selected_allowed,
+                            "role_permitted": tab["key"] in selected_role_max_tabs,
                         }
                     )
             if items:
@@ -1449,8 +1612,18 @@ class AdminUserTabAccessView(View):
                 )
 
         recent_logs = InventoryAuditLog.objects.filter(
-            action="tab_access_updated"
-        ).select_related("actor")[:8]
+            action__in=("tab_access_updated", "role_assigned")
+        ).select_related("actor")[:10]
+
+        role_cards = [
+            {
+                **CBE_ROLE_DEFINITIONS[k],
+                "user_count": role_counts.get(k, 0),
+                "is_selected": selected_role_key == k,
+                "tabs_count": len(CBE_ROLE_DEFINITIONS[k]["allowed_tabs"]),
+            }
+            for k in CBE_ROLE_KEYS
+        ]
 
         return {
             "active_admin_tabs": True,
@@ -1460,8 +1633,15 @@ class AdminUserTabAccessView(View):
             "selected_access": selected_access,
             "selected_is_restricted": selected_is_restricted,
             "selected_allowed": selected_allowed,
+            "selected_role_max_tabs": selected_role_max_tabs,
+            "selected_role_key": selected_role_key,
+            "selected_role_label": selected_role_label,
+            "selected_dept": selected_dept,
             "selected_notes": selected_notes,
-            "selected_is_director": is_director_role_user(selected_user) if selected_user else False,
+            "selected_is_director": (selected_role_key == "Director"),
+            "selected_is_unassigned": bool(selected_state and selected_state["is_unassigned_locked"]),
+            "role_cards": role_cards,
+            "department_choices": TestCase.DEPARTMENT_CHOICES,
             "grouped_tabs": grouped_tabs,
             "presets": [
                 {"key": k, "label": v["label"], "count": len(v["tabs"])}
@@ -1470,7 +1650,8 @@ class AdminUserTabAccessView(View):
             "stats": {
                 "total_users": len(all_users_list),
                 "restricted_users": restricted_count,
-                "unrestricted_users": max(0, len(all_users_list) - restricted_count),
+                "unassigned_users": unassigned_count,
+                "unrestricted_users": max(0, len(all_users_list) - restricted_count - unassigned_count),
                 "total_tabs": len(PORTAL_TABS),
             },
             "recent_logs": recent_logs,
@@ -1504,41 +1685,118 @@ class AdminUserTabAccessView(View):
             messages.info(
                 request,
                 _(
-                    "Superuser %(user)s always keeps full unrestricted access across all tabs."
+                    "Superuser %(user)s always keeps full Administrator access across all modules."
                 )
                 % {"user": selected_user.username},
             )
             return HttpResponseRedirect(redirect_url)
 
         existing = UserTabAccess.objects.filter(user_id=selected_user.pk).first()
+        prev_role = detect_user_role_key(selected_user, access_row=existing) or "Unassigned"
         prev_desc = (
-            ", ".join(existing.allowed_tabs or [])
+            f"{prev_role}: {', '.join(existing.allowed_tabs or [])}"
             if existing and existing.is_restricted
-            else "All Tabs"
+            else prev_role
         )
 
-        if action == "reset":
-            UserTabAccess.objects.update_or_create(
-                user=selected_user,
-                defaults={
-                    "is_restricted": False,
-                    "allowed_tabs": [],
-                    "notes": notes,
-                    "updated_by": request.user,
-                },
+        raw_dept = (request.POST.get("assigned_department") or (existing.assigned_department if existing else "") or "").strip()
+        if raw_dept not in VALID_DEPARTMENTS:
+            raw_dept = ""
+
+        if action == "assign_role":
+            chosen_role = (request.POST.get("role_key") or "").strip()
+            norm_role = normalize_role_key(chosen_role)
+            if chosen_role in ("", "unassigned"):
+                assign_user_cbe_role(
+                    selected_user,
+                    "",
+                    department="",
+                    allowed_tabs=[],
+                    is_restricted=False,
+                    notes=notes or "Access revoked (Unassigned)",
+                    actor=request.user,
+                )
+                InventoryAuditLog.objects.create(
+                    action="role_assigned",
+                    from_status=prev_role[:32],
+                    to_status="Unassigned",
+                    notes=f"Revoked CBE role for {selected_user.username}; account locked until role assignment.",
+                    actor=request.user,
+                )
+                messages.warning(
+                    request,
+                    _("Revoked CBE role for %(user)s. Account is now locked until assigned a role.")
+                    % {"user": selected_user.username},
+                )
+                return HttpResponseRedirect(redirect_url)
+
+            if not norm_role:
+                messages.error(request, _("Unknown CBE Role selected."))
+                return HttpResponseRedirect(redirect_url)
+
+            assign_user_cbe_role(
+                selected_user,
+                norm_role,
+                department=raw_dept,
+                allowed_tabs=[],
+                is_restricted=False,
+                notes=notes or f"Assigned strict CBE Role: {norm_role}",
+                actor=request.user,
             )
             InventoryAuditLog.objects.create(
-                action="tab_access_updated",
-                from_status=prev_desc[:32],
-                to_status="All Tabs",
-                notes=f"Reset tab access for {selected_user.username} to full role defaults.",
+                action="role_assigned",
+                from_status=prev_role[:32],
+                to_status=norm_role[:32],
+                notes=f"Assigned CBE Role '{norm_role}' (Dept: {raw_dept or 'All'}) to {selected_user.username}.",
                 actor=request.user,
             )
             messages.success(
                 request,
-                _("Restored default full tab access for %(user)s.")
-                % {"user": selected_user.username},
+                _("Assigned strict role '%(role)s' to %(user)s (all Django & tab permissions synced).")
+                % {"role": CBE_ROLE_DEFINITIONS[norm_role]["label"], "user": selected_user.username},
             )
+            return HttpResponseRedirect(redirect_url)
+
+        if action == "reset":
+            current_role = detect_user_role_key(selected_user, access_row=existing)
+            if current_role:
+                assign_user_cbe_role(
+                    selected_user,
+                    current_role,
+                    department=raw_dept,
+                    allowed_tabs=[],
+                    is_restricted=False,
+                    notes=notes,
+                    actor=request.user,
+                )
+                to_lbl = f"{current_role} Defaults"
+                msg_txt = _("Restored default %(role)s tab access for %(user)s.") % {
+                    "role": current_role,
+                    "user": selected_user.username,
+                }
+            else:
+                UserTabAccess.objects.update_or_create(
+                    user=selected_user,
+                    defaults={
+                        "is_restricted": False,
+                        "allowed_tabs": [],
+                        "assigned_role": "",
+                        "assigned_department": raw_dept,
+                        "notes": notes,
+                        "updated_by": request.user,
+                    },
+                )
+                to_lbl = "All Tabs"
+                msg_txt = _("Restored default access for %(user)s.") % {"user": selected_user.username}
+
+            InventoryAuditLog.objects.create(
+                action="tab_access_updated",
+                from_status=prev_desc[:32],
+                to_status=to_lbl[:32],
+                notes=f"Reset tab access for {selected_user.username} to role defaults.",
+                actor=request.user,
+            )
+            messages.success(request, msg_txt)
             return HttpResponseRedirect(redirect_url)
 
         if action == "apply_preset":
@@ -1547,16 +1805,40 @@ class AdminUserTabAccessView(View):
             if not preset:
                 messages.error(request, _("Unknown preset selected."))
                 return HttpResponseRedirect(redirect_url)
+            preset_role_map = {
+                "plans_cases": "QA Lead",
+                "tester_core": "Tester",
+                "qa_lead": "QA Lead",
+                "director_view": "Director",
+            }
+            target_role = detect_user_role_key(selected_user, access_row=existing)
+            # Only auto-assign preset role if user has no explicit role yet; otherwise stay strict within user's role or update if not custom
+            if not target_role and preset_key in preset_role_map and not selected_user.user_permissions.exists():
+                target_role = preset_role_map[preset_key]
             tabs = [k for k in preset["tabs"] if k in PORTAL_TAB_MAP]
-            UserTabAccess.objects.update_or_create(
-                user=selected_user,
-                defaults={
-                    "is_restricted": True,
-                    "allowed_tabs": tabs,
-                    "notes": notes or preset["label"],
-                    "updated_by": request.user,
-                },
-            )
+            if target_role:
+                role_allowed = set(CBE_ROLE_DEFINITIONS[target_role]["allowed_tabs"])
+                tabs = [k for k in tabs if k in role_allowed] or list(CBE_ROLE_DEFINITIONS[target_role]["allowed_tabs"])
+                assign_user_cbe_role(
+                    selected_user,
+                    target_role,
+                    department=raw_dept,
+                    allowed_tabs=tabs,
+                    is_restricted=True,
+                    notes=notes or preset["label"],
+                    actor=request.user,
+                )
+            else:
+                UserTabAccess.objects.update_or_create(
+                    user=selected_user,
+                    defaults={
+                        "is_restricted": True,
+                        "allowed_tabs": tabs,
+                        "assigned_department": raw_dept,
+                        "notes": notes or preset["label"],
+                        "updated_by": request.user,
+                    },
+                )
             InventoryAuditLog.objects.create(
                 action="tab_access_updated",
                 from_status=prev_desc[:32],
@@ -1575,60 +1857,121 @@ class AdminUserTabAccessView(View):
             )
             return HttpResponseRedirect(redirect_url)
 
+        # Unified Governance Save: Role + Department + Custom Tab Override
+        posted_role_raw = request.POST.get("assigned_role")
+        if posted_role_raw is not None:
+            if posted_role_raw.strip() in ("", "unassigned"):
+                assign_user_cbe_role(
+                    selected_user,
+                    "",
+                    department="",
+                    allowed_tabs=[],
+                    is_restricted=False,
+                    notes=notes or "Unassigned (Locked)",
+                    actor=request.user,
+                )
+                InventoryAuditLog.objects.create(
+                    action="role_assigned",
+                    from_status=prev_role[:32],
+                    to_status="Unassigned",
+                    notes=f"Set {selected_user.username} to Unassigned (Locked).",
+                    actor=request.user,
+                )
+                messages.warning(
+                    request,
+                    _("Set %(user)s to Unassigned. Account access is now locked.")
+                    % {"user": selected_user.username},
+                )
+                return HttpResponseRedirect(redirect_url)
+            target_role = normalize_role_key(posted_role_raw)
+        else:
+            target_role = detect_user_role_key(selected_user, access_row=existing)
+
         mode = (request.POST.get("access_mode") or "restricted").strip()
         if mode == "all":
-            UserTabAccess.objects.update_or_create(
-                user=selected_user,
-                defaults={
-                    "is_restricted": False,
-                    "allowed_tabs": [],
-                    "notes": notes,
-                    "updated_by": request.user,
-                },
-            )
+            if target_role:
+                assign_user_cbe_role(
+                    selected_user,
+                    target_role,
+                    department=raw_dept,
+                    allowed_tabs=[],
+                    is_restricted=False,
+                    notes=notes,
+                    actor=request.user,
+                )
+                status_lbl = f"{target_role} Defaults"
+            else:
+                UserTabAccess.objects.update_or_create(
+                    user=selected_user,
+                    defaults={
+                        "is_restricted": False,
+                        "allowed_tabs": [],
+                        "assigned_department": raw_dept,
+                        "notes": notes,
+                        "updated_by": request.user,
+                    },
+                )
+                status_lbl = "All Tabs"
             InventoryAuditLog.objects.create(
                 action="tab_access_updated",
                 from_status=prev_desc[:32],
-                to_status="All Tabs",
-                notes=f"Set {selected_user.username} to All Tabs Allowed.",
+                to_status=status_lbl[:32],
+                notes=f"Updated {selected_user.username} ({status_lbl}, Dept: {raw_dept or 'All'}).",
                 actor=request.user,
             )
             messages.success(
                 request,
-                _("Updated %(user)s to All Tabs Allowed.") % {"user": selected_user.username},
+                _("Saved role & default tab policy for %(user)s.") % {"user": selected_user.username},
             )
             return HttpResponseRedirect(redirect_url)
 
         raw_tabs = request.POST.getlist("allowed_tabs")
-        cleaned_tabs = [k for k in PORTAL_TAB_KEYS if k in raw_tabs]
+        if target_role:
+            role_allowed = set(CBE_ROLE_DEFINITIONS[target_role]["allowed_tabs"])
+            cleaned_tabs = [k for k in PORTAL_TAB_KEYS if k in raw_tabs and k in role_allowed]
+        else:
+            cleaned_tabs = [k for k in PORTAL_TAB_KEYS if k in raw_tabs]
+
         if not cleaned_tabs:
             messages.error(
                 request,
                 _(
-                    "Select at least one allowed tab when using Custom Tab Restriction, or switch mode to All Tabs Allowed."
+                    "Select at least one allowed tab permitted by the user's role, or switch mode to Role Default Tabs."
                 ),
             )
             return HttpResponseRedirect(redirect_url)
 
-        UserTabAccess.objects.update_or_create(
-            user=selected_user,
-            defaults={
-                "is_restricted": True,
-                "allowed_tabs": cleaned_tabs,
-                "notes": notes,
-                "updated_by": request.user,
-            },
-        )
+        if target_role:
+            assign_user_cbe_role(
+                selected_user,
+                target_role,
+                department=raw_dept,
+                allowed_tabs=cleaned_tabs,
+                is_restricted=True,
+                notes=notes,
+                actor=request.user,
+            )
+        else:
+            UserTabAccess.objects.update_or_create(
+                user=selected_user,
+                defaults={
+                    "is_restricted": True,
+                    "allowed_tabs": cleaned_tabs,
+                    "assigned_department": raw_dept,
+                    "notes": notes,
+                    "updated_by": request.user,
+                },
+            )
         InventoryAuditLog.objects.create(
             action="tab_access_updated",
             from_status=prev_desc[:32],
             to_status=f"{len(cleaned_tabs)} tabs"[:32],
-            notes=f"Configured {len(cleaned_tabs)} allowed tabs for {selected_user.username}: {', '.join(cleaned_tabs)}",
+            notes=f"Saved Role '{target_role or 'Custom'}', Dept '{raw_dept or 'All'}', {len(cleaned_tabs)} tab(s) for {selected_user.username}.",
             actor=request.user,
         )
         messages.success(
             request,
-            _("Saved %(count)d allowed tab(s) for %(user)s.")
+            _("Saved %(count)d allowed tab(s) & role policy for %(user)s.")
             % {"count": len(cleaned_tabs), "user": selected_user.username},
         )
         return HttpResponseRedirect(redirect_url)

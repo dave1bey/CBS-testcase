@@ -2,7 +2,7 @@
 {% load i18n %}
 {% load static %}
 
-{% block title %}{% trans "Search Test Plans" %}{% endblock %}
+{% block title %}{% trans "Search Project Names" %}{% endblock %}
 {% block page_id %}page-testplans-search{% endblock %}
 
 {% block head %}
@@ -13,16 +13,16 @@
 <div
     class="container-fluid container-cards-pf"
     id="main-element"
-    data-trans-some-rows-not-shown="{% trans 'Some child test plans do not match search criteria'%}"
+    data-trans-some-rows-not-shown="{% trans 'Some child project names do not match search criteria'%}"
     data-trans-no-records-found="{% trans 'No records found' %}"
     data-trans-x-records-found="{% trans 'Found _TOTAL_ records' %}"
     data-trans-no-testplans-selected="{% trans 'No rows selected! Please select at least one!'%}"
 >
     <div class="cbe-detail-hero">
         <div style="flex: 1; min-width: 260px;">
-            <div class="cbe-detail-eyebrow">{% trans "የኢትዮጵያ ንግድ ባንክ • COMMERCIAL BANK OF ETHIOPIA — CBS MODERNIZATION TEST PLAN" %}</div>
-            <h1 class="cbe-detail-title"><span class="fa fa-sitemap" style="color: #f3d27a;"></span> {% trans "Test Plans Directory & Search" %}</h1>
-            <p class="cbe-hero-sub">{% trans "Filter Test Plans strictly by ID, Name, Author, Amount of Test Cases, Supposed Finish Date, and Attached status." %}</p>
+            <div class="cbe-detail-eyebrow">{% trans "የኢትዮጵያ ንግድ ባንክ • COMMERCIAL BANK OF ETHIOPIA — CBS MODERNIZATION PROJECT" %}</div>
+            <h1 class="cbe-detail-title"><span class="fa fa-sitemap" style="color: #f3d27a;"></span> {% trans "Project Names Directory & Search" %}</h1>
+            <p class="cbe-hero-sub">{% trans "Filter Project Names strictly by ID, Name, Author, Amount of Test Cases, Supposed Finish Date, and Attached status." %}</p>
         </div>
         <div class="cbe-detail-hero-actions no-print">
             <a href="{% url 'plans-export' %}?format=pdf" class="btn btn-default">
@@ -33,7 +33,7 @@
             </a>
             {% if perms.testplans.add_testplan %}
             <a href="{% url 'plans-new' %}" class="btn btn-primary">
-                <span class="fa fa-plus-circle"></span> {% trans "New Test Plan" %}
+                <span class="fa fa-plus-circle"></span> {% trans "New Project Name" %}
             </a>
             {% endif %}
         </div>
@@ -43,7 +43,7 @@
         <div class="cbe-card-head">
             <h2 class="cbe-card-title">
                 <span class="fa fa-filter"></span>
-                {% trans "Filter Test Plans" %}
+                {% trans "Filter Project Names" %}
             </h2>
             <span class="cbe-card-tag">{% trans "ID • Name • Author • Case Count • Finish Date • Attached" %}</span>
         </div>
@@ -53,14 +53,14 @@
 
                 <div class="row" style="margin-bottom: 14px;">
                     <div class="col-md-4 col-sm-12" style="margin-bottom: 10px;">
-                        <label class="cbe-field-label" for="id_plan_code">{% trans "Test Plan ID" %}</label>
-                        <input id="id_plan_code" type="text" class="form-control cbe-input" placeholder="{% trans 'e.g. TP-RBB-001, TP-FT-001, or ID...' %}"
+                        <label class="cbe-field-label" for="id_plan_code">{% trans "Project ID" %}</label>
+                        <input id="id_plan_code" type="text" class="form-control cbe-input" placeholder="{% trans 'e.g. CBE-TP-01 or ID...' %}"
                             value="{{ request.GET.plan_code|default:'' }}">
                     </div>
 
                     <div class="col-md-4 col-sm-12" style="margin-bottom: 10px;">
-                        <label class="cbe-field-label" for="id_name">{% trans "Test Plan Name" %}</label>
-                        <input id="id_name" type="text" class="form-control cbe-input" placeholder="{% trans 'Search by test plan name...' %}"
+                        <label class="cbe-field-label" for="id_name">{% trans "Project Name" %}</label>
+                        <input id="id_name" type="text" class="form-control cbe-input" placeholder="{% trans 'Search by project name...' %}"
                             value="{{ form.name.value|default:'' }}">
                     </div>
 
@@ -128,7 +128,7 @@
                     </th>
                     <th class="noVis"></th>
                     <th>{% trans "ID" %}</th>
-                    <th>{% trans "Test Plan Name" %}</th>
+                    <th>{% trans "Project Name" %}</th>
                     <th>{% trans "Test Type" %}</th>
                     <th>{% trans "Amount of Test Cases" %}</th>
                     <th>{% trans "Supposed Finish Date" %}</th>

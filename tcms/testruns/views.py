@@ -316,18 +316,16 @@ class GetTestRunView(DetailView):
         context["link_form"] = LinkReferenceForm()
         context["bug_trackers"] = BugSystem.objects.all()
         context["comment_form"] = SimpleCommentForm()
-        context["OBJECT_MENU_ITEMS"] = [
-            (
-                "...",
+        from tcms.inventory.models import get_user_action_caps
+
+        caps = get_user_action_caps(self.request.user, request=self.request)
+        obj_menu = []
+        if caps.get("can_manage_runs"):
+            obj_menu.append((_("Edit"), reverse("testruns-edit", args=[self.object.pk])))
+            obj_menu.append((_("Clone"), reverse("testruns-clone", args=[self.object.pk])))
+        if caps.get("can_manage_rbac"):
+            obj_menu.extend(
                 [
-                    (
-                        _("Edit"),
-                        reverse("testruns-edit", args=[self.object.pk]),
-                    ),
-                    (
-                        _("Clone"),
-                        reverse("testruns-clone", args=[self.object.pk]),
-                    ),
                     (
                         _("History"),
                         reverse(
@@ -351,9 +349,9 @@ class GetTestRunView(DetailView):
                             args=[self.object.pk],
                         ),
                     ),
-                ],
+                ]
             )
-        ]
+        context["OBJECT_MENU_ITEMS"] = [("...", obj_menu)] if obj_menu else []
 
         return context
 
@@ -428,12 +426,26 @@ class NextRunCodeView(View):
         return JsonResponse({"run_code": TestRun.generate_next_run_code()})
 
 
-@method_decorator(permission_required("testruns.change_testrun"), name="dispatch")
+@method_decorator(permission_required("testruns.view_testrun"), name="dispatch")
 class ApproveTestRunView(View):
     http_method_names = ["post"]
 
     def post(self, request, pk):
+        from django.core.exceptions import PermissionDenied
+        from tcms.inventory.models import get_user_action_caps
+
+        caps = get_user_action_caps(request.user, request=request)
+        if not caps.get("can_approve_cases"):
+            raise PermissionDenied("Your role is not authorized to approve test runs.")
+
         test_run = get_object_or_404(TestRun, pk=pk)
+        if test_run.manager_id == request.user.pk and not caps.get("can_self_approve"):
+            messages.error(
+                request,
+                _("Maker-Checker policy: you cannot approve a Test Run that you manage."),
+            )
+            return HttpResponseRedirect(reverse("testruns-get", args=[test_run.pk]))
+
         approver_val = (request.POST.get("approved_by") or "").strip()
         approver = None
         if approver_val.isdigit():
@@ -459,6 +471,13 @@ class ImportTestRunExcelView(View):
     http_method_names = ["post"]
 
     def post(self, request, pk):
+        from django.core.exceptions import PermissionDenied
+        from tcms.inventory.models import get_user_action_caps
+
+        caps = get_user_action_caps(request.user, request=request)
+        if not caps.get("can_manage_runs"):
+            raise PermissionDenied("Only QA Lead or Administrator can import Run Excel suites.")
+
         test_run = get_object_or_404(TestRun, pk=pk)
         excel_file = request.FILES.get("run_excel_file")
         if not excel_file:

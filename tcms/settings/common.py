@@ -432,7 +432,7 @@ MENU_ITEMS = [
     (
         _("TESTING"),
         [
-            (_("New Test Plan"), reverse_lazy("plans-new")),
+            (_("New Project"), reverse_lazy("plans-new")),
             ("-", "-"),
             (_("New Test Case"), reverse_lazy("testcases-new")),
             ("-", "-"),
@@ -460,7 +460,7 @@ MENU_ITEMS = [
     (
         _("SEARCH"),
         [
-            (_("Search Test Plans"), reverse_lazy("plans-search")),
+            (_("Search Projects"), reverse_lazy("plans-search")),
             (_("Search Test Cases"), reverse_lazy("testcases-search")),
             (_("Search Test Runs"), reverse_lazy("testruns-search")),
             (_("Search Test Executions"), reverse_lazy("execution-dashboard")),

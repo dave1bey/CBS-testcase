@@ -12,6 +12,11 @@ def django_login_required(request: HttpRequest):
     try:
         user = request.user
         if user.is_authenticated:
+            from tcms.inventory.models import get_request_tab_state
+
+            state = get_request_tab_state(user, request=request)
+            if state.get("is_unassigned_locked"):
+                return None
             return user
         return None
     except Exception:  # pylint: disable=broad-exception-caught

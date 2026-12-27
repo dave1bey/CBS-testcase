@@ -2,7 +2,7 @@
 {% load i18n %}
 {% load static %}
 
-{% block title %}{% trans "Admin User Tab Access Control" %} - {% trans "CBS Modernization" %}{% endblock %}
+{% block title %}{% trans "Admin Role & Tab Governance" %} - {% trans "CBS Modernization" %}{% endblock %}
 
 {% block body_class %}cards-pf{% endblock %}
 
@@ -13,11 +13,11 @@
         <div class="cts-adm-hero-top">
             <div class="cts-adm-hero-id">
                 <div class="cts-adm-hero-badge">
-                    <span class="fa fa-sliders"></span> {% trans "ADMINISTRATOR GOVERNANCE & ACCESS MATRIX" %}
+                    <span class="fa fa-shield"></span> {% trans "STRICT CBE ROLE-BASED GOVERNANCE MATRIX" %}
                 </div>
-                <h1 class="cts-adm-hero-title">{% trans "User Tab & Module Access Control" %}</h1>
+                <h1 class="cts-adm-hero-title">{% trans "User Role, Department & Tab Access Control" %}</h1>
                 <p class="cts-adm-hero-sub">
-                    {% trans "Decide exactly which portal tabs each user can view and enter — such as Test Plans only, Test Cases only, Execution Workbench, or Executive Reports." %}
+                    {% trans "Enforce strict CBE QA Roles (Administrator, QA Lead, Approver, Tester, Director), Department isolation, and per-user Tab Visibility. Unassigned accounts are locked automatically." %}
                 </p>
             </div>
             <div class="cts-adm-hero-actions">
@@ -25,7 +25,7 @@
                     <span class="fa fa-users"></span> {% trans "Manage Users" %}
                 </a>
                 <a href="{% url 'admin-groups-router' %}" class="cts-adm-btn cts-adm-btn-glass">
-                    <span class="fa fa-shield"></span> {% trans "Groups & Roles" %}
+                    <span class="fa fa-sitemap"></span> {% trans "Groups & Roles" %}
                 </a>
                 <a href="{% url 'admin:index' %}" class="cts-adm-btn cts-adm-btn-glass">
                     <span class="fa fa-cog"></span> {% trans "System Admin" %}
@@ -43,8 +43,8 @@
                 <span class="cts-adm-kpi-lbl">{% trans "Custom Tab Rules" %}</span>
             </div>
             <div class="cts-adm-kpi">
-                <span class="cts-adm-kpi-val">{{ stats.unrestricted_users }}</span>
-                <span class="cts-adm-kpi-lbl">{% trans "Default Role Access" %}</span>
+                <span class="cts-adm-kpi-val">{{ stats.unassigned_users }}</span>
+                <span class="cts-adm-kpi-lbl">{% trans "Unassigned / Locked" %}</span>
             </div>
             <div class="cts-adm-kpi">
                 <span class="cts-adm-kpi-val">{{ stats.total_tabs }}</span>
@@ -59,7 +59,7 @@
             <div class="cts-adm-card-header">
                 <div>
                     <h3><span class="fa fa-address-book-o"></span> {% trans "Select User" %}</h3>
-                    <p>{% trans "Click a user to configure allowed tabs" %}</p>
+                    <p>{% trans "Assign Role, Department & allowed tabs" %}</p>
                 </div>
             </div>
 
@@ -86,8 +86,8 @@
                             {% endif %}
                         </div>
                         <div class="cts-adm-user-sub">
-                            {% if row.obj.get_full_name %}{{ row.obj.get_full_name }} &bull; {% endif %}
-                            {% if row.groups %}{{ row.groups|join:", " }}{% else %}{% trans "No Group" %}{% endif %}
+                            {% if row.dept_label %}{{ row.dept_label }}{% else %}{% trans "All Departments" %}{% endif %}
+                            {% if row.obj.get_full_name %} &bull; {{ row.obj.get_full_name }}{% endif %}
                         </div>
                     </div>
                     <span class="cts-adm-mode-pill is-{{ row.mode_badge }}">{{ row.mode_label }}</span>
@@ -105,7 +105,7 @@
                 <div class="cts-adm-selected-banner">
                     <div class="cts-adm-avatar is-lg">{{ selected_user.username|slice:":1"|upper }}</div>
                     <div>
-                        <div class="cts-adm-eyebrow">{% trans "CONFIGURING WORKSPACE VISIBILITY FOR" %}</div>
+                        <div class="cts-adm-eyebrow">{% trans "STRICT RBAC & WORKSPACE GOVERNANCE FOR" %}</div>
                         <h2 class="cts-adm-selected-name">
                             {{ selected_user.username }}
                             {% if selected_user.get_full_name %}
@@ -114,13 +114,14 @@
                         </h2>
                         <div class="cts-adm-selected-tags">
                             {% if selected_user.is_superuser %}
-                            <span class="cts-adm-tag is-superuser"><span class="fa fa-star"></span> {% trans "Superuser" %}</span>
-                            {% elif selected_is_restricted %}
-                            <span class="cts-adm-tag is-restricted"><span class="fa fa-lock"></span> {% trans "Custom Tab Restriction Active" %}</span>
-                            {% elif selected_is_director %}
-                            <span class="cts-adm-tag is-director"><span class="fa fa-line-chart"></span> {% trans "Director Read-Only Default" %}</span>
+                            <span class="cts-adm-tag is-superuser"><span class="fa fa-star"></span> {% trans "Superuser (Administrator)" %}</span>
+                            {% elif selected_is_unassigned %}
+                            <span class="cts-adm-tag is-restricted"><span class="fa fa-lock"></span> {% trans "Unassigned — Account Locked" %}</span>
                             {% else %}
-                            <span class="cts-adm-tag is-full"><span class="fa fa-unlock"></span> {% trans "All Tabs Enabled" %}</span>
+                            <span class="cts-adm-tag is-full"><span class="fa fa-shield"></span> {{ selected_role_label }}</span>
+                            {% endif %}
+                            {% if selected_dept %}
+                            <span class="cts-adm-tag is-director"><span class="fa fa-university"></span> {{ selected_dept|upper }}</span>
                             {% endif %}
                             <span class="cts-adm-tag is-counter">
                                 <span class="fa fa-check-square-o"></span>
@@ -161,7 +162,7 @@
                 <span class="fa fa-shield"></span>
                 <div>
                     <strong>{% trans "Superuser Account Protected" %}</strong>
-                    <p>{% trans "Superuser accounts automatically retain unrestricted access to all CBE tabs and System Administration so they can never lock themselves out." %}</p>
+                    <p>{% trans "Superuser accounts automatically retain unrestricted Administrator access to all CBE modules and governance tools so they can never lock themselves out." %}</p>
                 </div>
             </div>
             {% else %}
@@ -170,6 +171,54 @@
                 <input type="hidden" name="target_user_id" value="{{ selected_user.pk }}">
                 <input type="hidden" name="action" value="save">
 
+                <!-- 1. Strict CBE Role Selection -->
+                <div class="cts-adm-section-head">
+                    <h4><span class="fa fa-id-badge"></span> {% trans "1. Strict CBE Role Assignment" %}</h4>
+                    <small>{% trans "Syncs Django group permissions, API/RPC rights, UI buttons, and maker-checker rules automatically." %}</small>
+                </div>
+                <div class="cts-adm-roles-grid">
+                    {% for rc in role_cards %}
+                    <label class="cts-adm-role-card {% if rc.is_selected %}is-selected{% endif %}">
+                        <input type="radio" name="assigned_role" value="{{ rc.key }}" class="cts-adm-role-radio"
+                               data-role-tabs="{{ rc.allowed_tabs|join:',' }}" {% if rc.is_selected %}checked{% endif %}>
+                        <div class="cts-adm-role-top">
+                            <span class="{{ rc.icon }}"></span>
+                            <strong>{{ rc.label }}</strong>
+                            <span class="cts-adm-role-cnt">{{ rc.user_count }}</span>
+                        </div>
+                        <small>{{ rc.summary }}</small>
+                    </label>
+                    {% endfor %}
+                    <label class="cts-adm-role-card is-lock {% if selected_is_unassigned %}is-selected{% endif %}">
+                        <input type="radio" name="assigned_role" value="unassigned" class="cts-adm-role-radio"
+                               data-role-tabs="" {% if selected_is_unassigned %}checked{% endif %}>
+                        <div class="cts-adm-role-top">
+                            <span class="fa fa-lock"></span>
+                            <strong>{% trans "Unassigned (Lock)" %}</strong>
+                        </div>
+                        <small>{% trans "Strip all role permissions & block portal/API access until reassigned." %}</small>
+                    </label>
+                </div>
+
+                <!-- 2. CBE Department Isolation Scope -->
+                <div class="cts-adm-dept-box">
+                    <div>
+                        <label for="cts-assigned-dept"><strong><span class="fa fa-university"></span> {% trans "2. CBE Department Scope" %}</strong></label>
+                        <small>{% trans "Restrict data visibility, creation, approvals, and execution to one CBE banking division, or allow all 4." %}</small>
+                    </div>
+                    <select id="cts-assigned-dept" name="assigned_department" class="form-control">
+                        <option value="">{% trans "All CBE Departments (Enterprise-Wide)" %}</option>
+                        {% for d_key, d_label in department_choices %}
+                        <option value="{{ d_key }}" {% if selected_dept == d_key %}selected{% endif %}>{{ d_label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- 3. Tab Visibility Mode -->
+                <div class="cts-adm-section-head">
+                    <h4><span class="fa fa-toggle-on"></span> {% trans "3. Module Tab Visibility" %}</h4>
+                    <small>{% trans "Use Role Default Tabs or narrow visible tabs strictly within the assigned Role." %}</small>
+                </div>
                 <div class="cts-adm-mode-switcher">
                     <label class="cts-adm-mode-option">
                         <input type="radio" name="access_mode" id="cts-mode-restricted" value="restricted" {% if selected_is_restricted %}checked{% endif %}>
@@ -177,17 +226,17 @@
                             <span class="fa fa-sliders"></span>
                             <div>
                                 <strong>{% trans "Custom Tab Restriction" %}</strong>
-                                <small>{% trans "Only tabs checked below appear in the sidebar and can be opened by this user." %}</small>
+                                <small>{% trans "Only tabs checked below (permitted by Role) are visible and accessible." %}</small>
                             </div>
                         </div>
                     </label>
                     <label class="cts-adm-mode-option">
                         <input type="radio" name="access_mode" id="cts-mode-all" value="all" {% if not selected_is_restricted %}checked{% endif %}>
                         <div class="cts-adm-mode-box">
-                            <span class="fa fa-globe"></span>
+                            <span class="fa fa-shield"></span>
                             <div>
-                                <strong>{% trans "All Tabs Allowed (Default Role)" %}</strong>
-                                <small>{% trans "Remove custom restriction and restore standard role navigation for this user." %}</small>
+                                <strong>{% trans "Role Default Tabs" %}</strong>
+                                <small>{% trans "Use the exact strict tab matrix defined for the assigned CBE Role." %}</small>
                             </div>
                         </div>
                     </label>
@@ -195,7 +244,7 @@
 
                 <div class="cts-adm-bulk-row">
                     <button type="button" class="cts-adm-bulk-btn" data-global-toggle="all">
-                        <span class="fa fa-check-circle-o"></span> {% trans "Select All Tabs" %}
+                        <span class="fa fa-check-circle-o"></span> {% trans "Select Role Tabs" %}
                     </button>
                     <button type="button" class="cts-adm-bulk-btn" data-global-toggle="none">
                         <span class="fa fa-times-circle-o"></span> {% trans "Clear All Tabs" %}
@@ -217,8 +266,8 @@
                         </div>
                         <div class="cts-tab-toggle-grid">
                             {% for tab in grp.tabs %}
-                            <label class="cts-tab-toggle-card {% if tab.is_checked %}is-active{% endif %}">
-                                <input type="checkbox" name="allowed_tabs" value="{{ tab.key }}" class="cts-tab-toggle-input" {% if tab.is_checked %}checked{% endif %}>
+                            <label class="cts-tab-toggle-card {% if tab.is_checked %}is-active{% endif %} {% if not tab.role_permitted %}is-role-blocked{% endif %}" data-tab-key="{{ tab.key }}">
+                                <input type="checkbox" name="allowed_tabs" value="{{ tab.key }}" class="cts-tab-toggle-input" {% if tab.is_checked %}checked{% endif %} {% if not tab.role_permitted %}disabled{% endif %}>
                                 <div class="cts-tab-toggle-icon">
                                     <span class="{{ tab.icon }}"></span>
                                 </div>
@@ -239,10 +288,10 @@
                 <div class="cts-adm-save-footer">
                     <div class="cts-adm-notes-field">
                         <label for="cts-tab-notes">{% trans "Administrator Note (Optional)" %}</label>
-                        <input id="cts-tab-notes" type="text" name="notes" value="{{ selected_notes }}" maxlength="255" placeholder="{% trans 'e.g., Retail Tester restricted to Test Plans & Test Cases for UAT1' %}">
+                        <input id="cts-tab-notes" type="text" name="notes" value="{{ selected_notes }}" maxlength="255" placeholder="{% trans 'e.g., Retail Tester restricted to Execution Workbench & Bugs for UAT1' %}">
                     </div>
                     <button type="submit" class="cts-adm-save-btn">
-                        <span class="fa fa-check"></span> {% trans "Save User Tab Permissions" %}
+                        <span class="fa fa-check"></span> {% trans "Save Role, Department & Tab Permissions" %}
                     </button>
                 </div>
             </form>
@@ -257,8 +306,8 @@
     <section class="cts-adm-audit-card">
         <div class="cts-adm-card-header">
             <div>
-                <h3><span class="fa fa-history"></span> {% trans "Recent Tab Permission Changes" %}</h3>
-                <p>{% trans "Every permission update is recorded automatically for CBE IT Audit compliance." %}</p>
+                <h3><span class="fa fa-history"></span> {% trans "Recent Role & Tab Permission Changes" %}</h3>
+                <p>{% trans "Every role assignment and permission update is recorded automatically for CBE IT Audit compliance." %}</p>
             </div>
         </div>
         {% if recent_logs %}
@@ -287,12 +336,12 @@
             </table>
         </div>
         {% else %}
-        <div class="cts-adm-empty">{% trans "No tab access changes recorded yet." %}</div>
+        <div class="cts-adm-empty">{% trans "No role or tab access changes recorded yet." %}</div>
         {% endif %}
     </section>
 </div>
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/admin_tabs.js' %}?v=cts1"></script>
+<script src="{% static 'js/admin_tabs.js' %}?v=cts2"></script>
 {% endblock %}

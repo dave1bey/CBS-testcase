@@ -49,7 +49,11 @@ def pending_testing_notifications_processor(request):
         from tcms.testruns.models import TestExecution
 
         tab_state = get_request_tab_state(user, request=request)
-        if tab_state["is_director"] and not tab_state["is_restricted"]:
+        if (
+            tab_state["is_director"]
+            or tab_state.get("is_unassigned_locked")
+            or not tab_state["caps"].get("can_execute_tests")
+        ):
             request._cbe_pending_tests = empty_payload
             return {"CBE_PENDING_TESTS": empty_payload}
 
@@ -139,8 +143,8 @@ def pending_testing_notifications_processor(request):
 
 
 def tab_access_processor(request):
-    """Expose allowed portal tab keys and admin permission flags for navbar rendering."""
-    from tcms.inventory.models import PORTAL_TAB_KEYS, get_request_tab_state
+    """Expose allowed portal tab keys, strict CBE role flags, and department scope."""
+    from tcms.inventory.models import get_request_tab_state
 
     user = getattr(request, "user", None)
     if not user or not getattr(user, "is_authenticated", False):
@@ -149,6 +153,13 @@ def tab_access_processor(request):
             "CBE_HAS_TAB_RESTRICTION": False,
             "CBE_FIRST_ALLOWED_URL": "/",
             "CBE_CAN_MANAGE_TABS": False,
+            "CBE_ROLE_KEY": "",
+            "CBE_ROLE_LABEL": "Guest",
+            "CBE_ROLE_BADGE": "unassigned",
+            "CBE_ROLE_CAPS": {},
+            "CBE_DEPT_SCOPE": "",
+            "CBE_DEPT_LABEL": "All Departments",
+            "CBE_IS_UNASSIGNED": False,
         }
 
     try:
@@ -158,11 +169,25 @@ def tab_access_processor(request):
             "CBE_HAS_TAB_RESTRICTION": state["is_restricted"],
             "CBE_FIRST_ALLOWED_URL": state["first_url"] or "/",
             "CBE_CAN_MANAGE_TABS": state["can_manage"],
+            "CBE_ROLE_KEY": state["role_key"],
+            "CBE_ROLE_LABEL": state["role_label"],
+            "CBE_ROLE_BADGE": state["role_badge"],
+            "CBE_ROLE_CAPS": state["caps"],
+            "CBE_DEPT_SCOPE": state["assigned_department"],
+            "CBE_DEPT_LABEL": state["assigned_department_label"],
+            "CBE_IS_UNASSIGNED": state["is_unassigned_locked"],
         }
     except Exception:
         return {
-            "CBE_ALLOWED_TABS": set(PORTAL_TAB_KEYS),
-            "CBE_HAS_TAB_RESTRICTION": False,
+            "CBE_ALLOWED_TABS": set(),
+            "CBE_HAS_TAB_RESTRICTION": True,
             "CBE_FIRST_ALLOWED_URL": "/",
             "CBE_CAN_MANAGE_TABS": bool(getattr(user, "is_superuser", False)),
+            "CBE_ROLE_KEY": "unassigned",
+            "CBE_ROLE_LABEL": "Unassigned",
+            "CBE_ROLE_BADGE": "unassigned",
+            "CBE_ROLE_CAPS": {},
+            "CBE_DEPT_SCOPE": "",
+            "CBE_DEPT_LABEL": "All Departments",
+            "CBE_IS_UNASSIGNED": True,
         }

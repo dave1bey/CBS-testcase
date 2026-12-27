@@ -17,7 +17,7 @@
                         {% trans "Import Test Case from Excel" %}
                     </h4>
                     <div style="font-size: 12px; color: #f3d27a; margin-top: 4px;">
-                        {% trans "1. Select CBE Department & Test Plan • 2. Upload Excel • System auto-generates every Test Case ID & registers to Inventory." %}
+                        {% trans "1. Select CBE Department & Project Name • 2. Upload Excel • System auto-generates every Test Case ID & registers to Inventory." %}
                     </div>
                 </div>
 
@@ -35,14 +35,14 @@
                         </div>
 
                         <div class="col-md-6 col-sm-12" style="margin-bottom: 14px;">
-                            <label class="cbe-field-label" for="id_import_plan">{% trans "2. Select Test Plan (Required)" %} <span style="color:#be123c;">*</span></label>
+                            <label class="cbe-field-label" for="id_import_plan">{% trans "2. Select Project Name (Required)" %} <span style="color:#be123c;">*</span></label>
                             <select id="id_import_plan" name="default_plan" class="form-control cbe-input" required>
-                                <option value="">{% trans "-- Select Test Plan First --" %}</option>
+                                <option value="">{% trans "-- Select Project Name First --" %}</option>
                                 {% for tp in available_plans %}
                                     <option value="{{ tp.pk }}">{{ tp.plan_code|default:tp.pk }}: {{ tp.name }}</option>
                                 {% endfor %}
                             </select>
-                            <small style="color: #6b2b72;">{% trans "Every imported test case is linked to this Test Plan." %}</small>
+                            <small style="color: #6b2b72;">{% trans "Every imported test case is linked to this Project Name." %}</small>
                         </div>
                     </div>
 

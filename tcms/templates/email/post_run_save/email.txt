@@ -3,7 +3,7 @@
 
 ### Links ###
 Test run: {{ run_url }}
-Test plan: {{ plan_url }}
+Project Name: {{ plan_url }}
 
 ### Basic run information ###
 Summary: {{ summary }}

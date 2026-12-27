@@ -51,9 +51,11 @@
                 </button>
             </form>
             {% endif %}
+            {% if CBE_ROLE_CAPS.can_approve_cases and "approval_queue" in CBE_ALLOWED_TABS %}
             <a href="{% url 'inventory-workflow' %}" class="btn btn-default">
                 <span class="fa fa-check-circle"></span> {% trans "Approval Queue" %}
             </a>
+            {% endif %}
             <a href="{% url 'inventory-explorer' %}" class="btn btn-default">
                 <span class="fa fa-list"></span> {% trans "Explorer" %}
             </a>
@@ -224,7 +226,7 @@
             <div class="card-pf card-pf-accented">
                 <h2 class="card-pf-title">
                     <span class="fa pficon-topology"></span>
-                    {% trans 'Test plans' %}
+                    {% trans 'Project Names' %}
                 </h2>
 
                 <div class="card-pf-body">
@@ -245,7 +247,7 @@
                             <tr>
                                 <th colspan='5'>
                                     <div class="input-group input-group-sm">
-                                        <input type="text" class="form-control typeahead" id="input-add-plan" placeholder="{% trans 'Search or enter Test Plan name...' %}">
+                                        <input type="text" class="form-control typeahead" id="input-add-plan" placeholder="{% trans 'Search or enter Project Name...' %}">
                                     </div>
                                 </th>
                                 <th style="width: 48px; text-align: right;">

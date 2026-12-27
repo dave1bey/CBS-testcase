@@ -7,9 +7,9 @@
 {% endblock %}
 {% block title %}
     {% if object %}
-        {% trans "Edit TestPlan" %}
+        {% trans "Edit Project Name" %}
     {% else %}
-        {% trans "Create new TestPlan" %}
+        {% trans "Create new Project Name" %}
     {% endif %}
 {% endblock %}
 
@@ -20,21 +20,21 @@
     <div class="cbe-entry-wrap">
         <div class="cbe-hero">
             <div>
-                <div class="cbe-hero-eyebrow">{% trans "የኢትዮጵያ ንግድ ባንክ • COMMERCIAL BANK OF ETHIOPIA — CBS MODERNIZATION TEST PLAN" %}</div>
+                <div class="cbe-hero-eyebrow">{% trans "የኢትዮጵያ ንግድ ባንክ • COMMERCIAL BANK OF ETHIOPIA — CBS MODERNIZATION PROJECT" %}</div>
                 <h1 class="cbe-hero-title">
                     {% if object %}
-                        <span class="fa fa-edit" style="color: #f3d27a;"></span> {% trans "Edit CBS Modernization Test Plan" %}
+                        <span class="fa fa-edit" style="color: #f3d27a;"></span> {% trans "Edit CBS Modernization Project Name" %}
                     {% else %}
-                        <span class="fa fa-sitemap" style="color: #f3d27a;"></span> {% trans "Create CBS Modernization Test Plan" %}
+                        <span class="fa fa-sitemap" style="color: #f3d27a;"></span> {% trans "Create CBS Modernization Project Name" %}
                     {% endif %}
                 </h1>
                 <p class="cbe-hero-sub">
-                    {% trans "Automatic sequential Plan ID generation (CBE-TP-01+), product version and scope definition, and notifications." %}
+                    {% trans "Automatic sequential Project ID generation (CBE-TP-01+), scope definition, and notifications." %}
                 </p>
             </div>
             <div class="cbe-step-pills">
-                <span class="cbe-step-pill"><span class="cbe-step-num">1</span> {% trans "Plan ID" %}</span>
-                <span class="cbe-step-pill"><span class="cbe-step-num">2</span> {% trans "Plan Scope" %}</span>
+                <span class="cbe-step-pill"><span class="cbe-step-num">1</span> {% trans "Project ID" %}</span>
+                <span class="cbe-step-pill"><span class="cbe-step-num">2</span> {% trans "Project Scope" %}</span>
                 <span class="cbe-step-pill"><span class="cbe-step-num">3</span> {% trans "Documentation" %}</span>
             </div>
         </div>
@@ -52,14 +52,14 @@
                 <div class="cbe-card-head">
                     <h2 class="cbe-card-title">
                         <span class="fa fa-shield"></span>
-                        {% trans "1. System-Assigned Test Plan ID" %}
+                        {% trans "1. System-Assigned Project ID" %}
                     </h2>
                     <span class="cbe-card-tag">{% trans "Auto Generated (CBE-TP-01+)" %}</span>
                 </div>
                 <div class="cbe-card-body">
                     <div class="cbe-id-vault">
                         <div class="cbe-id-vault-label">
-                            <span class="fa fa-key"></span> {% trans "Available System Plan ID" %}
+                            <span class="fa fa-key"></span> {% trans "Available System Project ID" %}
                         </div>
                         <input
                             type="text"
@@ -72,7 +72,7 @@
                             readonly
                         >
                         <div class="cbe-id-vault-hint" id="cbe-plan-id-hint">
-                            {% trans "Auto-allocated unique Test Plan ID (CBE-TP-01, CBE-TP-02, ...)." %}
+                            {% trans "Auto-allocated unique Project ID (CBE-TP-01, CBE-TP-02, ...)." %}
                         </div>
                     </div>
                 </div>
@@ -83,21 +83,21 @@
                 <div class="cbe-card-head">
                     <h2 class="cbe-card-title">
                         <span class="fa fa-cubes"></span>
-                        {% trans "2. Test Plan Identity & Schedule" %}
+                        {% trans "2. Project Name Identity & Schedule" %}
                     </h2>
-                    <span class="cbe-card-tag">{% trans "CBE Plan Details" %}</span>
+                    <span class="cbe-card-tag">{% trans "CBE Project Details" %}</span>
                 </div>
                 <div class="cbe-card-body">
                     <div class="row">
                         <div class="col-md-4 col-sm-12" style="margin-bottom: 12px;">
-                            <label class="cbe-field-label" for="id_name">{% trans "Test Plan Name" %}</label>
+                            <label class="cbe-field-label" for="id_name">{% trans "Project Name" %}</label>
                             <input
                                 type="text"
                                 id="id_name"
                                 name="name"
                                 value="{{ form.name.value|default:'' }}"
                                 class="form-control cbe-input"
-                                placeholder="{% trans 'e.g. T24 Core Retail UAT Execution Plan' %}"
+                                placeholder="{% trans 'e.g. T24 Core Retail UAT Execution Project' %}"
                                 required
                             >
                             {{ form.name.errors }}
@@ -159,13 +159,13 @@
                 <div class="cbe-card-head">
                     <h2 class="cbe-card-title">
                         <span class="fa fa-file-text-o"></span>
-                        {% trans "3. Test Plan Document & Notifications" %}
+                        {% trans "3. Project Document & Notifications" %}
                     </h2>
                     <span class="cbe-card-tag">{% trans "Markdown & Alerts" %}</span>
                 </div>
                 <div class="cbe-card-body">
                     <div class="form-group" style="margin-bottom: 20px;">
-                        <label class="cbe-field-label {% if form.text.errors %}has-error{% endif %}" for="id_document">{% trans "Test plan document:" %}</label>
+                        <label class="cbe-field-label {% if form.text.errors %}has-error{% endif %}" for="id_document">{% trans "Project document:" %}</label>
                         <div class="cbe-editor-shell">{{ form.text }}</div>
                         {{ form.text.errors }}
                     </div>
@@ -174,7 +174,7 @@
                         <label class="cbe-field-label">{% trans "Email Notification Settings" %}</label>
                         <div class="cbe-notify-grid">
                             <div class="cbe-notify-item">
-                                <label>{% trans "Plan Author" %}</label>
+                                <label>{% trans "Project Author" %}</label>
                                 <input class="bootstrap-switch" name="{{ notify_formset.prefix }}-{{ forloop.counter0 }}-auto_to_plan_author" type="checkbox" {% if notify_form.auto_to_plan_author.value %}checked{% endif %} data-on-text="{% trans 'Yes' %}" data-off-text="{% trans 'No' %}">
                             </div>
                             <div class="cbe-notify-item">
@@ -186,7 +186,7 @@
                                 <input class="bootstrap-switch" name="{{ notify_formset.prefix }}-{{ forloop.counter0 }}-auto_to_case_default_tester" type="checkbox" {% if notify_form.auto_to_case_default_tester.value %}checked{% endif %} data-on-text="{% trans 'Yes' %}" data-off-text="{% trans 'No' %}">
                             </div>
                             <div class="cbe-notify-item">
-                                <label>{% trans "TestPlan is updated" %}</label>
+                                <label>{% trans "Project Name is updated" %}</label>
                                 <input class="bootstrap-switch" name="{{ notify_formset.prefix }}-{{ forloop.counter0 }}-notify_on_plan_update" type="checkbox" {% if notify_form.notify_on_plan_update.value %}checked{% endif %} data-on-text="{% trans 'Yes' %}" data-off-text="{% trans 'No' %}">
                             </div>
                             <div class="cbe-notify-item">

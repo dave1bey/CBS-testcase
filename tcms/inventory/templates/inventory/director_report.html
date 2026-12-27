@@ -25,12 +25,12 @@
                 <div class="cts-director-eyebrow">{% trans "የኢትዮጵያ ንግድ ባንክ • COMMERCIAL BANK OF ETHIOPIA — EXECUTIVE GOVERNANCE" %}</div>
                 <h1 class="cts-director-title">{% trans "Director Executive Quality & Readiness Report" %}</h1>
                 <p class="cts-director-subtitle">
-                    {% trans "Consolidated executive telemetry across all CBE Departments, Core Banking Applications, Test Plans, Test Executions, Risk Severity & NBE Compliance." %}
+                    {% trans "Consolidated executive telemetry across all CBE Departments, Core Banking Applications, Project Names, Test Executions, Risk Severity & NBE Compliance." %}
                 </p>
                 <div class="cts-director-badges">
                     <span class="cts-director-chip"><span class="fa fa-lock"></span> {% trans "Read-Only Executive Portal" %}</span>
                     <span class="cts-director-chip"><span class="fa fa-clock-o"></span> {{ generated_at|date:"Y-m-d H:i" }} UTC</span>
-                    <span class="cts-director-chip"><span class="fa fa-database"></span> {{ total_cases }} {% trans "Cases" %} &bull; {{ total_plans }} {% trans "Plans" %}</span>
+                    <span class="cts-director-chip"><span class="fa fa-database"></span> {{ total_cases }} {% trans "Cases" %} &bull; {{ total_plans }} {% trans "Projects" %}</span>
                 </div>
             </div>
         </div>
@@ -64,10 +64,10 @@
                     <span class="fa fa-file-excel-o"></span> {% trans "Cases Excel" %}
                 </a>
                 <a href="{% url 'plans-export' %}?format=pdf" class="cts-btn-glass">
-                    <span class="fa fa-sitemap"></span> {% trans "Plans PDF" %}
+                    <span class="fa fa-sitemap"></span> {% trans "Projects PDF" %}
                 </a>
                 <a href="{% url 'plans-export' %}?format=xlsx" class="cts-btn-glass">
-                    <span class="fa fa-table"></span> {% trans "Plans Excel" %}
+                    <span class="fa fa-table"></span> {% trans "Projects Excel" %}
                 </a>
                 <button type="button" class="cts-btn-glass" onclick="window.print();">
                     <span class="fa fa-print"></span> {% trans "Print Brief" %}
@@ -98,9 +98,9 @@
                 </select>
             </div>
             <div>
-                <label class="cts-filter-label">{% trans "Master Test Plan" %}</label>
+                <label class="cts-filter-label">{% trans "Project Name" %}</label>
                 <select name="plan" class="form-control">
-                    <option value="">{% trans "All Active Test Plans" %}</option>
+                    <option value="">{% trans "All Active Project Names" %}</option>
                     {% for tp in test_plans %}
                     <option value="{{ tp.pk }}" {% if filters.plan == tp.pk|stringformat:"s" %}selected{% endif %}>{{ tp.plan_code|default:tp.pk }} &mdash; {{ tp.name|truncatechars:34 }}</option>
                     {% endfor %}
@@ -245,7 +245,7 @@
         <div class="cbe-exec-grouped-head">
             <h3 class="cbe-exec-grouped-title">
                 <span class="fa fa-sitemap"></span>
-                {% trans "Test Plan Report: UAT 1, UAT 2, UAT 3 & SIT Curve & Circular Ring Gauges" %}
+                {% trans "Project Name Report: UAT 1, UAT 2, UAT 3 & SIT Curve & Circular Ring Gauges" %}
             </h3>
             <div class="cbe-legend-pills">
                 <span class="cbe-legend-pill"><span class="cbe-legend-dot" style="background:#4ade80;"></span> {% trans "Passed" %}</span>
@@ -259,11 +259,11 @@
             <div class="cbe-multi-line-stage">
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
                     <strong style="font-size:13.5px;color:#f6d56f;">
-                        <span class="fa fa-line-chart"></span> {% trans "Test Plan Progression Curve (UAT 1 • UAT 2 • UAT 3 • SIT)" %}
+                        <span class="fa fa-line-chart"></span> {% trans "Project Name Progression Curve (UAT 1 • UAT 2 • UAT 3 • SIT)" %}
                     </strong>
-                    <span style="font-size:11px;color:rgba(255,255,255,0.75);">{{ top_plans_readiness|length }} {% trans "Active Plans" %}</span>
+                    <span style="font-size:11px;color:rgba(255,255,255,0.75);">{{ top_plans_readiness|length }} {% trans "Active Projects" %}</span>
                 </div>
-                <svg viewBox="0 0 560 190" style="width:100%;height:auto;" role="img" aria-label="Test Plan UAT 1 UAT 2 UAT 3 SIT Multi-Line Chart">
+                <svg viewBox="0 0 560 190" style="width:100%;height:auto;" role="img" aria-label="Project Name UAT 1 UAT 2 UAT 3 SIT Multi-Line Chart">
                     <defs>
                         <linearGradient id="cbePlanPassAreaGrad" x1="0" y1="0" x2="0" y2="1">
                             <stop offset="0%" stop-color="#4ade80" stop-opacity="0.32"/>
@@ -343,7 +343,7 @@
                     </div>
                 </div>
                 {% empty %}
-                <div style="color:rgba(255,255,255,0.75);padding:12px;">{% trans "No active Test Plans recorded yet." %}</div>
+                <div style="color:rgba(255,255,255,0.75);padding:12px;">{% trans "No active Project Names recorded yet." %}</div>
                 {% endfor %}
             </div>
         </div>
@@ -605,7 +605,7 @@
             </div>
             <div>
                 <div class="cts-exec-kpi-val">{{ total_plans }}</div>
-                <div class="cts-exec-kpi-lbl">{% trans "Master Test Plans" %}</div>
+                <div class="cts-exec-kpi-lbl">{% trans "Project Names" %}</div>
             </div>
             <div class="cts-exec-kpi-bar"><span style="width: 100%;"></span></div>
         </div>
@@ -766,7 +766,7 @@
                     <tr>
                         <th>{% trans "Department" %}</th>
                         <th>{% trans "Code Prefix" %}</th>
-                        <th>{% trans "Test Plans" %}</th>
+                        <th>{% trans "Project Names" %}</th>
                         <th>{% trans "Total Cases" %}</th>
                         <th>{% trans "Pass" %}</th>
                         <th>{% trans "Fail" %}</th>
@@ -807,10 +807,10 @@
         </div>
     </div>
 
-    <!-- Section 5: Master Test Plans Executive Readiness -->
+    <!-- Section 5: Project Names Executive Readiness -->
     <div class="cts-director-section-title">
-        <h2><span class="fa fa-sitemap"></span> {% trans "Active Master Test Plans Readiness" %}</h2>
-        <span>{% trans "Top active Test Plans with linked cases, pass/fail ratios & QA sign-off progress" %}</span>
+        <h2><span class="fa fa-sitemap"></span> {% trans "Active Project Names Readiness" %}</h2>
+        <span>{% trans "Top active Project Names with linked cases, pass/fail ratios & QA sign-off progress" %}</span>
     </div>
 
     <div class="cts-panel cts-chart-card" style="margin-bottom: 24px;">
@@ -818,9 +818,9 @@
             <table class="table table-hover" style="margin-bottom: 0;">
                 <thead>
                     <tr>
-                        <th>{% trans "Plan ID" %}</th>
+                        <th>{% trans "Project ID" %}</th>
                         <th>{% trans "Department" %}</th>
-                        <th>{% trans "Test Plan Title" %}</th>
+                        <th>{% trans "Project Name" %}</th>
                         <th>{% trans "Cases" %}</th>
                         <th>{% trans "UAT 1 (P/F/I)" %}</th>
                         <th>{% trans "UAT 2 (P/F/I)" %}</th>
@@ -828,7 +828,7 @@
                         <th>{% trans "SIT (P/F/I)" %}</th>
                         <th>{% trans "Pass" %}</th>
                         <th>{% trans "Fail" %}</th>
-                        <th>{% trans "Plan Readiness" %}</th>
+                        <th>{% trans "Project Readiness" %}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -855,7 +855,7 @@
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="11" class="text-center text-muted">{% trans "No active test plans match the selected scope." %}</td>
+                        <td colspan="11" class="text-center text-muted">{% trans "No active project names match the selected scope." %}</td>
                     </tr>
                     {% endfor %}
                 </tbody>

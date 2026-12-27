@@ -116,10 +116,10 @@ PORTAL_TABS = (
     },
     {
         "key": "test_plans",
-        "label": "Test Plans",
+        "label": "Project Names",
         "group": "Test Management",
         "icon": "fa fa-clipboard",
-        "description": "Create, filter, edit, and export CBE Test Plans.",
+        "description": "Create, filter, edit, and export CBE Project Names.",
         "url_name": "plans-search",
         "exact_paths": (),
         "prefixes": ("/plan/", "/plans/"),
@@ -132,7 +132,7 @@ PORTAL_TABS = (
         "description": "Create, import Excel, search, and manage Test Cases.",
         "url_name": "testcases-search",
         "exact_paths": (),
-        "prefixes": ("/case/", "/cases/"),
+        "prefixes": ("/case/", "/cases/", "/inventory/import-export/"),
     },
     {
         "key": "test_runs",
@@ -171,7 +171,7 @@ PORTAL_TAB_KEYS = tuple(item["key"] for item in PORTAL_TABS)
 
 TAB_ACCESS_PRESETS = {
     "plans_cases": {
-        "label": "Test Plans & Cases Only",
+        "label": "Project Names & Cases Only",
         "tabs": ["test_plans", "test_cases"],
     },
     "tester_core": {
@@ -229,13 +229,15 @@ class InventoryAuditLog(models.Model):
 
 
 class UserTabAccess(models.Model):
-    """Per-user sidebar/module visibility and URL access control managed by administrators."""
+    """Per-user strict CBE role, department scope, and sidebar/URL tab access control."""
 
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
         related_name="tab_access",
         on_delete=models.CASCADE,
     )
+    assigned_role = models.CharField(max_length=32, blank=True, default="", db_index=True)
+    assigned_department = models.CharField(max_length=32, blank=True, default="", db_index=True)
     is_restricted = models.BooleanField(default=False, db_index=True)
     allowed_tabs = models.JSONField(default=list, blank=True)
     notes = models.CharField(max_length=255, blank=True, default="")
@@ -254,22 +256,24 @@ class UserTabAccess(models.Model):
         verbose_name_plural = "User Tab Access Rules"
 
     def __str__(self):
+        role_txt = self.assigned_role or "Unassigned"
         if not self.is_restricted:
-            return f"{self.user.username}: All Tabs"
-        return f"{self.user.username}: {', '.join(self.allowed_tabs or []) or 'None'}"
+            return f"{self.user.username} [{role_txt}]: Role Default Tabs"
+        return f"{self.user.username} [{role_txt}]: {', '.join(self.allowed_tabs or []) or 'None'}"
 
 
 def is_tab_admin_user(user):
-    """Return True if the user can administer per-user tab permissions."""
+    """Return True if the user can administer per-user roles and tab permissions."""
     if not user or not getattr(user, "is_authenticated", False):
         return False
     if getattr(user, "is_superuser", False):
         return True
-    return user.has_perm("auth.change_user")
+    state = get_request_tab_state(user)
+    return bool(state.get("can_manage"))
 
 
 def is_director_role_user(user):
-    """Return True if the user belongs to the read-only Director group and is not a superuser."""
+    """Return True if the user resolves to the read-only Director role and is not a superuser."""
     if not user or not getattr(user, "is_authenticated", False):
         return False
     if getattr(user, "is_superuser", False):
@@ -277,76 +281,47 @@ def is_director_role_user(user):
     cached = getattr(user, "_cbe_is_director_cache", None)
     if cached is not None:
         return cached
-    result = user.groups.filter(name="Director").exists()
+    state = get_request_tab_state(user)
+    result = bool(state.get("is_director"))
     user._cbe_is_director_cache = result
     return result
 
 
 def get_request_tab_state(user, request=None):
-    """Compute and memoize per-request tab permissions in at most 1-2 lightweight queries."""
+    """Compute and memoize per-request role, capabilities, department, and tab permissions."""
     if request is not None:
         cached_state = getattr(request, "_cbe_tab_state", None)
         if cached_state is not None and cached_state.get("user_id") == getattr(user, "pk", None):
             return cached_state
 
-    if not user or not getattr(user, "is_authenticated", False):
-        state = {
-            "user_id": None,
-            "allowed_tabs": set(),
-            "is_restricted": False,
-            "is_director": False,
-            "can_manage": False,
-            "first_url": "/",
-        }
-    elif getattr(user, "is_superuser", False):
-        state = {
-            "user_id": user.pk,
-            "allowed_tabs": set(PORTAL_TAB_KEYS),
-            "is_restricted": False,
-            "is_director": False,
-            "can_manage": True,
-            "first_url": "/",
-        }
-    else:
+    from tcms.inventory.rbac import build_role_state_for_user
+
+    access = None
+    if user and getattr(user, "is_authenticated", False) and not getattr(user, "is_superuser", False):
         try:
             access = (
                 UserTabAccess.objects.filter(user_id=user.pk)
-                .only("is_restricted", "allowed_tabs")
+                .only("assigned_role", "assigned_department", "is_restricted", "allowed_tabs")
                 .first()
             )
         except Exception:
             access = None
 
-        is_restricted = bool(access and access.is_restricted)
-        is_director = is_director_role_user(user)
-        if is_restricted:
-            allowed_tabs = {key for key in (access.allowed_tabs or []) if key in PORTAL_TAB_MAP}
-        elif is_director:
-            allowed_tabs = {"director_report"}
-        else:
-            allowed_tabs = set(PORTAL_TAB_KEYS)
-
-        first_url = "/"
-        for tab in PORTAL_TABS:
-            if tab["key"] in allowed_tabs:
-                try:
-                    first_url = reverse(tab["url_name"])
-                    break
-                except Exception:
-                    continue
-
-        state = {
-            "user_id": user.pk,
-            "allowed_tabs": allowed_tabs,
-            "is_restricted": is_restricted,
-            "is_director": is_director,
-            "can_manage": is_tab_admin_user(user),
-            "first_url": first_url,
-        }
+    state = build_role_state_for_user(user, access_row=access)
 
     if request is not None:
         request._cbe_tab_state = state
     return state
+
+
+def get_user_action_caps(user, request=None):
+    """Return strict role capability booleans for the user."""
+    return get_request_tab_state(user, request=request)["caps"]
+
+
+def get_user_department_scope(user, request=None):
+    """Return assigned CBE department slug for strict data isolation, or '' for all."""
+    return get_request_tab_state(user, request=request)["assigned_department"]
 
 
 def get_allowed_tabs_for_user(user):
