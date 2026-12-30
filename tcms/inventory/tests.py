@@ -355,7 +355,7 @@ class TestInventoryFeatures(DjangoTestCase):
             "Credit",
             "International Banking",
             "CBE-RBB-001+",
-            "CBE-FT-001+",
+            "CBE-FIN-001+",
             "CBE-CR-001+",
             "CBE-IBD-001+",
             "ROLE",
@@ -405,14 +405,14 @@ class TestInventoryFeatures(DjangoTestCase):
         )
         self.assertEqual(api_ft.status_code, 200)
         self.assertEqual(api_ft.json()["department"], "finance_treasury")
-        self.assertEqual(api_ft.json()["next_case_code"], "CBE-FT-001")
+        self.assertEqual(api_ft.json()["next_case_code"], "CBE-FIN-001")
         self.assertEqual(api_ft.json()["plan"]["code"], f"TP-{tp1.pk}")
 
         for dept_key, expected_id in (
             ("retail_banking", "CBE-RBB-001"),
             ("international_banking", "CBE-IBD-001"),
             ("credit", "CBE-CR-001"),
-            ("finance_treasury", "CBE-FT-001"),
+            ("finance_treasury", "CBE-FIN-001"),
         ):
             r_dept = self.client.get(
                 reverse("testcases-next-code") + f"?department={dept_key}"
@@ -450,7 +450,7 @@ class TestInventoryFeatures(DjangoTestCase):
                 "department": "finance_treasury",
                 "test_type": "technical",
                 "application_name": "CBE Treasury Core",
-                "case_code": "CBE-FT-001",
+                "case_code": "CBE-FIN-001",
                 "role": "Treasury Inputter",
                 "summary": "Verify FX Settlement Posting",
                 "text": "Verify treasury settlement posting workflow in T24.",
@@ -464,14 +464,14 @@ class TestInventoryFeatures(DjangoTestCase):
         )
         self.assertEqual(new_resp.status_code, 200)
         tc_ft1 = TestCase.objects.get(summary="Verify FX Settlement Posting")
-        self.assertEqual(tc_ft1.case_code, "CBE-FT-001")
+        self.assertEqual(tc_ft1.case_code, "CBE-FIN-001")
         self.assertEqual(tc_ft1.department, "finance_treasury")
         self.assertEqual(tc_ft1.test_type, "technical")
         self.assertEqual(tc_ft1.category.product.name, "CBE Treasury Core")
         self.assertEqual(tc_ft1.role, "Treasury Inputter")
         self.assertEqual(tc_ft1.risk_level, "high")
         self.assertTrue(tp1.cases.filter(pk=tc_ft1.pk).exists())
-        self.assertContains(new_resp, "CBE-FT-001")
+        self.assertContains(new_resp, "CBE-FIN-001")
         self.assertContains(new_resp, "Technical")
         self.assertContains(new_resp, "Finance and Treasury")
         self.assertContains(new_resp, "CBE Treasury Core")
@@ -499,14 +499,14 @@ class TestInventoryFeatures(DjangoTestCase):
         tc_cr1 = TestCase.objects.get(summary="Verify Credit Guarantee Strict Prefix")
         self.assertEqual(tc_cr1.case_code, "CBE-CR-001")
 
-        # Duplicate / stale submitted ID automatically advances to next free CBE-FT-002
+        # Duplicate / stale submitted ID automatically advances to next free CBE-FIN-002
         dup_resp = self.client.post(
             reverse("testcases-new"),
             {
                 "author": self.user.pk,
                 "from_plan": str(tp1.pk),
                 "department": "finance_treasury",
-                "case_code": "CBE-FT-001",
+                "case_code": "CBE-FIN-001",
                 "role": "Treasury Authorizer",
                 "summary": "Verify FX Authorization",
                 "text": "Authorize FX entry.",
@@ -520,9 +520,9 @@ class TestInventoryFeatures(DjangoTestCase):
         )
         self.assertEqual(dup_resp.status_code, 200)
         tc_ft2 = TestCase.objects.get(summary="Verify FX Authorization")
-        self.assertEqual(tc_ft2.case_code, "CBE-FT-002")
+        self.assertEqual(tc_ft2.case_code, "CBE-FIN-002")
 
-        # Editing department of CBE-FT-002 -> international_banking automatically moves ID to CBE-IBD-001
+        # Editing department of CBE-FIN-002 -> international_banking automatically moves ID to CBE-IBD-001
         edit_ft_get = self.client.get(reverse("testcases-edit", args=[tc_ft2.pk]))
         edit_ft_prefix = edit_ft_get.context["notify_formset"].prefix
         self.client.post(
@@ -531,7 +531,7 @@ class TestInventoryFeatures(DjangoTestCase):
                 "author": self.user.pk,
                 "from_plan": str(tp1.pk),
                 "department": "international_banking",
-                "case_code": "CBE-FT-002",
+                "case_code": "CBE-FIN-002",
                 "role": "IB Officer",
                 "summary": "Verify FX Authorization",
                 "text": "Moved to IBD.",
@@ -734,7 +734,7 @@ class TestInventoryFeatures(DjangoTestCase):
 
         from tcms.rpc.api.testcase import filter as rpc_testcase_filter
 
-        filtered_rows = rpc_testcase_filter({"case_code__iexact": "CBE-FT-001"})
+        filtered_rows = rpc_testcase_filter({"case_code__iexact": "CBE-FIN-001"})
         self.assertEqual(len(filtered_rows), 1)
         self.assertEqual(filtered_rows[0]["department"], "finance_treasury")
         self.assertEqual(filtered_rows[0]["test_type"], "technical")
@@ -1945,7 +1945,14 @@ class TestInventoryFeatures(DjangoTestCase):
         self.assertContains(login_resp, "cts-login-vault")
         self.assertContains(login_resp, "cts-toggle-password")
         self.assertContains(login_resp, "login_ui.js")
-        self.assertContains(login_resp, "patternfly_override.css?v=cts35")
+        self.assertContains(login_resp, "patternfly_override.css?v=cts38")
+        self.assertContains(login_resp, reverse("user-manual-download"))
+        manual_resp = self.client.get(reverse("user-manual-download"))
+        self.assertEqual(manual_resp.status_code, 200)
+        self.assertEqual(manual_resp["Content-Type"], "application/pdf")
+        self.assertIn("CBE_CBS_End_to_End_User_Manual.pdf", manual_resp["Content-Disposition"])
+        manual_bytes = b"".join(manual_resp.streaming_content)
+        self.assertTrue(manual_bytes.startswith(b"%PDF-"))
         self.client.force_login(qa_user)
 
         cases_resp = self.client.get(reverse("testcases-search"))

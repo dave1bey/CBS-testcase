@@ -1,13 +1,15 @@
 import csv
+from pathlib import Path
 from urllib.parse import quote
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required, permission_required, user_passes_test
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
-from django.http import HttpResponse, HttpResponseRedirect
+from django.http import FileResponse, Http404, HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.utils import timezone
@@ -1975,3 +1977,27 @@ class AdminUserTabAccessView(View):
             % {"count": len(cleaned_tabs), "user": selected_user.username},
         )
         return HttpResponseRedirect(redirect_url)
+
+
+class UserManualDownloadView(View):
+    """Serve the illustrated CBE CBS End-to-End User Manual PDF from Login & Portal."""
+
+    MANUAL_FILENAME = "CBE_CBS_End_to_End_User_Manual.pdf"
+
+    def get(self, request):
+        base_dir = Path(getattr(settings, "BASE_DIR", Path(__file__).resolve().parents[2]))
+        candidates = (
+            base_dir / self.MANUAL_FILENAME,
+            base_dir.parent / self.MANUAL_FILENAME,
+            Path(__file__).resolve().parents[2] / self.MANUAL_FILENAME,
+            Path(__file__).resolve().parents[2] / "tcms" / "static" / "docs" / self.MANUAL_FILENAME,
+        )
+        manual_path = next((p for p in candidates if p.is_file()), None)
+        if manual_path is None:
+            raise Http404("User manual PDF is not available.")
+        return FileResponse(
+            manual_path.open("rb"),
+            as_attachment=True,
+            filename=self.MANUAL_FILENAME,
+            content_type="application/pdf",
+        )

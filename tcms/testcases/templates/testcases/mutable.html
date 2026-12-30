@@ -10,13 +10,17 @@
             margin: 0 auto 36px auto;
         }
         .cbe-hero {
-            background: linear-gradient(135deg, #240528 0%, #531459 55%, #6e1c76 100%);
+            background:
+                radial-gradient(circle at 88% 18%, rgba(212, 175, 55, 0.24), transparent 38%),
+                radial-gradient(circle at 8% 85%, rgba(140, 59, 148, 0.28), transparent 44%),
+                linear-gradient(135deg, #1b0320 0%, #3d0c43 52%, #531459 100%);
             color: #ffffff;
-            border-radius: 16px;
-            padding: 24px 28px;
-            margin-bottom: 22px;
+            border: 1px solid rgba(212, 175, 55, 0.42);
+            border-radius: 18px;
+            padding: 22px 26px;
+            margin-bottom: 20px;
             border-bottom: 4px solid #c59b27;
-            box-shadow: 0 14px 32px rgba(59, 11, 64, 0.22);
+            box-shadow: 0 18px 38px rgba(36, 5, 40, 0.22);
             display: flex;
             flex-wrap: wrap;
             align-items: center;
@@ -73,16 +77,20 @@
         }
         .cbe-card {
             background: #ffffff;
-            border: 1px solid #eadff1;
+            border: 1px solid #e4d3ed;
             border-radius: 16px;
-            box-shadow: 0 10px 28px rgba(83, 20, 89, 0.06);
+            box-shadow: 0 12px 30px rgba(59, 11, 64, 0.07);
             margin-bottom: 20px;
             overflow: hidden;
+            transition: box-shadow 0.2s ease;
+        }
+        .cbe-card:hover {
+            box-shadow: 0 16px 36px rgba(83, 20, 89, 0.10);
         }
         .cbe-card-head {
-            background: linear-gradient(90deg, #faf6fd 0%, #ffffff 100%);
-            border-bottom: 1px solid #efe6f5;
-            padding: 15px 22px;
+            background: linear-gradient(135deg, #220426 0%, #430e48 58%, #531459 100%);
+            border-bottom: 2.5px solid #d4af37;
+            padding: 14px 22px;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -91,24 +99,25 @@
         .cbe-card-title {
             font-size: 15px;
             font-weight: 800;
-            color: #3b0b40;
+            color: #ffffff;
             display: flex;
             align-items: center;
             gap: 10px;
             margin: 0;
         }
         .cbe-card-title .fa {
-            color: #c59b27;
+            color: #f6d56f;
             font-size: 16px;
         }
         .cbe-card-tag {
             font-size: 11px;
-            font-weight: 700;
+            font-weight: 800;
             text-transform: uppercase;
             letter-spacing: 0.7px;
-            color: #6b2b72;
-            background: #f3e8fa;
-            padding: 4px 10px;
+            color: #fff3c4;
+            background: rgba(212, 175, 55, 0.22);
+            border: 1px solid rgba(246, 213, 111, 0.52);
+            padding: 4px 11px;
             border-radius: 999px;
         }
         .cbe-card-body {
@@ -139,8 +148,10 @@
             background: #ffffff !important;
         }
         .cbe-id-vault {
-            background: linear-gradient(135deg, #531459 0%, #3b0b40 100%);
-            border: 2px solid #c59b27;
+            background:
+                radial-gradient(circle at 88% 20%, rgba(246, 213, 111, 0.22), transparent 45%),
+                linear-gradient(135deg, #240528 0%, #531459 100%);
+            border: 2px solid #d4af37;
             border-radius: 14px;
             padding: 14px 18px;
             color: #ffffff;
@@ -148,7 +159,7 @@
             flex-direction: column;
             justify-content: center;
             height: 100%;
-            box-shadow: 0 8px 20px rgba(59, 11, 64, 0.18);
+            box-shadow: 0 12px 26px rgba(36, 5, 40, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.12);
         }
         .cbe-id-vault-label {
             font-size: 11px;
@@ -300,29 +311,32 @@
         .cbe-sev-low { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
         .cbe-action-bar {
             background: #ffffff;
-            border: 1px solid #eadff1;
-            border-radius: 14px;
+            border: 1px solid #e4d3ed;
+            border-top: 3px solid #d4af37;
+            border-radius: 16px;
             padding: 16px 22px;
             display: flex;
             align-items: center;
             justify-content: space-between;
             flex-wrap: wrap;
             gap: 12px;
-            box-shadow: 0 8px 24px rgba(83, 20, 89, 0.08);
+            box-shadow: 0 12px 28px rgba(59, 11, 64, 0.08);
         }
         .cbe-btn-save {
-            background: linear-gradient(135deg, #531459 0%, #3b0b40 100%) !important;
-            border: 1px solid #c59b27 !important;
-            color: #ffffff !important;
+            background: linear-gradient(135deg, #c59b27 0%, #f1d372 52%, #d4af37 100%) !important;
+            border: 1px solid #b58d1e !important;
+            color: #1f0424 !important;
             padding: 11px 28px !important;
             font-size: 15px !important;
-            font-weight: 700 !important;
-            border-radius: 10px !important;
-            box-shadow: 0 6px 16px rgba(83, 20, 89, 0.25);
+            font-weight: 800 !important;
+            border-radius: 11px !important;
+            box-shadow: 0 8px 20px rgba(212, 175, 55, 0.28);
+            transition: transform 0.15s ease, filter 0.15s ease;
         }
         .cbe-btn-save:hover {
-            filter: brightness(1.1);
+            filter: brightness(1.06);
             transform: translateY(-1px);
+            color: #1f0424 !important;
         }
         .cbe-btn-cancel {
             border-radius: 10px !important;
@@ -474,7 +488,7 @@
                             <span class="cbe-dept-name"><span class="fa fa-building-o"></span> Retail Banking</span>
                         </button>
                         <button type="button" class="cbe-dept-tile" data-dept="finance_treasury">
-                            <span class="cbe-dept-code">CBE-FT-001+</span>
+                            <span class="cbe-dept-code">CBE-FIN-001+</span>
                             <span class="cbe-dept-name"><span class="fa fa-line-chart"></span> Finance and Treasury</span>
                         </button>
                         <button type="button" class="cbe-dept-tile" data-dept="credit">

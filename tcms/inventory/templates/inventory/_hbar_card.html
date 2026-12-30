@@ -10,13 +10,13 @@
             <div class="cts-bar-item" title="{{ item.label }}: {{ item.count }} ({{ item.pct }}%)">
                 <div class="cts-bar-meta">
                     <span class="cts-bar-name">
-                        <span class="cts-legend-dot" style="background: {{ item.color }};"></span>
+                        <span class="cts-legend-dot" style="background: {{ item.color }}; box-shadow: 0 0 0 2px #ffffff, 0 0 0 3px {{ item.color }}44;"></span>
                         {{ item.label }}
                     </span>
                     <strong>{{ item.count }} <small>({{ item.pct }}%)</small></strong>
                 </div>
                 <div class="cts-bar-track">
-                    <div class="cts-bar-fill" style="width: {{ item.rel_pct }}%; background: {{ item.color }};"></div>
+                    <div class="cts-bar-fill" style="width: {{ item.rel_pct }}%; background: linear-gradient(90deg, {{ item.color }} 0%, {{ item.color }}dd 100%);"></div>
                 </div>
             </div>
             {% endfor %}

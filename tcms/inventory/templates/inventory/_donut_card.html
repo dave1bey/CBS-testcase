@@ -20,15 +20,16 @@
                         <title>{{ seg.label }}: {{ seg.count }} ({{ seg.pct }}%)</title>
                     </circle>
                     {% endfor %}
+                    <circle cx="60" cy="60" r="32" fill="#fcf9fe" stroke="#efe3f7" stroke-width="1"></circle>
                     <text x="60" y="57" text-anchor="middle" class="cts-donut-total">{{ chart.total }}</text>
                     <text x="60" y="71" text-anchor="middle" class="cts-donut-sub">{{ center_label|default:"TOTAL" }}</text>
                 </svg>
             </div>
             <div class="cts-chart-legend">
                 {% for item in chart.items %}
-                <div class="cts-legend-row">
+                <div class="cts-legend-row" style="border-left: 3px solid {{ item.color }};">
                     <span class="cts-legend-left">
-                        <span class="cts-legend-dot" style="background: {{ item.color }};"></span>
+                        <span class="cts-legend-dot" style="background: {{ item.color }}; box-shadow: 0 0 0 2px #ffffff, 0 0 0 3px {{ item.color }}44;"></span>
                         <span class="cts-legend-label">{{ item.label }}</span>
                     </span>
                     <span class="cts-legend-val"><strong>{{ item.count }}</strong> <small>({{ item.pct }}%)</small></span>

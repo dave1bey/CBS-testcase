@@ -121,7 +121,7 @@ function initCbeCaseEntryControls () {
 
     const deptPrefixes = {
         retail_banking: 'CBE-RBB',
-        finance_treasury: 'CBE-FT',
+        finance_treasury: 'CBE-FIN',
         credit: 'CBE-CR',
         international_banking: 'CBE-IBD'
     }
@@ -131,7 +131,7 @@ function initCbeCaseEntryControls () {
     }
 
     function hasDeptPrefix (code) {
-        return /^CBE-(RBB|FT|CR|IBD)-\d+$/i.test(String(code || '').trim())
+        return /^CBE-(RBB|FIN|CR|IBD)-\d+$/i.test(String(code || '').trim())
     }
 
     function matchesDeptPrefix (code, dept) {

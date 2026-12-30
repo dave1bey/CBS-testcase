@@ -10,7 +10,7 @@
             <div class="cts-vbar-col" title="{{ item.label }}: {{ item.count }} ({{ item.pct }}%)">
                 <div class="cts-vbar-count">{{ item.count }}</div>
                 <div class="cts-vbar-track">
-                    <div class="cts-vbar-fill" style="height: {{ item.rel_pct }}%; background: {{ item.color }};"></div>
+                    <div class="cts-vbar-fill" style="height: {{ item.rel_pct }}%; background: linear-gradient(180deg, {{ item.color }} 0%, {{ item.color }}cc 100%);"></div>
                 </div>
                 <div class="cts-vbar-label" title="{{ item.label }}">{{ item.label|truncatechars:14 }}</div>
             </div>

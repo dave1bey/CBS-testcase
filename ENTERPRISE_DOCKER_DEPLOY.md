@@ -25,6 +25,7 @@ This guide deploys the complete custom **CBS Modernization Test Case & Inventory
 2. **Configure Enterprise Secrets & Domain:**
    ```bash
    cp .env.enterprise.example .env.enterprise
+   
    nano .env.enterprise
    ```
    Update:

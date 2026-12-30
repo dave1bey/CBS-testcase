@@ -16,6 +16,7 @@ from grappelli import urls as grappelli_urls
 
 from tcms.core import views as core_views
 from tcms.inventory import urls as inventory_urls
+from tcms.inventory import views as inventory_views
 from tcms.kiwi_auth import urls as auth_urls
 from tcms.kiwi_auth import views as auth_views
 from tcms.rpc.views import json_rpc_server, xml_rpc_server
@@ -49,6 +50,11 @@ urlpatterns = [
     re_path(r"^runs/", include(testruns_urls)),
     re_path(r"^inventory/", include(inventory_urls)),
     re_path(r"^telemetry/", include(telemetry_urls)),
+    re_path(
+        r"^user-manual/download/$",
+        inventory_views.UserManualDownloadView.as_view(),
+        name="user-manual-download",
+    ),
     # JavaScript translations, see
     # https://docs.djangoproject.com/en/2.1/topics/i18n/translation/#django.views.i18n.JavaScriptCatalog
     re_path(r"^jsi18n/$", JavaScriptCatalog.as_view(), name="javascript-catalog"),

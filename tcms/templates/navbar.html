@@ -211,6 +211,10 @@
     </div>
 
     <div class="cts-sidebar-footer">
+        <a href="{% url 'user-manual-download' %}" class="cts-sidebar-manual-link" download="CBE_CBS_End_to_End_User_Manual.pdf">
+            <span class="fa fa-file-pdf-o"></span>
+            <span>{% trans "Download User Manual (PDF)" %}</span>
+        </a>
         <div class="cts-org-pill">
             <span class="cts-org-dot"></span>
             <span>የኢትዮጵያ ንግድ ባንክ &bull; CBE v{{ SETTINGS.KIWI_VERSION }}</span>

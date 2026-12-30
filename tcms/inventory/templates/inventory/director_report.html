@@ -15,47 +15,21 @@
         <div class="cts-print-badge">CBE EXECUTIVE REPORT</div>
     </div>
 
-    <!-- Luxury Dark CBE Purple + Brushed Gold Executive Hero -->
+    <!-- Compact Executive Header Strip -->
     <div class="cts-director-hero">
         <div class="cts-director-hero-brand">
             <div class="cts-director-emblem">
                 <img src="{% static 'images/cbe_logo.png' %}" alt="{% trans 'Commercial Bank of Ethiopia' %}"/>
             </div>
             <div>
-                <div class="cts-director-eyebrow">{% trans "የኢትዮጵያ ንግድ ባንክ • COMMERCIAL BANK OF ETHIOPIA — EXECUTIVE GOVERNANCE" %}</div>
                 <h1 class="cts-director-title">{% trans "Director Executive Quality & Readiness Report" %}</h1>
-                <p class="cts-director-subtitle">
-                    {% trans "Consolidated executive telemetry across all CBE Departments, Core Banking Applications, Project Names, Test Executions, Risk Severity & NBE Compliance." %}
-                </p>
-                <div class="cts-director-badges">
-                    <span class="cts-director-chip"><span class="fa fa-lock"></span> {% trans "Read-Only Executive Portal" %}</span>
-                    <span class="cts-director-chip"><span class="fa fa-clock-o"></span> {{ generated_at|date:"Y-m-d H:i" }} UTC</span>
-                    <span class="cts-director-chip"><span class="fa fa-database"></span> {{ total_cases }} {% trans "Cases" %} &bull; {{ total_plans }} {% trans "Projects" %}</span>
-                </div>
             </div>
         </div>
 
         <div class="cts-director-hero-right">
-            <div class="cts-hero-gauge-pill">
-                <svg width="56" height="56" viewBox="0 0 60 60" aria-hidden="true">
-                    <circle cx="30" cy="30" r="24" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="6"></circle>
-                    <circle cx="30" cy="30" r="24" fill="none" stroke="#f6d56f" stroke-width="6"
-                            pathLength="100"
-                            stroke-dashoffset="0"
-                            stroke-linecap="round"
-                            transform="rotate(-90 30 30)"
-                            style="stroke-dasharray: {{ test_result_pass_pct|default:0 }} 100;"></circle>
-                    <text x="30" y="34" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="900">{{ test_result_pass_pct }}%</text>
-                </svg>
-                <div class="cts-hero-gauge-meta">
-                    <div class="cts-hero-gauge-val">{{ test_result_pass_cases }} / {{ total_cases }}</div>
-                    <div class="cts-hero-gauge-lbl">{% trans "Case Pass Readiness" %}</div>
-                </div>
-            </div>
-
             <div class="cts-director-actions no-print">
                 <a href="{% url 'director-report-pdf' %}{% if query_string %}?{{ query_string }}{% endif %}" class="cts-btn-gold">
-                    <span class="fa fa-file-pdf-o"></span> {% trans "Executive Report PDF (Graphs & Sign-Off)" %}
+                    <span class="fa fa-file-pdf-o"></span> {% trans "Executive Report PDF" %}
                 </a>
                 <a href="{% url 'inventory-export' %}?format=pdf{% if query_string %}&{{ query_string }}{% endif %}" class="cts-btn-glass">
                     <span class="fa fa-list-alt"></span> {% trans "Cases PDF" %}
@@ -70,7 +44,7 @@
                     <span class="fa fa-table"></span> {% trans "Projects Excel" %}
                 </a>
                 <button type="button" class="cts-btn-glass" onclick="window.print();">
-                    <span class="fa fa-print"></span> {% trans "Print Brief" %}
+                    <span class="fa fa-print"></span> {% trans "Print" %}
                 </button>
             </div>
         </div>
@@ -141,9 +115,8 @@
     </div>
 
     <!-- Section 1 (APPEARS FIRST): Total Test Case, UAT 1, UAT 2, UAT 3 & SIT — Multi-Series Wave Curve & Radial Ring Gauges -->
-    <div class="cts-director-section-title" id="cbe-director-uat-sit" style="margin-top:4px;">
+    <div class="cts-director-section-title" id="cbe-director-uat-sit" style="margin-top:0;">
         <h2><span class="fa fa-area-chart"></span> {% trans "1. Total Test Cases & UAT 1 / UAT 2 / UAT 3 / SIT Readiness Graphs" %}</h2>
-        <span>{% trans "Multi-Series Area Curve & Tri-Arc Radial Ring Gauges across Total Portfolio, UAT 1, UAT 2, UAT 3 & SIT Cycles" %}</span>
     </div>
 
     <div class="cts-panels-grid" style="margin-bottom: 24px; grid-template-columns: 2.15fr 1fr;">

@@ -985,20 +985,29 @@ def _finalize_cbe_pdf_pages(
 
 def _pdf_draw_card_frame(draw, box, title, fonts, right_pill=None):
     x1, y1, x2, y2 = box
-    draw.rounded_rectangle([x1 + 3, y1 + 4, x2 + 3, y2 + 4], radius=12, fill="#EDE4F4")
+    draw.rounded_rectangle([x1 + 3, y1 + 4, x2 + 3, y2 + 4], radius=12, fill="#ECE2F2")
     draw.rounded_rectangle([x1, y1, x2, y2], radius=12, fill="#FFFFFF", outline="#D8C2E6", width=2)
-    draw.rounded_rectangle([x1, y1, x2, y1 + 44], radius=12, fill="#F8F1FC")
-    draw.rectangle([x1, y1 + 30, x2, y1 + 44], fill="#F8F1FC")
-    draw.line([x1, y1 + 44, x2, y1 + 44], fill="#E4D2EE", width=2)
-    draw.rectangle([x1 + 12, y1 + 12, x1 + 18, y1 + 32], fill="#C59B27")
-    draw.text((x1 + 26, y1 + 12), title, fill="#3B0B40", font=fonts["th"])
+    draw.rounded_rectangle([x1, y1, x2, y1 + 44], radius=12, fill="#2B0731")
+    draw.rectangle([x1, y1 + 30, x2, y1 + 44], fill="#2B0731")
+    draw.rectangle([x1, y1 + 42, x2, y1 + 45], fill="#C59B27")
+    draw.rectangle([x1 + 12, y1 + 12, x1 + 17, y1 + 32], fill="#F6D56F")
+    max_title_w = (x2 - x1) - (140 if right_pill is not None else 40)
+    safe_title = _wrap_pdf_text(draw, str(title), fonts["th"], max(120, max_title_w), max_lines=1)[0]
+    draw.text((x1 + 25, y1 + 11), safe_title, fill="#FFFFFF", font=fonts["th"])
     if right_pill is not None:
         pill_txt = str(right_pill)
         pw = int(draw.textlength(pill_txt, font=fonts["kpi_lbl"])) + 20
-        px1 = x2 - pw - 14
-        draw.rounded_rectangle([px1, y1 + 9, x2 - 14, y1 + 34], radius=12, fill="#531459")
-        draw.text((px1 + 10, y1 + 13), pill_txt, fill="#F3D27A", font=fonts["kpi_lbl"])
+        px1 = x2 - pw - 12
+        draw.rounded_rectangle([px1, y1 + 9, x2 - 12, y1 + 34], radius=12, fill="#531459", outline="#F6D56F", width=1)
+        draw.text((px1 + 10, y1 + 13), pill_txt, fill="#FFF3C4", font=fonts["kpi_lbl"])
     return (x1 + 18, y1 + 56, x2 - 18, y2 - 14)
+
+
+def _pdf_compact_num(val):
+    val = int(val or 0)
+    if val >= 10000:
+        return f"{val / 1000:.1f}k"
+    return str(val)
 
 
 def _pdf_draw_donut_card(draw, box, title, chart_data, fonts, center_label="TOTAL"):
@@ -1010,9 +1019,9 @@ def _pdf_draw_donut_card(draw, box, title, chart_data, fonts, center_label="TOTA
         return
 
     avail_h = iy2 - iy1
-    r_out = min(105, max(58, (avail_h - 14) // 2))
+    r_out = min(90, max(50, (avail_h - 16) // 2))
     r_in = int(r_out * 0.56)
-    cx = ix1 + r_out + 12
+    cx = ix1 + r_out + 10
     cy = iy1 + avail_h // 2
 
     cur_angle = -90.0
@@ -1028,27 +1037,30 @@ def _pdf_draw_donut_card(draw, box, title, chart_data, fonts, center_label="TOTA
             draw.pieslice([cx - r_out, cy - r_out, cx + r_out, cy + r_out], start=cur_angle, end=cur_angle + span, fill=color, outline="#FFFFFF", width=2)
         cur_angle += span
 
-    draw.ellipse([cx - r_in, cy - r_in, cx + r_in, cy + r_in], fill="#FFFFFF", outline="#EFE6F4", width=1)
+    draw.ellipse([cx - r_in, cy - r_in, cx + r_in, cy + r_in], fill="#FCF9FE", outline="#EEE4F6", width=2)
     tot_str = str(total)
     tw = draw.textlength(tot_str, font=fonts["kpi_val"])
-    draw.text((cx - tw / 2, cy - 22), tot_str, fill="#3B0B40", font=fonts["kpi_val"])
+    draw.text((cx - tw / 2, cy - 22), tot_str, fill="#240528", font=fonts["kpi_val"])
     lbl_str = center_label.upper()[:12]
     lw = draw.textlength(lbl_str, font=fonts["kpi_lbl"])
-    draw.text((cx - lw / 2, cy + 8), lbl_str, fill="#6B7280", font=fonts["kpi_lbl"])
+    draw.text((cx - lw / 2, cy + 8), lbl_str, fill="#665578", font=fonts["kpi_lbl"])
 
-    leg_x = cx + r_out + 24
-    leg_w = max(80, ix2 - leg_x)
-    row_h = min(34, max(24, avail_h // max(len(items[:6]), 1)))
-    ly = iy1 + max(4, (avail_h - row_h * len(items[:6])) // 2)
-    for it in items[:6]:
+    leg_x = cx + r_out + 20
+    leg_w = max(90, ix2 - leg_x)
+    shown_items = items[:6]
+    row_h = min(36, max(24, avail_h // max(len(shown_items), 1)))
+    ly = iy1 + max(4, (avail_h - row_h * len(shown_items)) // 2)
+    for it in shown_items:
         color = it.get("color") or "#531459"
-        draw.rounded_rectangle([leg_x, ly, leg_x + leg_w, ly + row_h - 6], radius=6, fill="#FBF8FD", outline="#EFE4F4")
-        draw.ellipse([leg_x + 8, ly + 8, leg_x + 18, ly + 18], fill=color)
-        lbl = _wrap_pdf_text(draw, it.get("label") or "-", fonts["cell"], leg_w - 92, max_lines=1)[0]
-        draw.text((leg_x + 25, ly + 4), lbl, fill="#240528", font=fonts["cell"])
+        draw.rounded_rectangle([leg_x, ly, leg_x + leg_w, ly + row_h - 6], radius=6, fill="#FAF6FD", outline="#EADCF0")
+        draw.rectangle([leg_x, ly + 2, leg_x + 4, ly + row_h - 8], fill=color)
+        draw.ellipse([leg_x + 10, ly + 8, leg_x + 20, ly + 18], fill=color)
         val_txt = f"{it.get('count', 0)} ({it.get('pct', 0)}%)"
-        vw = draw.textlength(val_txt, font=fonts["kpi_lbl"])
-        draw.text((leg_x + leg_w - vw - 8, ly + 5), val_txt, fill="#531459", font=fonts["kpi_lbl"])
+        vw = int(draw.textlength(val_txt, font=fonts["kpi_lbl"]))
+        lbl_max_w = max(48, leg_w - vw - 42)
+        lbl = _wrap_pdf_text(draw, it.get("label") or "-", fonts["kpi_lbl"], lbl_max_w, max_lines=1)[0]
+        draw.text((leg_x + 25, ly + 6), lbl, fill="#240528", font=fonts["kpi_lbl"])
+        draw.text((leg_x + leg_w - vw - 8, ly + 6), val_txt, fill="#531459", font=fonts["kpi_lbl"])
         ly += row_h
 
 
@@ -1059,17 +1071,18 @@ def _pdf_draw_vbar_card(draw, box, title, items, fonts):
         draw.text((ix1 + 10, (iy1 + iy2) // 2 - 10), "No recorded items for selected scope.", fill="#6B7280", font=fonts["meta"])
         return
 
-    chart_top = iy1 + 24
+    chart_top = iy1 + 30
     chart_bottom = iy2 - 42
     chart_h = max(60, chart_bottom - chart_top)
+    draw.rounded_rectangle([ix1, iy1 + 4, ix2, chart_bottom + 2], radius=8, fill="#FCF9FE", outline="#EEE4F6")
     for frac in (0.25, 0.5, 0.75, 1.0):
         gy = int(chart_bottom - chart_h * frac)
-        draw.line([ix1, gy, ix2, gy], fill="#F1E8F6", width=1)
+        draw.line([ix1 + 4, gy, ix2 - 4, gy], fill="#EFE6F4", width=1)
     draw.line([ix1, chart_bottom, ix2, chart_bottom], fill="#D8C3E3", width=2)
 
     n = len(items)
     slot_w = (ix2 - ix1) / max(n, 1)
-    bar_w = min(56, max(22, int(slot_w * 0.56)))
+    bar_w = min(54, max(22, int(slot_w * 0.54)))
     max_cnt = max([int(i.get("count") or 0) for i in items] + [1])
 
     for idx, it in enumerate(items):
@@ -1078,29 +1091,33 @@ def _pdf_draw_vbar_card(draw, box, title, items, fonts):
         bx_center = int(ix1 + slot_w * (idx + 0.5))
         bx1 = bx_center - bar_w // 2
         bx2 = bx1 + bar_w
-        fill_h = max(4 if cnt > 0 else 0, int((cnt / max_cnt) * (chart_h - 8)))
+        fill_h = max(4 if cnt > 0 else 0, int((cnt / max_cnt) * (chart_h - 10)))
         by1 = chart_bottom - fill_h
         if fill_h > 0:
             draw.rounded_rectangle([bx1, by1, bx2, chart_bottom], radius=6, fill=color)
         cnt_txt = str(cnt)
-        cw = draw.textlength(cnt_txt, font=fonts["cell_bold"])
-        draw.text((bx_center - cw / 2, by1 - 20), cnt_txt, fill="#3B0B40", font=fonts["cell_bold"])
+        cw = draw.textlength(cnt_txt, font=fonts["kpi_lbl"])
+        pill_x1 = int(bx_center - cw / 2 - 6)
+        pill_x2 = int(bx_center + cw / 2 + 6)
+        pill_y1 = max(iy1 + 6, by1 - 24)
+        draw.rounded_rectangle([pill_x1, pill_y1, pill_x2, pill_y1 + 19], radius=8, fill="#FFFFFF", outline="#DFCFEB")
+        draw.text((bx_center - cw / 2, pill_y1 + 2), cnt_txt, fill="#240528", font=fonts["kpi_lbl"])
 
         lbl_lines = _wrap_pdf_text(draw, it.get("label") or "-", fonts["kpi_lbl"], max(45, int(slot_w - 6)), max_lines=2)
         for li, ltxt in enumerate(lbl_lines):
             lw = draw.textlength(ltxt, font=fonts["kpi_lbl"])
-            draw.text((bx_center - lw / 2, chart_bottom + 6 + li * 16), ltxt, fill="#4B5563", font=fonts["kpi_lbl"])
+            draw.text((bx_center - lw / 2, chart_bottom + 6 + li * 16), ltxt, fill="#531459", font=fonts["kpi_lbl"])
 
 
 def _pdf_draw_hbar_card(draw, box, title, items, fonts):
     ix1, iy1, ix2, iy2 = _pdf_draw_card_frame(draw, box, title, fonts, right_pill=len(items or []))
-    items = (items or [])[:6]
+    items = (items or [])[:5]
     if not items:
         draw.text((ix1 + 10, (iy1 + iy2) // 2 - 10), "No recorded items for selected scope.", fill="#6B7280", font=fonts["meta"])
         return
 
     avail_h = iy2 - iy1
-    row_h = min(40, max(26, avail_h // max(len(items), 1)))
+    row_h = min(46, max(32, avail_h // max(len(items), 1)))
     max_cnt = max([int(i.get("count") or 0) for i in items] + [1])
     total_w = ix2 - ix1
     ry = iy1 + 4
@@ -1108,18 +1125,22 @@ def _pdf_draw_hbar_card(draw, box, title, items, fonts):
         cnt = int(it.get("count") or 0)
         pct = it.get("pct", 0)
         color = it.get("color") or "#531459"
-        lbl = _wrap_pdf_text(draw, it.get("label") or "-", fonts["kpi_lbl"], max(100, total_w - 95), max_lines=1)[0]
-        draw.text((ix1, ry), lbl, fill="#240528", font=fonts["kpi_lbl"])
+        draw.rounded_rectangle([ix1, ry, ix2, ry + row_h - 6], radius=8, fill="#FAF6FD", outline="#EADCF0")
         stat_txt = f"{cnt} ({pct}%)"
-        sw = draw.textlength(stat_txt, font=fonts["kpi_lbl"])
-        draw.text((ix2 - sw, ry), stat_txt, fill="#531459", font=fonts["kpi_lbl"])
+        sw = int(draw.textlength(stat_txt, font=fonts["kpi_lbl"]))
+        lbl = _wrap_pdf_text(draw, it.get("label") or "-", fonts["kpi_lbl"], max(90, total_w - sw - 36), max_lines=1)[0]
+        draw.ellipse([ix1 + 9, ry + 7, ix1 + 17, ry + 15], fill=color)
+        draw.text((ix1 + 22, ry + 4), lbl, fill="#240528", font=fonts["kpi_lbl"])
+        draw.text((ix2 - sw - 10, ry + 4), stat_txt, fill="#531459", font=fonts["kpi_lbl"])
 
-        bar_y1 = ry + 18
-        bar_y2 = ry + min(27, row_h - 6)
-        draw.rounded_rectangle([ix1, bar_y1, ix2, bar_y2], radius=4, fill="#F3E8F9")
-        fill_w = max(6 if cnt > 0 else 0, int((cnt / max_cnt) * total_w))
+        bar_x1, bar_x2 = ix1 + 10, ix2 - 10
+        bar_w_full = bar_x2 - bar_x1
+        bar_y1 = ry + 22
+        bar_y2 = ry + min(31, row_h - 11)
+        draw.rounded_rectangle([bar_x1, bar_y1, bar_x2, bar_y2], radius=4, fill="#EFE3F5")
+        fill_w = max(6 if cnt > 0 else 0, int((cnt / max_cnt) * bar_w_full))
         if fill_w > 0:
-            draw.rounded_rectangle([ix1, bar_y1, ix1 + fill_w, bar_y2], radius=4, fill=color)
+            draw.rounded_rectangle([bar_x1, bar_y1, bar_x1 + fill_w, bar_y2], radius=4, fill=color)
         ry += row_h
 
 
@@ -1131,8 +1152,9 @@ def _pdf_draw_trend_card(draw, box, title, trend_chart, fonts):
         draw.text((ix1 + 10, (iy1 + iy2) // 2 - 10), "No 14-day trend activity.", fill="#6B7280", font=fonts["meta"])
         return
 
-    px1, px2 = ix1 + 22, ix2 - 22
-    py1, py2 = iy1 + 20, iy2 - 42
+    px1, px2 = ix1 + 24, ix2 - 24
+    py1, py2 = iy1 + 26, iy2 - 42
+    draw.rounded_rectangle([ix1, iy1 + 4, ix2, py2 + 4], radius=8, fill="#FCF9FE", outline="#EEE4F6")
     max_cnt = max([int(p.get("count") or 0) for p in pts] + [1])
     for frac in (0.0, 0.33, 0.66, 1.0):
         gy = int(py2 - (py2 - py1) * frac)
@@ -1148,16 +1170,200 @@ def _pdf_draw_trend_card(draw, box, title, trend_chart, fonts):
 
     if len(coords) >= 2:
         poly = [(coords[0][0], py2)] + [(x, y) for x, y, _, _ in coords] + [(coords[-1][0], py2)]
-        draw.polygon(poly, fill="#F5ECF9")
-        draw.line([(x, y) for x, y, _, _ in coords], fill="#531459", width=4)
+        draw.polygon(poly, fill="#F3EAF8")
+        draw.line([(x, y) for x, y, _, _ in coords], fill="#C59B27", width=6)
+        draw.line([(x, y) for x, y, _, _ in coords], fill="#531459", width=3)
 
-    for x, y, cnt, lbl in coords:
-        draw.ellipse([x - 6, y - 6, x + 6, y + 6], fill="#C59B27", outline="#FFFFFF", width=2)
-        ct = str(cnt)
-        cw = draw.textlength(ct, font=fonts["kpi_lbl"])
-        draw.text((x - cw / 2, y - 22), ct, fill="#3B0B40", font=fonts["kpi_lbl"])
+    step = 1 if n <= 10 or (px2 - px1) > 760 else 2
+    for idx, (x, y, cnt, lbl) in enumerate(coords):
+        dot_col = "#C59B27" if cnt > 0 else "#DFCFEB"
+        r_dot = 6 if cnt > 0 else 4
+        draw.ellipse([x - r_dot, y - r_dot, x + r_dot, y + r_dot], fill=dot_col, outline="#FFFFFF", width=2)
+        if cnt > 0:
+            ct = str(cnt)
+            cw = draw.textlength(ct, font=fonts["kpi_lbl"])
+            py_lbl = max(iy1 + 6, y - 22)
+            draw.rounded_rectangle([x - cw / 2 - 5, py_lbl - 1, x + cw / 2 + 5, py_lbl + 16], radius=6, fill="#FFFFFF", outline="#E2CFE9")
+            draw.text((x - cw / 2, py_lbl), ct, fill="#240528", font=fonts["kpi_lbl"])
+        if idx % step == 0 or idx == n - 1:
+            lw = draw.textlength(lbl, font=fonts["kpi_lbl"])
+            draw.text((x - lw / 2, py2 + 10), lbl, fill="#531459", font=fonts["kpi_lbl"])
+
+
+def _pdf_draw_multi_wave_card(draw, box, title, uat_sit_rows, wave_data, fonts):
+    ix1, iy1, ix2, iy2 = _pdf_draw_card_frame(draw, box, title, fonts, right_pill="WAVE TRAJECTORY")
+    pts = (wave_data or {}).get("points") or []
+    rows = list(uat_sit_rows or [])
+    if not pts and not rows:
+        draw.text((ix1 + 10, (iy1 + iy2) // 2 - 10), "No UAT / SIT wave data available.", fill="#6B7280", font=fonts["meta"])
+        return
+
+    leg_x = ix1 + 6
+    leg_y = iy1 + 4
+    for lbl, col in (("Passed", "#16A34A"), ("Failed", "#E11D48"), ("Idle (Not Tested)", "#D97706")):
+        draw.rectangle([leg_x, leg_y + 3, leg_x + 12, leg_y + 15], fill=col)
+        draw.text((leg_x + 17, leg_y), lbl, fill="#240528", font=fonts["kpi_lbl"])
+        leg_x += int(draw.textlength(lbl, font=fonts["kpi_lbl"])) + 36
+
+    px1, px2 = ix1 + 48, ix2 - 48
+    py1, py2 = iy1 + 38, iy2 - 74
+    draw.rounded_rectangle([ix1, py1 - 8, ix2, py2 + 6], radius=10, fill="#FCF9FE", outline="#EEE4F6")
+    for frac in (0.0, 0.33, 0.66, 1.0):
+        gy = int(py2 - (py2 - py1) * frac)
+        draw.line([px1 - 12, gy, px2 + 12, gy], fill="#EDE3F4" if frac > 0 else "#D6C0E2", width=1 if frac > 0 else 2)
+
+    max_v = max(
+        [max(int(p.get("passed") or 0), int(p.get("failed") or 0), int(p.get("idle") or 0)) for p in pts]
+        + [1]
+    )
+    n = len(pts)
+    p_coords, f_coords, i_coords = [], [], []
+    x_list = []
+    for idx, pt in enumerate(pts):
+        x = px1 if n == 1 else int(px1 + ((px2 - px1) * idx) / (n - 1))
+        pv = int(pt.get("passed") or 0)
+        fv = int(pt.get("failed") or 0)
+        iv = int(pt.get("idle") or 0)
+        py_p = int(py2 - ((pv / max_v) * (py2 - py1)))
+        py_f = int(py2 - ((fv / max_v) * (py2 - py1)))
+        py_i = int(py2 - ((iv / max_v) * (py2 - py1)))
+        p_coords.append((x, py_p))
+        f_coords.append((x, py_f))
+        i_coords.append((x, py_i))
+        x_list.append((x, pt.get("short_label") or pt.get("label") or "-", pv, fv, iv))
+
+    if len(p_coords) >= 2:
+        draw.polygon([(p_coords[0][0], py2)] + p_coords + [(p_coords[-1][0], py2)], fill="#ECFDF5")
+        draw.line(i_coords, fill="#D97706", width=3)
+        draw.line(f_coords, fill="#E11D48", width=3)
+        draw.line(p_coords, fill="#16A34A", width=4)
+
+    for idx, (x, lbl, pv, fv, iv) in enumerate(x_list):
+        draw.line([x, py1, x, py2], fill="#F1E8F6", width=1)
+        for (_, cy), col in ((i_coords[idx], "#D97706"), (f_coords[idx], "#E11D48"), (p_coords[idx], "#16A34A")):
+            draw.ellipse([x - 5, cy - 5, x + 5, cy + 5], fill=col, outline="#FFFFFF", width=2)
+        lw = draw.textlength(lbl, font=fonts["cell_bold"])
+        draw.text((x - lw / 2, py2 + 12), lbl, fill="#3B0B40", font=fonts["cell_bold"])
+        sub = f"P:{_pdf_compact_num(pv)}  F:{_pdf_compact_num(fv)}  I:{_pdf_compact_num(iv)}"
+        sw = draw.textlength(sub, font=fonts["kpi_lbl"])
+        draw.text((x - sw / 2, py2 + 34), sub, fill="#531459", font=fonts["kpi_lbl"])
+
+
+def _pdf_draw_radar_card(draw, box, title, radar_data, fonts):
+    ix1, iy1, ix2, iy2 = _pdf_draw_card_frame(draw, box, title, fonts, right_pill="RADAR")
+    axes = (radar_data or {}).get("axes") or []
+    if not axes:
+        draw.text((ix1 + 10, (iy1 + iy2) // 2 - 10), "No radar data recorded.", fill="#6B7280", font=fonts["meta"])
+        return
+
+    src_cx = float(radar_data.get("cx", 160))
+    src_cy = float(radar_data.get("cy", 145))
+    dst_cx = (ix1 + ix2) / 2
+    dst_cy = iy1 + (iy2 - iy1 - 28) / 2
+    scale = min((ix2 - ix1) / 360.0, (iy2 - iy1 - 40) / 290.0)
+
+    def map_pt(sx, sy):
+        return (dst_cx + (sx - src_cx) * scale, dst_cy + (sy - src_cy) * scale)
+
+    def parse_poly(poly_str):
+        pts = []
+        for token in (poly_str or "").split():
+            if "," in token:
+                px_s, py_s = token.split(",", 1)
+                pts.append(map_pt(float(px_s), float(py_s)))
+        return pts
+
+    for gp in radar_data.get("grid_polys") or []:
+        pts = parse_poly(gp)
+        if len(pts) >= 3:
+            draw.polygon(pts, outline="#DFCFEB", fill=None)
+
+    for ax in axes:
+        x2, y2 = map_pt(float(ax["x2"]), float(ax["y2"]))
+        draw.line([(dst_cx, dst_cy), (x2, y2)], fill="#D8C2E6", width=1)
+        lx, ly = map_pt(float(ax["lx"]), float(ax["ly"]))
+        lbl = f"{ax['label'][:12]} ({ax['total']})"
         lw = draw.textlength(lbl, font=fonts["kpi_lbl"])
-        draw.text((x - lw / 2, py2 + 10), lbl, fill="#6B7280", font=fonts["kpi_lbl"])
+        anchor = ax.get("anchor", "middle")
+        tx = lx - lw if anchor == "end" else (lx if anchor == "start" else lx - lw / 2)
+        draw.text((max(ix1 + 2, min(ix2 - lw - 2, tx)), ly - 7), lbl, fill="#3B0B40", font=fonts["kpi_lbl"])
+
+    for key, fill_col, out_col in (
+        ("total_poly", "#FEF3C7", "#D97706"),
+        ("pass_poly", "#DCFCE7", "#16A34A"),
+        ("fail_poly", "#FFE4E6", "#E11D48"),
+    ):
+        pts = parse_poly(radar_data.get(key))
+        if len(pts) >= 3:
+            draw.polygon(pts, fill=None, outline=out_col)
+            draw.line(pts + [pts[0]], fill=out_col, width=3)
+
+    lx = ix1 + 10
+    ly = iy2 - 20
+    for lbl, col in (("Total", "#D97706"), ("Passed", "#16A34A"), ("Failed", "#E11D48")):
+        draw.rectangle([lx, ly + 2, lx + 11, ly + 13], fill=col)
+        draw.text((lx + 15, ly), lbl, fill="#240528", font=fonts["kpi_lbl"])
+        lx += int(draw.textlength(lbl, font=fonts["kpi_lbl"])) + 28
+
+
+def _pdf_draw_waffle_card(draw, box, title, cells, chart_ctx, fonts):
+    pass_pct = chart_ctx.get("test_result_pass_pct", 0)
+    ix1, iy1, ix2, iy2 = _pdf_draw_card_frame(draw, box, title, fonts, right_pill=f"{pass_pct}% Pass")
+    cells = list(cells or [])
+    if not cells:
+        draw.text((ix1 + 10, (iy1 + iy2) // 2 - 10), "No readiness data.", fill="#6B7280", font=fonts["meta"])
+        return
+
+    grid_size = min(ix2 - ix1 - 24, iy2 - iy1 - 42)
+    cell_gap = 4
+    cell_sz = max(10, (grid_size - cell_gap * 9) // 10)
+    actual_w = cell_sz * 10 + cell_gap * 9
+    gx0 = ix1 + ((ix2 - ix1) - actual_w) // 2
+    gy0 = iy1 + 8
+    col_map = {"is-pass": "#16A34A", "is-fail": "#E11D48", "is-idle": "#F59E0B"}
+    for idx, cls_name in enumerate(cells[:100]):
+        r_idx, c_idx = divmod(idx, 10)
+        cx1 = gx0 + c_idx * (cell_sz + cell_gap)
+        cy1 = gy0 + r_idx * (cell_sz + cell_gap)
+        draw.rounded_rectangle([cx1, cy1, cx1 + cell_sz, cy1 + cell_sz], radius=3, fill=col_map.get(cls_name, "#E5D6EE"))
+
+    ly = gy0 + actual_w + 14
+    lx = ix1 + 8
+    idle_n = int(chart_ctx.get("test_result_pending_cases", 0)) + int(chart_ctx.get("test_result_deferred_cases", 0))
+    for lbl, col in (
+        (f"{chart_ctx.get('test_result_pass_cases', 0)} Pass", "#16A34A"),
+        (f"{chart_ctx.get('test_result_fail_cases', 0)} Fail", "#E11D48"),
+        (f"{idle_n} Idle", "#F59E0B"),
+    ):
+        draw.rectangle([lx, ly + 2, lx + 11, ly + 13], fill=col)
+        draw.text((lx + 15, ly), lbl, fill="#240528", font=fonts["kpi_lbl"])
+        lx += int(draw.textlength(lbl, font=fonts["kpi_lbl"])) + 26
+
+
+def _pdf_draw_funnel_card(draw, box, title, tiers, total_cases, fonts):
+    ix1, iy1, ix2, iy2 = _pdf_draw_card_frame(draw, box, title, fonts, right_pill=f"{total_cases} Total")
+    tiers = list(tiers or [])
+    if not tiers:
+        draw.text((ix1 + 10, (iy1 + iy2) // 2 - 10), "No severity data.", fill="#6B7280", font=fonts["meta"])
+        return
+    avail_h = iy2 - iy1 - 12
+    tier_h = min(56, max(36, avail_h // max(len(tiers), 1)))
+    gap = 10
+    total_stack_h = len(tiers) * tier_h + max(0, len(tiers) - 1) * gap
+    ty = iy1 + max(6, (iy2 - iy1 - total_stack_h) // 2)
+    full_w = ix2 - ix1
+    cx = (ix1 + ix2) // 2
+    for t in tiers:
+        w = max(180, int(full_w * float(t.get("width_pct", 50)) / 100.0))
+        tx1, tx2 = cx - w // 2, cx + w // 2
+        accent = t.get("color") or "#531459"
+        draw.rounded_rectangle([tx1, ty, tx2, ty + tier_h], radius=10, fill="#2B0731", outline=accent, width=2)
+        draw.rectangle([tx1 + 2, ty + 4, tx1 + 8, ty + tier_h - 4], fill=accent)
+        draw.text((tx1 + 18, ty + (tier_h - 18) // 2), str(t.get("label") or "-"), fill="#FFFFFF", font=fonts["cell_bold"])
+        stat_s = f"{t.get('count', 0)} ({t.get('pct', 0)}%)"
+        sw = draw.textlength(stat_s, font=fonts["cell_bold"])
+        draw.text((tx2 - sw - 16, ty + (tier_h - 18) // 2), stat_s, fill="#F6D56F", font=fonts["cell_bold"])
+        ty += tier_h + gap
 
 
 def _pdf_draw_grouped_bar_card(draw, box, title, rows, fonts, max_groups=8):
@@ -1173,17 +1379,17 @@ def _pdf_draw_grouped_bar_card(draw, box, title, rows, fonts, max_groups=8):
         draw.text((ix1 + 10, (iy1 + iy2) // 2 - 10), "No data in selected scope.", fill="#6B7280", font=fonts["meta"])
         return
 
-    # Legend strip inside top-right
     leg_x = ix1 + 6
     leg_y = iy1 + 4
     for lbl, col in (("Passed", "#16A34A"), ("Failed", "#E11D48"), ("Idle", "#D97706")):
         draw.rectangle([leg_x, leg_y + 3, leg_x + 12, leg_y + 15], fill=col)
-        draw.text((leg_x + 17, leg_y), lbl, fill="#3B0B40", font=fonts["kpi_lbl"])
+        draw.text((leg_x + 17, leg_y), lbl, fill="#240528", font=fonts["kpi_lbl"])
         leg_x += int(draw.textlength(lbl, font=fonts["kpi_lbl"])) + 36
 
-    chart_top = iy1 + 36
-    chart_bot = iy2 - 44
+    chart_top = iy1 + 38
+    chart_bot = iy2 - 58
     chart_h = max(chart_bot - chart_top, 40)
+    draw.rounded_rectangle([ix1, chart_top - 6, ix2, chart_bot + 2], radius=8, fill="#FCF9FE", outline="#EEE4F6")
     draw.line([ix1, chart_bot, ix2, chart_bot], fill="#D8C2E4", width=2)
 
     max_val = max(
@@ -1195,8 +1401,8 @@ def _pdf_draw_grouped_bar_card(draw, box, title, rows, fonts, max_groups=8):
     )
     n = len(rows)
     group_w = (ix2 - ix1) / max(n, 1)
-    bar_w = max(8, min(20, int(group_w * 0.2)))
-    bar_gap = 4
+    bar_w = max(10, min(24, int(group_w * 0.22)))
+    bar_gap = max(5, min(10, int(group_w * 0.06)))
 
     for idx, r in enumerate(rows):
         p_val = int(r.get("passed") if "passed" in r else r.get("pass_count") or 0)
@@ -1206,12 +1412,15 @@ def _pdf_draw_grouped_bar_card(draw, box, title, rows, fonts, max_groups=8):
         total_bw = bar_w * 3 + bar_gap * 2
         bx = cx - total_bw // 2
         for val, col in ((p_val, "#16A34A"), (f_val, "#E11D48"), (i_val, "#D97706")):
-            bh = max(3 if val > 0 else 0, int((val / max_val) * chart_h))
+            bh = max(3 if val > 0 else 0, int((val / max_val) * (chart_h - 8)))
             if bh > 0:
-                draw.rounded_rectangle([bx, chart_bot - bh, bx + bar_w, chart_bot], radius=3, fill=col)
-            vs = str(val)
+                draw.rounded_rectangle([bx, chart_bot - bh, bx + bar_w, chart_bot], radius=4, fill=col)
+            vs = _pdf_compact_num(val)
             vw = draw.textlength(vs, font=fonts["kpi_lbl"])
-            draw.text((bx + bar_w / 2 - vw / 2, chart_bot - bh - 16), vs, fill="#240528", font=fonts["kpi_lbl"])
+            if vw > bar_w + bar_gap - 2 and len(str(val)) > 3:
+                vs = f"{val / 1000:.1f}k"
+                vw = draw.textlength(vs, font=fonts["kpi_lbl"])
+            draw.text((bx + bar_w / 2 - vw / 2, max(iy1 + 22, chart_bot - bh - 16)), vs, fill="#240528", font=fonts["kpi_lbl"])
             bx += bar_w + bar_gap
 
         lbl = _wrap_pdf_text(draw, str(r.get("label") or "-"), fonts["kpi_lbl"], int(group_w - 8), max_lines=2)
@@ -1220,6 +1429,10 @@ def _pdf_draw_grouped_bar_card(draw, box, title, rows, fonts, max_groups=8):
             lw = draw.textlength(ln, font=fonts["kpi_lbl"])
             draw.text((cx - lw / 2, ly), ln, fill="#3B0B40", font=fonts["kpi_lbl"])
             ly += 15
+        pfi_txt = f"{p_val}/{f_val}/{i_val}"
+        pw_txt = draw.textlength(pfi_txt, font=fonts["kpi_lbl"])
+        if pw_txt <= group_w - 4:
+            draw.text((cx - pw_txt / 2, ly), pfi_txt, fill="#665578", font=fonts["kpi_lbl"])
 
 
 def _pdf_draw_signoff_block(draw, x1, y1, x2, fonts, generated_at_str):
@@ -1265,7 +1478,7 @@ def _pdf_draw_signoff_block(draw, x1, y1, x2, fonts, generated_at_str):
 
 
 def export_director_report_pdf_response(cases_qs, filters=None, filename="cbe_director_executive_report.pdf"):
-    """Generate a multi-page CBE Executive Quality & Readiness PDF with all vector charts, matrices, and sign-off."""
+    """Generate a multi-page CBE Executive Quality & Readiness PDF synchronized with the Director Report page."""
     from tcms.inventory.charts import build_inventory_chart_context
     from tcms.management.models import Product
     from tcms.testcases.models import TestCase
@@ -1316,12 +1529,13 @@ def export_director_report_pdf_response(cases_qs, filters=None, filename="cbe_di
     content_w = page_w - 2 * margin_x
 
     # ------------------------------------------------------------------
-    # PAGE 1: Executive Scope, 8 KPI Scorecards & 3 Core Outcome Donuts
+    # PAGE 1: Executive Scope, 8 KPI Scorecards, UAT/SIT Wave Curve & Outcome Donut
     # ------------------------------------------------------------------
     page, draw = new_page()
     y = header_h + 18
     draw.rounded_rectangle([margin_x, y, page_w - margin_x, y + 40], radius=8, fill="#240528", outline="#C59B27", width=2)
-    draw.text((margin_x + 16, y + 10), f"READ-ONLY EXECUTIVE REPORT  •  {scope_label}", fill="#F6D56F", font=fonts["kpi_lbl"])
+    safe_scope = _wrap_pdf_text(draw, f"READ-ONLY EXECUTIVE REPORT  •  {scope_label}", fonts["kpi_lbl"], content_w - 32, max_lines=1)[0]
+    draw.text((margin_x + 16, y + 11), safe_scope, fill="#F6D56F", font=fonts["kpi_lbl"])
     y += 54
 
     kpi_rows = [
@@ -1355,19 +1569,19 @@ def export_director_report_pdf_response(cases_qs, filters=None, filename="cbe_di
     dgap = 22
     dw = int((content_w - dgap * 2) / 3)
     d_bot = footer_y - 24
-    # 1st Graph: Total Test Cases & UAT 1, UAT 2, UAT 3 & SIT Passed / Failed / Idle
-    _pdf_draw_grouped_bar_card(
+    _pdf_draw_multi_wave_card(
         draw,
         (margin_x, y, margin_x + dw * 2 + dgap, d_bot),
-        "1. Total Cases & UAT 1 / UAT 2 / UAT 3 / SIT (Passed / Failed / Idle)",
+        "1. Total Cases & UAT 1 / UAT 2 / UAT 3 / SIT — Passed, Failed & Idle",
         chart_ctx["uat_sit_breakdown"],
+        chart_ctx["uat_sit_wave"],
         fonts,
     )
-    _pdf_draw_donut_card(draw, (margin_x + (dw + dgap) * 2, y, page_w - margin_x, d_bot), "Total Case Outcome Mix", chart_ctx["test_result_donut"], fonts, center_label="CASES")
+    _pdf_draw_donut_card(draw, (margin_x + (dw + dgap) * 2, y, page_w - margin_x, d_bot), "Test Result Outcome Mix", chart_ctx["test_result_donut"], fonts, center_label="CASES")
     pages_and_draws.append((page, draw))
 
     # ------------------------------------------------------------------
-    # PAGE 2: Department & Application Table Graphs + Executive Donuts
+    # PAGE 2: Project Name UAT/SIT Breakdown & Executive Posture Donuts
     # ------------------------------------------------------------------
     page, draw = new_page()
     y1 = header_h + 22
@@ -1376,41 +1590,14 @@ def export_director_report_pdf_response(cases_qs, filters=None, filename="cbe_di
     _pdf_draw_grouped_bar_card(
         draw,
         (margin_x, y1, margin_x + half_w, y_mid),
-        "2. CBE Department Test Outcomes (Passed / Failed / Idle)",
-        chart_ctx["dept_health_matrix"],
+        "UAT 1 / UAT 2 / UAT 3 / SIT Cycle Outcomes",
+        chart_ctx["uat_sit_breakdown"],
         fonts,
-        max_groups=4,
+        max_groups=6,
     )
     _pdf_draw_grouped_bar_card(
         draw,
         (margin_x + half_w + 22, y1, page_w - margin_x, y_mid),
-        "3. Application Table Name Outcomes (Passed / Failed / Idle)",
-        chart_ctx["app_table_breakdown"],
-        fonts,
-        max_groups=6,
-    )
-
-    y2 = y_mid + 22
-    y_bot = footer_y - 24
-    _pdf_draw_donut_card(draw, (margin_x, y2, margin_x + dw, y_bot), "CBE Department Share", chart_ctx["department_donut"], fonts, center_label="DEPTS")
-    _pdf_draw_donut_card(draw, (margin_x + dw + dgap, y2, margin_x + dw * 2 + dgap, y_bot), "Approval Sign-Off Pipeline", chart_ctx["approval_donut"], fonts, center_label="APPROVAL")
-    _pdf_draw_donut_card(draw, (margin_x + (dw + dgap) * 2, y2, page_w - margin_x, y_bot), "TestRun Execution Outcomes", chart_ctx["exec_donut"], fonts, center_label="EXECS")
-    pages_and_draws.append((page, draw))
-
-    # ------------------------------------------------------------------
-    # PAGE 2B: Severity / Risk Breakdown & 14-Day Velocity Trend
-    # ------------------------------------------------------------------
-    page, draw = new_page()
-    y1 = header_h + 24
-    y_mid = y1 + 430
-    _pdf_draw_donut_card(draw, (margin_x, y1, margin_x + dw, y_mid), "Severity / Risk Breakdown", chart_ctx["severity_donut"], fonts, center_label="SEVERITY")
-    _pdf_draw_trend_card(draw, (margin_x + dw + dgap, y1, page_w - margin_x, y_mid), "14-Day Test Case Authoring Velocity", chart_ctx["trend_chart"], fonts)
-
-    y2 = y_mid + 22
-    y_bot = footer_y - 24
-    _pdf_draw_grouped_bar_card(
-        draw,
-        (margin_x, y2, page_w - margin_x, y_bot),
         "Project Name Readiness Across UAT 1, UAT 2, UAT 3 & SIT",
         [
             {
@@ -1424,32 +1611,88 @@ def export_director_report_pdf_response(cases_qs, filters=None, filename="cbe_di
         fonts,
         max_groups=6,
     )
+
+    y2 = y_mid + 22
+    y_bot = footer_y - 24
+    _pdf_draw_donut_card(draw, (margin_x, y2, margin_x + dw, y_bot), "Approval Sign-Off Pipeline", chart_ctx["approval_donut"], fonts, center_label="APPROVAL")
+    _pdf_draw_donut_card(draw, (margin_x + dw + dgap, y2, margin_x + dw * 2 + dgap, y_bot), "TestRun Execution Outcomes", chart_ctx["exec_donut"], fonts, center_label="EXECS")
+    _pdf_draw_donut_card(draw, (margin_x + (dw + dgap) * 2, y2, page_w - margin_x, y_bot), "Severity / Risk Breakdown", chart_ctx["severity_donut"], fonts, center_label="SEVERITY")
     pages_and_draws.append((page, draw))
 
     # ------------------------------------------------------------------
-    # PAGE 3: Bar Graphs & Horizontal Coverage Breakdowns
+    # PAGE 3: Department Multi-Chart (Grouped, Radar, Share) + App Outcomes + Waffle & Funnel
+    # ------------------------------------------------------------------
+    page, draw = new_page()
+    y1 = header_h + 22
+    y_mid = y1 + 430
+    _pdf_draw_grouped_bar_card(
+        draw,
+        (margin_x, y1, margin_x + dw, y_mid),
+        "Department Passed, Failed & Idle",
+        chart_ctx["dept_health_matrix"],
+        fonts,
+        max_groups=4,
+    )
+    _pdf_draw_radar_card(
+        draw,
+        (margin_x + dw + dgap, y1, margin_x + dw * 2 + dgap, y_mid),
+        "Department Radar Polygon",
+        chart_ctx["dept_radar"],
+        fonts,
+    )
+    _pdf_draw_donut_card(draw, (margin_x + (dw + dgap) * 2, y1, page_w - margin_x, y_mid), "CBE Department Share", chart_ctx["department_donut"], fonts, center_label="DEPTS")
+
+    y2 = y_mid + 22
+    y_bot = footer_y - 24
+    _pdf_draw_grouped_bar_card(
+        draw,
+        (margin_x, y2, margin_x + dw, y_bot),
+        "Application Table Name Outcomes",
+        chart_ctx["app_table_breakdown"],
+        fonts,
+        max_groups=5,
+    )
+    _pdf_draw_waffle_card(
+        draw,
+        (margin_x + dw + dgap, y2, margin_x + dw * 2 + dgap, y_bot),
+        "100-Cell Portfolio Readiness Waffle",
+        chart_ctx["outcome_waffle"],
+        chart_ctx,
+        fonts,
+    )
+    _pdf_draw_funnel_card(
+        draw,
+        (margin_x + (dw + dgap) * 2, y2, page_w - margin_x, y_bot),
+        "Severity Risk Pyramid Funnel (S1-S4)",
+        chart_ctx["severity_funnel"],
+        chart_ctx["total_cases"],
+        fonts,
+    )
+    pages_and_draws.append((page, draw))
+
+    # ------------------------------------------------------------------
+    # PAGE 4: 14-Day Velocity Trend, Distribution Bars & Horizontal Coverage
     # ------------------------------------------------------------------
     page, draw = new_page()
     y = header_h + 22
     b_top_h = 330
-    _pdf_draw_vbar_card(draw, (margin_x, y, margin_x + dw, y + b_top_h), "Cases by CBE Department", chart_ctx["department_bars"], fonts)
-    _pdf_draw_vbar_card(draw, (margin_x + dw + dgap, y, margin_x + dw * 2 + dgap, y + b_top_h), "Cases by Application / Product", chart_ctx["product_bars"], fonts)
-    _pdf_draw_vbar_card(draw, (margin_x + (dw + dgap) * 2, y, page_w - margin_x, y + b_top_h), "Severity Distribution (S1-S4)", chart_ctx["risk_bars"], fonts)
+    _pdf_draw_trend_card(draw, (margin_x, y, margin_x + dw * 2 + dgap, y + b_top_h), "14-Day Test Case Authoring Velocity", chart_ctx["trend_chart"], fonts)
+    _pdf_draw_vbar_card(draw, (margin_x + (dw + dgap) * 2, y, page_w - margin_x, y + b_top_h), "Cases by Application / Product", chart_ctx["product_bars"], fonts)
 
     y2 = y + b_top_h + 18
     b_mid_h = 310
-    half_w = int((content_w - 22) / 2)
-    _pdf_draw_vbar_card(draw, (margin_x, y2, margin_x + half_w, y2 + b_mid_h), "Priority Distribution (P1-P4)", chart_ctx["priority_bars"], fonts)
-    _pdf_draw_hbar_card(draw, (margin_x + half_w + 22, y2, page_w - margin_x, y2 + b_mid_h), "Top Banking Modules & Sections", chart_ctx["module_bars"], fonts)
+    _pdf_draw_vbar_card(draw, (margin_x, y2, margin_x + dw, y2 + b_mid_h), "Severity Distribution (S1-S4)", chart_ctx["risk_bars"], fonts)
+    _pdf_draw_vbar_card(draw, (margin_x + dw + dgap, y2, margin_x + dw * 2 + dgap, y2 + b_mid_h), "Priority Distribution (P1-P4)", chart_ctx["priority_bars"], fonts)
+    _pdf_draw_hbar_card(draw, (margin_x + (dw + dgap) * 2, y2, page_w - margin_x, y2 + b_mid_h), "Test Case Lifecycle Status", chart_ctx["case_status_bars"], fonts)
 
     y3 = y2 + b_mid_h + 18
-    _pdf_draw_hbar_card(draw, (margin_x, y3, margin_x + dw, footer_y - 24), "Top T24 Banking Roles Coverage", chart_ctx["role_bars"], fonts)
-    _pdf_draw_hbar_card(draw, (margin_x + dw + dgap, y3, margin_x + dw * 2 + dgap, footer_y - 24), "Channel Coverage Breakdown", chart_ctx["channel_bars"], fonts)
-    _pdf_draw_hbar_card(draw, (margin_x + (dw + dgap) * 2, y3, page_w - margin_x, footer_y - 24), "Test Case Lifecycle Status", chart_ctx["case_status_bars"], fonts)
+    _pdf_draw_hbar_card(draw, (margin_x, y3, margin_x + dw, footer_y - 24), "Top Application Table Volume", chart_ctx["module_bars"], fonts)
+    _pdf_draw_hbar_card(draw, (margin_x + dw + dgap, y3, margin_x + dw * 2 + dgap, footer_y - 24), "Top T24 Banking Roles Coverage", chart_ctx["role_bars"], fonts)
+    _pdf_draw_hbar_card(draw, (margin_x + (dw + dgap) * 2, y3, page_w - margin_x, footer_y - 24), "Channel Coverage Breakdown", chart_ctx["channel_bars"], fonts)
     pages_and_draws.append((page, draw))
 
     # ------------------------------------------------------------------
-    # PAGE 4+: Department Matrix, Master Test Plans & Official Sign-Off
+    # PAGE 5+: Department Matrix, Active Project Names & Official Sign-Off
     # ------------------------------------------------------------------
     page, draw = new_page()
     y = header_h + 22
@@ -1468,7 +1711,7 @@ def export_director_report_pdf_response(cases_qs, filters=None, filename="cbe_di
         ("Critical S1", 130),
         ("Approved", 160),
         ("Regulatory", 130),
-        ("Pass %", 196),
+        ("Pass %", 191),
     ]
     dx = margin_x
     draw.rectangle([margin_x, y, page_w - margin_x, y + 40], fill="#531459")
@@ -1483,7 +1726,7 @@ def export_director_report_pdf_response(cases_qs, filters=None, filename="cbe_di
         bg = "#FAF6FD" if idx % 2 == 1 else "#FFFFFF"
         draw.rectangle([margin_x, y, page_w - margin_x, y + row_h], fill=bg, outline="#E8DAF0")
         vals = [
-            drow["label"],
+            _wrap_pdf_text(draw, drow["label"], fonts["cell_bold"], 240, max_lines=1)[0],
             drow["prefix"],
             str(drow["plan_count"]),
             str(drow["total"]),
@@ -1512,7 +1755,7 @@ def export_director_report_pdf_response(cases_qs, filters=None, filename="cbe_di
         y += row_h
 
     y += 26
-    draw.text((margin_x, y), "ACTIVE PROJECTS EXECUTIVE READINESS", fill="#3B0B40", font=fonts["th"])
+    draw.text((margin_x, y), "ACTIVE PROJECT NAMES READINESS", fill="#3B0B40", font=fonts["th"])
     y += 30
 
     plan_cols = [
@@ -1540,7 +1783,7 @@ def export_director_report_pdf_response(cases_qs, filters=None, filename="cbe_di
     plans_list = chart_ctx["top_plans_readiness"]
     if not plans_list:
         draw.rectangle([margin_x, y, page_w - margin_x, y + 46], fill="#FAF6FD", outline="#E8DAF0")
-        draw.text((margin_x + 16, y + 13), "No active Projects match the selected filter scope.", fill="#6B7280", font=fonts["meta"])
+        draw.text((margin_x + 16, y + 13), "No active Project Names match the selected filter scope.", fill="#6B7280", font=fonts["meta"])
         y += 46
     else:
         for idx, tp in enumerate(plans_list):
@@ -1554,7 +1797,7 @@ def export_director_report_pdf_response(cases_qs, filters=None, filename="cbe_di
             draw.rectangle([margin_x, y, page_w - margin_x, y + row_h], fill=bg, outline="#E8DAF0")
             pvals = [
                 tp["plan_code"],
-                tp["department_label"],
+                _wrap_pdf_text(draw, tp["department_label"], fonts["cell"], 172, max_lines=1)[0],
                 _wrap_pdf_text(draw, tp["name"], fonts["cell_bold"], 360, max_lines=1)[0],
                 str(tp["case_count"]),
                 f"{tp.get('uat1_pass', 0)}/{tp.get('uat1_fail', 0)}/{tp.get('uat1_idle', 0)}",

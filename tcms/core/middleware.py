@@ -50,6 +50,7 @@ class UserTabAccessMiddleware(MiddlewareMixin):
         "/jsi18n/",
         "/init-db/",
         "/set-language/",
+        "/user-manual/",
     )
 
     ADMIN_GOV_PREFIXES = (

@@ -86,7 +86,7 @@ class TestCase(models.Model, UrlMixin):
     ]
     DEPARTMENT_CODE_PREFIX = {
         "retail_banking": "CBE-RBB",
-        "finance_treasury": "CBE-FT",
+        "finance_treasury": "CBE-FIN",
         "credit": "CBE-CR",
         "international_banking": "CBE-IBD",
     }
@@ -359,7 +359,7 @@ class TestCase(models.Model, UrlMixin):
 
     @classmethod
     def generate_next_case_code(cls, department="retail_banking", exclude_pk=None):
-        """Return the next unused CBE department ID (e.g. CBE-RBB-001, CBE-FT-001, CBE-CR-001, CBE-IBD-001)."""
+        """Return the next unused CBE department ID (e.g. CBE-RBB-001, CBE-FIN-001, CBE-CR-001, CBE-IBD-001)."""
         dept_key = department if department in cls.DEPARTMENT_CODE_PREFIX else "retail_banking"
         prefix = cls.DEPARTMENT_CODE_PREFIX[dept_key]
         qs = cls.objects.exclude(case_code="")

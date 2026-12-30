@@ -50,7 +50,7 @@
           <span class="cts-div-chip"><strong>RBB</strong> {% trans "Retail Banking" %}</span>
           <span class="cts-div-chip"><strong>IBD</strong> {% trans "International" %}</span>
           <span class="cts-div-chip"><strong>CR</strong> {% trans "Credit" %}</span>
-          <span class="cts-div-chip"><strong>FT</strong> {% trans "Finance &amp; Treasury" %}</span>
+          <span class="cts-div-chip"><strong>FIN</strong> {% trans "Finance &amp; Treasury" %}</span>
         </div>
 
         <div class="cts-login-pillars">
@@ -92,6 +92,10 @@
         <span><span class="fa fa-lock"></span> {% trans "Enterprise Banking Quality Governance" %}</span>
         <span class="cts-login-foot-sep">&bull;</span>
         <span>{% trans "CBE Information Systems &bull; v" %}{{ SETTINGS.KIWI_VERSION }}</span>
+        <a href="{% url 'user-manual-download' %}" class="cts-login-manual-btn" download="CBE_CBS_End_to_End_User_Manual.pdf">
+          <span class="fa fa-file-pdf-o"></span>
+          <span>{% trans "User Manual (PDF)" %}</span>
+        </a>
       </footer>
     </section>
 
@@ -190,6 +194,12 @@
             <a href="{% url "tcms-register" %}" tabindex="5">{% trans "Register an account" %}</a>
           </div>
           {% endif %}
+          <div class="cts-vault-manual-row">
+            <a href="{% url 'user-manual-download' %}" class="cts-vault-manual-link" download="CBE_CBS_End_to_End_User_Manual.pdf">
+              <span class="fa fa-file-pdf-o"></span>
+              <span>{% trans "Download Step-by-Step User Manual (PDF)" %}</span>
+            </a>
+          </div>
           <div class="cts-vault-security-note">
             <span class="fa fa-shield"></span>
             {% trans "Authorized Commercial Bank of Ethiopia Personnel Only" %}
