@@ -46,4 +46,22 @@ class Command(BaseCommand):
         self.stdout.write("\n5. Setting permissions:")
         call_command("refresh_permissions", verbosity=verbosity)
 
+        if "tcms.inventory.apps.AppConfig" in settings.INSTALLED_APPS:
+            from django.contrib.auth import get_user_model
+            from tcms.inventory.rbac import (
+                assign_user_cbe_role,
+                get_user_cbe_role,
+                sync_cbe_role_groups,
+            )
+
+            self.stdout.write("\n6. Syncing strict 5-role CBE governance groups:")
+            synced = sync_cbe_role_groups()
+            self.stdout.write(
+                f"   Synced CBE roles: {', '.join(synced.keys())}"
+            )
+            user_model = get_user_model()
+            for superuser in user_model.objects.filter(is_superuser=True):
+                if not get_user_cbe_role(superuser):
+                    assign_user_cbe_role(superuser, "Administrator")
+
         self.stdout.write("\nInitial setup finished.")

@@ -88,6 +88,7 @@ tar -tvf dist/kiwitcms-*.tar.gz | grep "tcms/testplans/templates"
 
 tar -tvf dist/kiwitcms-*.tar.gz | grep "tcms/testruns/static"
 tar -tvf dist/kiwitcms-*.tar.gz | grep "tcms/testruns/templates"
+tar -tvf dist/kiwitcms-*.tar.gz | grep "tcms/inventory/templates"
 
 echo "..... Trying to install the new tarballs inside a virtualenv"
 $(which python) -m venv .venv/test-tarball

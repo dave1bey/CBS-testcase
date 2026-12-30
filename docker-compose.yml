@@ -19,7 +19,10 @@ services:
         depends_on:
             - db
         restart: always
-        image: pub.kiwitcms.eu/kiwitcms/kiwitcms:latest
+        build:
+            context: .
+            dockerfile: Dockerfile
+        image: cbe-cbs/kiwitcms:latest
         ports:
             - 80:8080
             - 443:8443
@@ -32,6 +35,7 @@ services:
             KIWI_DB_USER: kiwi
             KIWI_DB_PASSWORD: kiwi
             KIWI_SECRET_KEY: change-me
+            KIWI_CSRF_TRUSTED_ORIGINS: https://localhost,https://127.0.0.1
         cap_drop:
           - ALL
 

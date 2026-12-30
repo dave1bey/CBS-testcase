@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load static %}
 {% block title %}{% trans "Inventory Explorer" %}{% endblock %}
 
 {% block contents %}
@@ -316,17 +317,5 @@
     </form>
 </div>
 
-<script>
-(function() {
-    var selectAll = document.getElementById('cts-select-all');
-    if (selectAll) {
-        selectAll.addEventListener('change', function() {
-            var boxes = document.querySelectorAll('.cts-case-checkbox');
-            for (var i = 0; i < boxes.length; i++) {
-                boxes[i].checked = selectAll.checked;
-            }
-        });
-    }
-})();
-</script>
+<script src="{% static 'js/inventory_explorer.js' %}"></script>
 {% endblock %}

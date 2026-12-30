@@ -1,0 +1,77 @@
+name: CBE Docker Image (Kiwi Doc)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.ref }}-${{ github.workflow }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build_and_publish:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Validate docker-compose.yml
+        run: docker compose config -q
+
+      - name: Build CBE Kiwi TCMS Docker image
+        run: |
+          docker build \
+            --provenance=false \
+            --sbom=false \
+            -t cbe-cbs/kiwitcms:latest .
+          docker images cbe-cbs/kiwitcms:latest
+
+      - name: Smoke test built container contents and Python imports
+        run: |
+          docker run --rm --entrypoint /bin/bash cbe-cbs/kiwitcms:latest -c "
+            set -e
+            test -f /Kiwi/CBE_CBS_End_to_End_User_Manual.pdf
+            test -f /Kiwi/static/js/cts_sidebar.js
+            test -f /Kiwi/static/js/inventory_explorer.js
+            test -f /Kiwi/static/js/bundle.js
+            /venv/bin/python -c 'import openpyxl, PIL, tcms.inventory, tcms.settings.product'
+            echo 'Container smoke test passed!'
+          "
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push image to GHCR
+        run: |
+          IMAGE_REPO=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-12)
+          docker tag cbe-cbs/kiwitcms:latest "ghcr.io/${IMAGE_REPO}:latest"
+          docker tag cbe-cbs/kiwitcms:latest "ghcr.io/${IMAGE_REPO}:${SHORT_SHA}"
+          docker push "ghcr.io/${IMAGE_REPO}:latest"
+          docker push "ghcr.io/${IMAGE_REPO}:${SHORT_SHA}"
+
+      - name: Export compressed offline image tarball
+        run: |
+          mkdir -p /tmp/docker-export
+          docker save cbe-cbs/kiwitcms:latest | gzip -c > /tmp/docker-export/cbe-cbs-kiwitcms.tar.gz
+          ls -lh /tmp/docker-export/cbe-cbs-kiwitcms.tar.gz
+
+      - name: Upload offline Docker image tarball artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cbe-cbs-kiwitcms-docker-image
+          path: /tmp/docker-export/cbe-cbs-kiwitcms.tar.gz
+          retention-days: 14

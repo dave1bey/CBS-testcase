@@ -1989,6 +1989,7 @@ class UserManualDownloadView(View):
         candidates = (
             base_dir / self.MANUAL_FILENAME,
             base_dir.parent / self.MANUAL_FILENAME,
+            Path("/Kiwi") / self.MANUAL_FILENAME,
             Path(__file__).resolve().parents[2] / self.MANUAL_FILENAME,
             Path(__file__).resolve().parents[2] / "tcms" / "static" / "docs" / self.MANUAL_FILENAME,
         )

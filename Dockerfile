@@ -56,7 +56,7 @@ ENV LC_ALL=en_US.UTF-8     \
     LANGUAGE=en_US.UTF-8
 
 COPY --from=buildroot /venv/ /venv
-COPY ./manage.py /Kiwi/
+COPY ./manage.py ./CBE_CBS_End_to_End_User_Manual.pdf /Kiwi/
 
 # create directories so we can properly set ownership for them
 RUN mkdir -p /Kiwi/ssl /Kiwi/static /Kiwi/uploads /Kiwi/etc/cron.jobs
