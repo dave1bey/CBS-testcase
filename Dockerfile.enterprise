@@ -1,6 +1,6 @@
 # Multi-stage Enterprise Docker image for CBE CBS Modernization Test Case Platform
 
-FROM node:20-slim AS frontend-builder
+FROM node:26-slim AS frontend-builder
 WORKDIR /build/tcms
 COPY tcms/package.json tcms/package-lock.json* /build/tcms/
 RUN npm install --include=dev --no-audit --no-fund
